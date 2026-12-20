@@ -388,7 +388,7 @@
       cheer: ['Ủng hộ {name} từ ngày đầu tới giờ'],
     },
     high: {
-      hype: ['{fandom} đâu hết rồi, vào đây!!!', 'Mới đăng 5 phút mà nghìn bình luận rồi', 'Tự hào vì đã theo {name} từ hồi chưa ai biết'],
+      hype: ['Fan của {name} đâu hết rồi, vào đây!!!', 'Mới đăng 5 phút mà nghìn bình luận rồi', 'Tự hào vì đã theo {name} từ hồi chưa ai biết'],
       joke: ['Admin làm việc chăm chỉ ghê, khen một cái'],
     },
   };

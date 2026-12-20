@@ -48,7 +48,17 @@
 
   W.negChance = function (a, p, t) {
     const over = U.clamp((a.reputation - p.req.rep) / 200 + (a.fans / p.req.fans - 1) * 0.015 + (a.stats.improv - 40) / 400, 0, 0.18);
-    return U.clamp(t.chance + over, 0.05, 0.98);
+    return U.clamp(t.chance + over + W.trust(a, p), 0.05, 0.98);
+  };
+  /* Uy tín với nhãn hàng (hệ quả của việc trước đó): vừa bỏ lịch thì bị trừ, đã hợp tác tốt với chính đối tác này thì được cộng */
+  W.trust = function (a, p) {
+    const Mm = G.Memo;
+    let d = 0;
+    const bad = Mm.recent(a, 60, ['absent', 'fired']);
+    if (bad.length) d -= bad.some((m) => m.partnerId === p.id) ? 0.3 : 0.12;
+    if (Mm.unapologized(a) == null && bad.length) d += 0.05; // đã xin lỗi công khai: đỡ hơn
+    if (Mm.recent(a, 120, 'job').some((m) => m.partnerId === p.id)) d += 0.06;
+    return d;
   };
   /* Loại thương vụ của đối tác (việc chính + các thương vụ khác) */
   W.deals = (p) => p.deals || [{ key: 'main', title: p.job.title, days: p.job.days, pay: p.job.pay, rep: p.job.rep, fans: p.job.fans }];
@@ -116,8 +126,11 @@
     if (s.eventQueue.some((e) => e.type === 'invite')) return;
     const pool = U.shuffle(s.artists.filter((a) => A().available(a) && canPublic(a)));
     for (const a of pool) {
-      if (!U.chance(D.INVITE_CHANCE + Math.min(0.06, a.reputation / 1500))) continue;
-      const ps = D.PARTNERS.filter((p) => W.meets(a, p).ok && !W.cooldown(p)).sort((x, y) => y.tier - x.tier);
+      // Vừa bỏ lịch thì nhãn hàng ngại mời; vừa hợp tác tốt thì dễ được mời lại
+      const bad = G.Memo.recent(a, 45, ['absent', 'fired']).length;
+      const good = G.Memo.recent(a, 45, 'job').length;
+      if (!U.chance((D.INVITE_CHANCE + Math.min(0.06, a.reputation / 1500)) * (bad ? 0.3 : 1) * (good ? 1.3 : 1))) continue;
+      const ps = D.PARTNERS.filter((p) => W.meets(a, p).ok && !W.cooldown(p) && !G.Memo.recent(a, 90, ['absent']).some((m) => m.partnerId === p.id)).sort((x, y) => y.tier - x.tier);
       if (!ps.length) continue;
       const p = ps[0].invitedOnly || U.chance(0.6) ? ps[0] : U.pick(ps);
       const dl = U.chance(0.5) ? W.deals(p)[0] : U.pick(W.deals(p));
@@ -148,6 +161,7 @@
     a.reputation = U.clamp(a.reputation + jr, 0, 100);
     const g = F().gain(a, jf * U.rf(0.75, 1.25) * (0.7 + a.stats.visual / 120), 0.12);
     A().diary(a, `Hoàn thành ${jt.toLowerCase()} với ${p.name}. Có thêm ${g.toLocaleString('vi-VN')} fan.`);
+    G.Memo.add(a, 'job', { partner: p.name, partnerId: p.id, deal: jt });
     G.Social.newsT(p.tier >= 4 ? 'jobDoneBig' : 'jobDone', a, { partner: p.name, deal: jt, deal_l: jt.charAt(0).toLowerCase() + jt.slice(1), pay: U.moneyShort(w.pay) }, { heat: p.tier * 16 + (w.invited ? 8 : 0) + U.ri(0, 8), tag: D.DISTRICTS[p.district].name, ref: w.ref });
     return [`💰 Thù lao: ${U.money(w.pay)} (công ty hưởng ${Math.round(share * 100)}%)`, `⭐ Danh tiếng +${jr}`, `💗 +${g.toLocaleString('vi-VN')} fan`];
   }
@@ -245,6 +259,7 @@
     if (e.fandom) e.fandom.loyalty = U.clamp(e.fandom.loyalty + 2, 0, 100);
     const rank = W.albumRank(s1, w.quality);
     w.sales = { start: s.day, share, price: t.price, plan, weeks: [], copies: 0, streams: 0, revenue: 0, peak: rank };
+    G.Memo.add(e, 'release', { title: w.title });
     w.result = { copies: 0, streams: 0, revenue: 0, rank };
     F().members(e).forEach((m) => { m.mood = U.clamp(m.mood + 10, 0, 100); A().diary(m, `${w.title} đã phát hành! Ra mắt ở hạng ${rank} bảng xếp hạng.`); });
     G.Social.news({ title: rank <= 3 ? `${w.title} của ${F().name(e)} ra mắt ở hạng ${rank} bảng xếp hạng!` : `${F().name(e)} phát hành ${w.title}`, body: `${t.price ? 'Đĩa đã lên kệ, doanh số tuần đầu sẽ được công bố sau 7 ngày. ' : ''}Bài chủ đề đang được nghe nhiều trên các nền tảng.`, heat: 20 + Math.min(45, Math.log10(c1 + s1 / 50 + 1) * 9) + (rank <= 10 ? 10 : 0), tag: 'Âm nhạc', ref: w.ref });
@@ -277,6 +292,7 @@
       const line = `${sa.price ? `${wk.copies.toLocaleString('vi-VN')} đĩa · ` : ''}${G.Fans.fmt(wk.streams)} lượt nghe · Hạng ${rank}`;
       if (G.Drama) G.Drama.archive(w, `${sa.price ? `${sa.copies.toLocaleString('vi-VN')} đĩa · ` : ''}${G.Fans.fmt(sa.streams)} lượt nghe · Hạng cao nhất ${sa.peak}${last ? '' : ` (tuần ${sa.weeks.length})`}`);
       if (k === 0) {
+        if (e) G.Memo.add(e, 'week1', { title: w.title, copies: wk.copies });
         G.Social.news({ title: `${w.title} của ${name} bán ${wk.copies ? `${wk.copies.toLocaleString('vi-VN')} bản` : `${G.Fans.fmt(wk.streams)} lượt nghe`} tuần đầu`, body: `Album đứng hạng ${rank} trên bảng xếp hạng tuần.`, heat: 25 + Math.min(50, Math.log10(wk.copies + wk.streams / 50 + 1) * 10) + (rank <= 10 ? 10 : 0), tag: 'Âm nhạc', ref: w.ref });
         s.eventQueue.push({ type: 'workDone', workId: w.id, title: '💿 Doanh số tuần đầu', lines: [`💿 ${w.title}`, `📦 Tuần 1: ${line}`, `💰 Công ty nhận: ${U.money(revenue)}`, `💗 +${g.toLocaleString('vi-VN')} fan`, '📅 Doanh số các tuần tiếp theo xem trong app Âm nhạc.'] });
       } else if (last) {
@@ -338,6 +354,7 @@
     if (e.fandom) e.fandom.loyalty = U.clamp(e.fandom.loyalty + (rate >= 0.95 ? 4 : 1.5), 0, 100);
     if (t.capacity && rate < 0.4) e.reputation = U.clamp(e.reputation - 1, 0, 100);
     else e.reputation = U.clamp(e.reputation + (rate >= 0.95 ? 2 : 1), 0, 100);
+    G.Memo.add(e, t.capacity && rate < 0.4 ? 'flop' : 'show', { title: t.name, what: t.name.toLowerCase() });
     F().members(e).forEach((m) => { m.mood = U.clamp(m.mood + (rate >= 0.6 ? 10 : -6), 0, 100); A().diary(m, rate >= 0.95 ? `${t.name} cháy vé! Biển lightstick đẹp không tả nổi.` : rate < 0.4 ? `${t.name} vắng khán giả quá... buồn ghê.` : `Diễn xong ${t.name.toLowerCase()}, mệt mà vui.`); });
     G.Social.news({ title: t.capacity ? (rate >= 0.98 ? `${t.name} của ${F().name(e)} cháy vé chỉ sau vài phút!` : rate < 0.4 ? `${t.name} của ${F().name(e)} ế vé, ghế trống la liệt` : `${F().name(e)} tổ chức ${t.name.toLowerCase()} thành công`) : `${F().name(e)} khuấy động ${t.name.toLowerCase()}`, body: lines[0].replace(/^\S+\s/, ''), heat: (t.capacity ? (rate >= 0.98 ? 50 : rate < 0.4 ? 42 : 25) : 22) + Math.min(30, t.fans / 1000), tag: 'Biểu diễn', ref: w.ref });
     return lines;
@@ -534,6 +551,7 @@
     else if (w.actType === 'film') metric = `Doanh thu phòng vé ~${Math.max(1, Math.round(U.rf(8, 90) * q * hype))} tỷ đồng`;
     else metric = `${G.Fans.fmt(Math.round(U.rf(0.3, 3) * 1e6 * q * hype))} lượt xem trên mạng`;
     w.result = { metric, fans: g, rep: repD, quality: Math.round(q * 50) };
+    G.Memo.add(a, 'film', { title: film });
     const verb = w.actType === 'film' ? 'ra rạp' : 'lên sóng';
     A().diary(a, `"${film}" đã chính thức ${verb}! ${metric}. Có thêm ${g.toLocaleString('vi-VN')} fan.`);
     G.Social.news({ title: q * hype > 1.25 ? `Diễn xuất của ${A().name(a)} trong "${film}" gây sốt` : `"${film}" chính thức ${verb}, ${A().name(a)} được chú ý`, body: `${metric}. Vai ${String(w.role).toLowerCase()} giúp ${A().name(a)} có thêm nhiều khán giả mới.`, heat: 22 + (w.actType === 'film' ? 22 : w.actType === 'drama' ? 12 : 4) + q * hype * 12, tag: 'Điện ảnh', ref: w.ref });
@@ -642,8 +660,11 @@
     const fill = (x) => x.replace(/\{name\}/g, A().name(a)).replace(/\{partner\}/g, p ? p.name : 'đối tác').replace(/\{film\}/g, w.film || w.title).replace(/\{city\}/g, extra.city || 'tỉnh bạn');
     const [title, body] = U.pick(pool);
     G.Social.news({ title: fill(title), body: fill(body), heat: (extra.heat || 55) + (p ? p.tier * 5 : 0), tag: 'Hậu trường', ref: F().ref(a), force: !!extra.force });
+    const what = { job: `buổi làm việc với ${p ? p.name : 'nhãn hàng'}`, filming: `phim trường "${w.film}"`, fired: `phim trường "${w.film}"`, presscon: `họp báo phim "${w.film}"`, premiere: `buổi công chiếu "${w.film}"`, cinetour: `buổi cine tour "${w.film}" ở ${extra.city || 'tỉnh'}` }[kind] || 'lịch trình';
+    // Ghi nhớ: fan sẽ nhắc lại, nhãn hàng dè dặt hơn, công ty có thể đăng bài xin lỗi
+    G.Memo.add(a, kind === 'fired' ? 'fired' : 'absent', { what, title: w.film || w.title, partnerId: p ? p.id : null });
+    if (kind === 'job' && U.chance(0.4)) G.Social.newsT('brandWary', a, {}, { heat: 38, tag: 'Hậu trường', ref: F().ref(a) });
     if (G.Drama && D.ABSENT_GOSSIP) {
-      const what = { job: `làm việc với ${p ? p.name : 'nhãn hàng'}`, filming: `quay "${w.film}"`, fired: `quay "${w.film}"`, presscon: `họp báo "${w.film}"`, premiere: `công chiếu "${w.film}"`, cinetour: `cine tour "${w.film}" ở ${extra.city || 'tỉnh'}` }[kind] || 'làm việc';
       G.Drama.gossipPost(U.pick(D.ABSENT_GOSSIP).replace(/\{name\}/g, A().name(a)).replace(/\{what\}/g, what), a);
     }
     F().add(a, -Math.round((a.fanCasual || 0) * 0.006), 0, U.ri(4, 15));
@@ -758,6 +779,7 @@
       if (!st || st.status !== 'join') return;
       if (!A().available(a)) { st.status = 'missed'; return; }
       st.status = 'done';
+      G.Memo.add(a, 'tour', { city: st.city, title: w.film });
       const g = F().gain(a, D.ACTING_TYPES[w.actType].fans * 0.05 * U.rf(0.7, 1.3), 0.15);
       if (U.chance(0.4)) a.reputation = U.clamp(a.reputation + 1, 0, 100);
       st.fans = g;

@@ -82,7 +82,13 @@
     halfup: { back: 'long', front: 'side', lock: 22, bun: 'small' },
     lowtails: { back: 'bob', front: 'side', lock: 16, lowtails: true },
     sidepony: { back: 'sidepony', front: 'side', lock: 15 },
-    topbun: { back: null, front: 'side', lock: 13, bun: 'big' },
+    topbun: { back: null, front: 'side', lock: 18, bun: 'big' },
+    wavyblunt: { back: 'wavy', front: 'blunt', lock: 22 },
+    bobbang: { back: 'bob', front: 'blunt', lock: 17 },
+    curlybang: { back: 'curlylong', front: 'curtain' },
+    ponybang: { back: 'ponytail', front: 'blunt', lock: 14 },
+    twinbang: { back: 'twintails', front: 'blunt', lock: 14 },
+    longpart: { back: 'long', front: 'longpart', lock: 23 },
     // ---- Nam ----
     short: { back: null, front: 'short' },
     spiky: { back: null, front: 'short', spiky: true },
@@ -99,17 +105,24 @@
     manbun: { back: null, front: 'pulled', bun: 'small' },
     halflong: { back: 'shoulder', front: 'curtain' },
     parted: { back: null, front: 'parted' },
+    comma: { back: null, front: 'comma' },
+    crew: { back: null, front: 'crew' },
+    undercut: { back: null, front: 'undercut' },
+    quiff: { back: null, front: 'quiff' },
+    fringe: { back: null, front: 'fringe' },
+    fluffy: { back: null, front: 'fluffy' },
   };
   const styleOf = (ap) => STYLE[ap.hairStyle] || STYLE.short;
 
-  /* Mỗi giới 15 kiểu tóc riêng, tủ đồ riêng */
-  const STYLES_F = ['long', 'wavy', 'hime', 'bob', 'ponytail', 'buns', 'twintails', 'braid', 'longcurtain', 'pixie', 'curlylong', 'halfup', 'lowtails', 'sidepony', 'topbun'];
-  const STYLES_M = ['short', 'spiky', 'sweep', 'curtain', 'curly', 'mullet', 'wolf', 'buzz', 'mushroom', 'twoblock', 'slick', 'messy', 'manbun', 'halflong', 'parted'];
-  const OUTFITS_F = ['crop', 'dress', 'tee', 'hoodie', 'cardigan', 'idol', 'sweater', 'blouse', 'sailor', 'overall', 'offshoulder', 'stripe'];
-  const OUTFITS_M = ['tee', 'hoodie', 'jacket', 'idol', 'shirt', 'plaid', 'uniform', 'varsity', 'tank', 'vest', 'polo', 'denim'];
-  const LONG_SLEEVE = { hoodie: 1, jacket: 1, idol: 1, sweater: 1, plaid: 1, uniform: 1, varsity: 1, cardigan: 1, vest: 1, denim: 1 };
-  const INNER_SLEEVE = { varsity: 1, vest: 1 }; // tay áo lấy màu áo trong
-  const OPEN_NECK = { tee: 1, tank: 1, crop: 1, dress: 1, stripe: 1, blouse: 1, overall: 1, offshoulder: 1 };
+  /* Mỗi giới kiểu tóc riêng, tủ đồ riêng. Tóc nam chỉ có kiểu ngắn (không xõa vai, không mullet, không búi) */
+  const STYLES_F = ['long', 'wavy', 'hime', 'bob', 'ponytail', 'buns', 'twintails', 'braid', 'longcurtain', 'curlylong', 'halfup', 'lowtails', 'sidepony', 'topbun', 'wavyblunt', 'bobbang', 'curlybang', 'ponybang', 'twinbang', 'longpart'];
+  const STYLES_M = ['short', 'spiky', 'sweep', 'curtain', 'curly', 'buzz', 'mushroom', 'twoblock', 'slick', 'messy', 'parted', 'comma', 'crew', 'undercut', 'quiff', 'fringe', 'fluffy'];
+  const LONG_M = { mullet: 1, wolf: 1, halflong: 1, manbun: 1 }; // kiểu cũ: tự đổi khi mở bản lưu
+  const OUTFITS_F = ['crop', 'dress', 'tee', 'hoodie', 'cardigan', 'idol', 'sweater', 'blouse', 'sailor', 'overall', 'offshoulder', 'stripe', 'aodai', 'pinafore', 'turtleneck', 'blazer', 'sweatshirt'];
+  const OUTFITS_M = ['tee', 'hoodie', 'jacket', 'idol', 'shirt', 'plaid', 'uniform', 'varsity', 'tank', 'vest', 'polo', 'denim', 'suit', 'turtleneck', 'jersey', 'coat', 'sweatshirt'];
+  const LONG_SLEEVE = { hoodie: 1, jacket: 1, idol: 1, sweater: 1, plaid: 1, uniform: 1, varsity: 1, cardigan: 1, vest: 1, denim: 1, aodai: 1, turtleneck: 1, blazer: 1, sweatshirt: 1, suit: 1, coat: 1 };
+  const INNER_SLEEVE = { varsity: 1, vest: 1, pinafore: 1 }; // tay áo lấy màu áo trong
+  const OPEN_NECK = { tee: 1, tank: 1, crop: 1, dress: 1, stripe: 1, blouse: 1, overall: 1, offshoulder: 1, jersey: 1, blazer: 1 };
 
   function weighted(weights) {
     const total = weights.reduce((a, b) => a + b, 0);
@@ -133,10 +146,16 @@
     if (outfit === 'sailor') { top = 7; accent = U.pick([5, 5, 6, 9]); inner = U.pick([8, 12, 2]); bottom = accent; }
     if (outfit === 'vest') { top = U.pick([10, 5, 15, 13, 14, 11]); inner = U.pick([7, 7, 4]); }
     if (outfit === 'denim') { top = 9; inner = U.pick([7, 6, 15, 2]); }
-    if (bottom === top && outfit !== 'sailor') bottom = top === 9 ? 6 : 9;
+    if (outfit === 'suit' || outfit === 'blazer') { top = U.pick([5, 6, 10, 15, 13, 3, 0]); inner = 7; if (outfit === 'suit') bottom = U.pick([top, top, 6, 5]); }
+    if (outfit === 'coat') { top = U.pick([10, 13, 6, 5, 15]); inner = U.pick([7, 6, 15, 2]); }
+    if (outfit === 'aodai') { top = U.pick([0, 1, 2, 3, 4, 7, 8, 12]); bottom = U.pick([7, 7, 7, top]); }
+    if (outfit === 'pinafore') { inner = 7; }
+    if (outfit === 'jersey') { inner = 7; }
+    if (bottom === top && outfit !== 'sailor' && outfit !== 'aodai' && outfit !== 'suit') bottom = top === 9 ? 6 : 9;
 
     let bottomType = 'pants';
-    if (outfit === 'crop' || outfit === 'dress') bottomType = 'skirt';
+    if (outfit === 'crop' || outfit === 'dress' || outfit === 'pinafore') bottomType = 'skirt';
+    else if (outfit === 'aodai' || outfit === 'suit' || outfit === 'coat') bottomType = 'pants';
     else if (outfit === 'uniform' || outfit === 'sailor') bottomType = female ? 'skirt' : 'pants';
     else if (female) bottomType = U.pick(['pants', 'pants', 'skirt', 'skirt', 'shorts']);
     else bottomType = U.pick(['pants', 'pants', 'pants', 'shorts']);
@@ -386,8 +405,9 @@
       P(g, 8, y + 1, top.l);
     }
     if (o === 'idol') { R(g, 8, y + 7, 2, 1, '#FFFFFF'); R(g, 22, y + 7, 2, 1, '#FFFFFF'); }
-    if (o === 'hoodie' || o === 'sweater' || o === 'cardigan' || o === 'denim') { R(g, 8, y + 7, 2, 1, top.s); R(g, 22, y + 7, 2, 1, top.s); }
-    if (o === 'sailor' || o === 'polo') { R(g, 8, y + 3, 2, 1, acc.b); R(g, 22, y + 3, 2, 1, acc.b); }
+    if (o === 'hoodie' || o === 'sweater' || o === 'cardigan' || o === 'denim' || o === 'sweatshirt' || o === 'turtleneck') { R(g, 8, y + 7, 2, 1, top.s); R(g, 22, y + 7, 2, 1, top.s); }
+    if (o === 'suit' || o === 'blazer' || o === 'coat') { R(g, 8, y + 6, 2, 1, top.s); R(g, 22, y + 6, 2, 1, top.s); R(g, 8, y + 7, 2, 1, '#FFFFFF'); R(g, 22, y + 7, 2, 1, '#FFFFFF'); }
+    if (o === 'sailor' || o === 'polo' || o === 'jersey') { R(g, 8, y + 3, 2, 1, acc.b); R(g, 22, y + 3, 2, 1, acc.b); }
     if (o === 'varsity') { R(g, 8, y + 7, 2, 1, acc.b); R(g, 22, y + 7, 2, 1, acc.b); }
     if (o === 'plaid') [3, 6].forEach((j) => { R(g, 8, y + j, 2, 1, top.s); R(g, 22, y + j, 2, 1, top.s); });
 
@@ -405,6 +425,21 @@
       drawSkirt(g, o === 'dress' ? top : bot);
       if (o === 'dress') pts(g, [[15, 30], [16, 30]], acc.s, oy);
       if (o === 'crop') pts(g, [[15, 27], [16, 27], [14, 28], [17, 28]], '#FFFFFF', oy);
+      return;
+    }
+
+    if (o === 'pinafore') {
+      // Váy yếm: sơ mi bên trong, yếm và váy cùng màu
+      S(g, y, [[11, 20]], inner.b);
+      R(g, 10, y + 1, 12, 7, inner.b);
+      for (let j = 0; j < 8; j++) P(g, 21, y + j, inner.s);
+      pts(g, [[15, 1], [16, 1]], acc.b, y); pts(g, [[14, 1], [17, 1]], acc.s, y);
+      for (let j = 0; j <= 3; j++) { P(g, 12, y + j, top.b); P(g, 19, y + j, top.b); }
+      R(g, 12, y + 3, 8, 3, top.b); for (let j = 3; j <= 5; j++) P(g, 19, y + j, top.s);
+      R(g, 10, y + 6, 12, 2, top.b); P(g, 21, y + 6, top.s); P(g, 21, y + 7, top.s);
+      pts(g, [[12, 3], [19, 3]], GOLD, y);
+      R(g, 14, y + 4, 4, 1, top.s);
+      drawSkirt(g, top);
       return;
     }
 
@@ -529,9 +564,72 @@
       for (let j = 0; j <= 2; j++) { P(g, 12, y + j, bot.b); P(g, 19, y + j, bot.b); }
       pts(g, [[12, 3], [19, 3]], GOLD, y);
       R(g, 14, y + 5, 4, 1, bot.s);
+    } else if (o === 'suit' || o === 'blazer') {
+      // Áo vest: ve chữ V, sơ mi trắng; nam thắt cà vạt, nữ cài ghim
+      S(g, y, [[14, 17], [14, 17], [15, 16], [15, 16], [15, 16]], '#FFFFFF');
+      pts(g, [[13, 0], [13, 1], [14, 2], [14, 3], [14, 4], [18, 0], [18, 1], [17, 2], [17, 3], [17, 4]], top.l, y);
+      pts(g, [[12, 1], [12, 2], [19, 1], [19, 2]], top.s, y);
+      if (o === 'suit') {
+        pts(g, [[15, 1], [16, 1]], acc.s, y);
+        for (let j = 2; j <= 5; j++) { P(g, 15, y + j, acc.b); P(g, 16, y + j, acc.s); }
+        P(g, 12, y + 3, '#FFFFFF');
+      } else P(g, 12, y + 3, GOLD);
+      for (let j = 5; j <= 9; j++) P(g, 16, y + j, top.s);
+      pts(g, [[15, 6], [15, 8]], top.s, y);
+      R(g, 18, y + 7, 3, 1, top.s);
+    } else if (o === 'turtleneck') {
+      // Áo len cổ lọ (cổ vẽ sau đầu), sọc gân dọc
+      R(g, 12, y, 8, 1, top.s);
+      [12, 15, 18].forEach((x) => { for (let j = 2; j <= 8; j++) P(g, x, y + j, top.s); });
+    } else if (o === 'sweatshirt') {
+      R(g, 13, y, 6, 1, top.s);
+      for (let x = 10; x <= 21; x++) P(g, x, y + 9, x % 2 ? top.s : top.b);
+      R(g, 14, y + 3, 4, 1, acc.b); pts(g, [[14, 4], [16, 4], [17, 4]], acc.b, y);
+      P(g, 14, y + 3, '#FFFFFF');
+    } else if (o === 'jersey') {
+      // Áo thi đấu: cổ tim, sọc hông, số áo
+      S(g, y, [[14, 17], [15, 16]], Sk.b);
+      pts(g, [[13, 0], [18, 0], [14, 1], [17, 1], [15, 2], [16, 2]], acc.b, y);
+      for (let j = 1; j <= 9; j++) { P(g, 10, y + j, acc.b); P(g, 21, y + j, acc.s); }
+      pts(g, [[14, 4], [15, 4], [16, 4], [17, 4], [17, 5], [16, 6], [16, 7], [15, 8]], '#FFFFFF', y);
+    } else if (o === 'coat') {
+      // Áo măng tô dài quá đùi, thắt đai
+      S(g, y, [[14, 17], [15, 16]], inner.b);
+      pts(g, [[13, 0], [13, 1], [14, 2], [18, 0], [18, 1], [17, 2]], top.l, y);
+      pts(g, [[12, 0], [11, 1], [19, 0], [20, 1]], top.l, y);
+      for (let j = 3; j <= 9; j++) P(g, 16, y + j, top.s);
+      pts(g, [[14, 3], [14, 5], [18, 3], [18, 5]], top.s, y);
+      R(g, 10, y + 6, 12, 1, top.s); pts(g, [[16, 6]], GOLD, y);
+      const y0 = y + 10, rows = 38 - y0;
+      R(g, 10, y0, 12, rows, top.b);
+      for (let j = 0; j < rows; j++) { P(g, 21, y0 + j, top.s); P(g, 16, y0 + j, top.s); }
+      R(g, 10, 37, 12, 1, top.s);
+      P(g, 11, y0, top.l);
+    } else if (o === 'aodai') {
+      // Áo dài: cổ cao (vẽ sau đầu), nẹp chéo, tà trước dài, xẻ tà hai bên
+      pts(g, [[17, 0], [18, 1], [19, 1], [20, 2]], top.s, y);
+      pts(g, [[18, 0], [19, 2]], GOLD, y);
+      pts(g, [[13, 4], [12, 5], [14, 5], [13, 6]], acc.b, y); P(g, 13, y + 5, GOLD);
+      R(g, 10, y + 8, 1, 2, bot.b); R(g, 21, y + 8, 1, 2, bot.b);
+      const y0 = y + 10, end = 41;
+      R(g, 12, y0, 8, end - y0, top.b);
+      for (let j = y0; j < end; j++) { P(g, 19, j, top.s); }
+      R(g, 12, end - 1, 8, 1, top.s);
+      P(g, 13, y0 + 1, top.l);
     }
 
     if (ap.bottomType === 'skirt') drawSkirt(g, bot); // áo sơ vin trong váy
+  }
+
+  /* Cổ áo che cổ (vẽ sau phần đầu) */
+  function drawCollar(g, ap, oy) {
+    const top = CLOTH[ap.top] || CLOTH[0];
+    if (ap.outfit === 'turtleneck') {
+      R(g, 13, 22 + oy, 6, 2, top.b); P(g, 18, 22 + oy, top.s); P(g, 18, 23 + oy, top.s);
+      R(g, 13, 22 + oy, 6, 1, top.l === top.b ? top.b : top.l);
+    } else if (ap.outfit === 'aodai') {
+      R(g, 14, 22 + oy, 4, 2, top.b); P(g, 17, 22 + oy, top.s); P(g, 17, 23 + oy, top.s);
+    }
   }
 
   function drawHead(g, Sk, oy) {
@@ -684,8 +782,22 @@
       S(fg, 4 + oy, [[11, 22], [9, 22], [8, 23], [8, 23]], Hc.b);
       pts(fg, [[12, 4], [12, 5], [12, 6], [12, 7]], Hc.s, oy);
       pts(fg, [[15, 4], [16, 4], [17, 4], [10, 6]], Hc.l, oy);
+    } else if (f === 'quiff') {
+      // Tóc vuốt dựng phía trước (pompadour), hai bên ngắn gọn
+      S(fg, 1 + oy, [[13, 18], [11, 20], [10, 21], [9, 22], [8, 23], [8, 23], [8, 23]], Hc.b);
+      pts(fg, [[13, 2], [14, 2], [12, 3], [13, 3], [11, 4]], Hc.l, oy);
+      pts(fg, [[19, 2], [20, 3], [17, 4], [21, 5], [15, 6]], Hc.s, oy);
+    } else if (f === 'fluffy') {
+      // Tóc bồng xù nhẹ, phồng đều quanh đầu
+      S(fg, 2 + oy, [[12, 19], [10, 21], [8, 23], [7, 24], [7, 24], [7, 24]], Hc.b);
+      pts(fg, [[11, 1], [15, 1], [16, 1], [20, 1]], Hc.b, oy);
+      pts(fg, [[12, 3], [13, 3], [10, 4], [11, 4], [9, 5]], Hc.l, oy);
+      pts(fg, [[17, 3], [21, 4], [14, 5], [19, 6], [22, 6]], Hc.s, oy);
     } else {
       S(fg, 4 + oy, [[11, 20], [9, 22], [8, 23], [8, 23]], Hc.b);
+      if (f === 'crew') pts(fg, [[12, 5], [15, 5], [18, 5], [21, 6], [10, 6]], Hc.s, oy);
+      if (f === 'longpart') pts(fg, [[15, 4], [15, 5], [15, 6], [15, 7]], Hc.s, oy);
+      if (f === 'undercut') for (let y = 6; y <= 7; y++) { P(fg, 8, y + oy, Hc.s); P(fg, 23, y + oy, Hc.s); }
       if (def.spiky) {
         pts(fg, [[10, 2], [14, 2], [20, 2], [10, 3], [11, 3], [14, 3], [15, 3], [19, 3], [20, 3], [7, 6], [24, 6]], Hc.b, oy);
         pts(fg, [[13, 3], [18, 3]], Hc.b, oy);
@@ -779,6 +891,48 @@
     } else if (f === 'buzz') {
       S(fg, 8 + oy, [top8], Hc.b);
       for (let y = 9; y <= 11; y++) { P(fg, 8, y + oy, Hc.b); P(fg, 23, y + oy, Hc.b); }
+    } else if (f === 'comma') {
+      // Mái dấu phẩy: rẽ một bên, đuôi mái cong vào trong
+      S(fg, 8 + oy, [top8, [8, 23], [8, 18], [8, 14]], Hc.b);
+      pts(fg, [[8, 12], [8, 13], [23, 10], [23, 11], [23, 12]], Hc.b, oy);
+      pts(fg, [[19, 10], [20, 10], [21, 11], [20, 11]], Hc.b, oy); // lọn cong
+      pts(fg, [[21, 12]], Hc.s, oy);
+      pts(fg, [[16, 9], [13, 10], [11, 11], [20, 9]], Hc.s, oy);
+      if (!hat) pts(fg, [[10, 8], [11, 8]], Hc.l, oy);
+    } else if (f === 'crew') {
+      // Cắt cua: mái rất ngắn, lởm chởm trên trán
+      S(fg, 8 + oy, [top8], Hc.b);
+      pts(fg, [[9, 9], [10, 9], [12, 9], [13, 9], [15, 9], [17, 9], [18, 9], [20, 9], [22, 9], [23, 9], [8, 9], [8, 10], [8, 11], [23, 10], [23, 11]], Hc.b, oy);
+      pts(fg, [[11, 9], [16, 9], [21, 9]], Hc.s, oy);
+    } else if (f === 'undercut') {
+      // Undercut: hai bên cạo sát, phần trên dài vuốt lệch
+      S(fg, 8 + oy, [top8, [9, 21], [11, 18], [13, 15]], Hc.b);
+      for (let y = 8; y <= 12; y++) { P(fg, 8, y + oy, Hc.s); P(fg, 23, y + oy, Hc.s); }
+      pts(fg, [[12, 9], [16, 9], [14, 10]], Hc.s, oy);
+      if (!hat) pts(fg, [[11, 8], [12, 8], [13, 8]], Hc.l, oy);
+    } else if (f === 'quiff') {
+      S(fg, 8 + oy, [top8], Hc.b);
+      for (let y = 9; y <= 11; y++) { P(fg, 8, y + oy, Hc.b); P(fg, 23, y + oy, Hc.b); }
+      pts(fg, [[9, 9], [22, 9]], Hc.s, oy);
+    } else if (f === 'fringe') {
+      // Mái ngố ngắn kiểu nam, ngang lông mày
+      S(fg, 8 + oy, [top8, [8, 23], [8, 23]], Hc.b);
+      pts(fg, [[9, 11], [10, 11], [13, 11], [16, 11], [17, 11], [20, 11], [22, 11], [8, 11], [8, 12], [8, 13], [23, 11], [23, 12], [23, 13]], Hc.b, oy);
+      pts(fg, [[11, 10], [14, 10], [18, 10], [21, 10]], Hc.s, oy);
+      if (!hat) pts(fg, [[10, 8], [11, 8], [12, 8]], Hc.l, oy);
+    } else if (f === 'fluffy') {
+      S(fg, 8 + oy, [hat ? null : [7, 24], [7, 24], [7, 23]], Hc.b);
+      pts(fg, [[8, 11], [10, 11], [11, 11], [14, 11], [15, 11], [19, 11], [22, 11], [23, 11], [7, 11], [7, 12], [7, 13], [8, 12], [8, 13], [24, 11], [24, 12], [23, 12], [23, 13]], Hc.b, oy);
+      pts(fg, [[12, 10], [16, 10], [20, 10], [9, 9]], Hc.s, oy);
+      pts(fg, [[10, 9], [11, 9]], Hc.l, oy);
+    } else if (f === 'longpart') {
+      // Rẽ ngôi giữa, hai mái dài ôm mặt
+      S(fg, 8 + oy, [hat ? null : [8, 15], [8, 13], [8, 11], [8, 10]], Hc.b);
+      S(fg, 8 + oy, [hat ? null : [16, 23], [18, 23], [20, 23], [21, 23]], Hc.b);
+      const lockEnd = def.lock || 20;
+      for (let y = 12; y <= lockEnd; y++) { P(fg, 8, y + oy, Hc.b); P(fg, 9, y + oy, Hc.s); P(fg, 22, y + oy, Hc.s); P(fg, 23, y + oy, Hc.b); }
+      pts(fg, [[12, 9], [19, 9], [10, 10], [21, 10]], Hc.s, oy);
+      if (!hat) pts(fg, [[11, 8], [12, 8], [18, 8], [19, 8]], Hc.l, oy);
     } else { // short
       S(fg, 8 + oy, [top8, [8, 23]], Hc.b);
       S(fg, 10 + oy, [[8, 12]], Hc.b); S(fg, 10 + oy, [[15, 17]], Hc.b); S(fg, 10 + oy, [[20, 23]], Hc.b);
@@ -801,7 +955,7 @@
   function drawAccessory(g, ap, oy, expr) {
     const def = styleOf(ap);
     const acc = CLOTH[ap.accent] || CLOTH[8];
-    const earsHidden = { side: 1, blunt: 1, curly: 1, mushroom: 1, pixie: 1 }[def.front] || def.back === 'shoulder';
+    const earsHidden = { side: 1, blunt: 1, curly: 1, mushroom: 1, pixie: 1, longpart: 1, fluffy: 1 }[def.front] || def.back === 'shoulder';
     const a = ap.accessory;
     if (a === 'clip') {
       pts(g, [[21, 8], [20, 9], [21, 9], [22, 9], [21, 10]], '#FFE48A', oy);
@@ -845,6 +999,7 @@
     drawLegs(g, ap, Sk);
     drawTorso(g, ap, Sk, oy);
     drawHead(g, Sk, oy);
+    drawCollar(g, ap, oy);
     drawFace(g, ap, expr, blink, oy, Sk, Hc);
     drawHairFront(g, ap, Hc, oy, frame);
     drawAccessory(g, ap, oy, expr);
@@ -925,7 +1080,16 @@
     return 'normal';
   }
 
-  G.Sprites = { W, H, randomAppearance, frameCanvas, drawTo, drawAvatar, expressionFor, PALETTE: { SKIN, HAIR, CLOTH }, STYLES: { STYLE, STYLES_F, STYLES_M, OUTFITS_F, OUTFITS_M } };
+  /* Sửa ngoại hình bản lưu cũ: nam không để tóc dài / kiểu tóc nữ */
+  const MALE_SWAP = { mullet: 'short', wolf: 'curtain', halflong: 'curtain', manbun: 'slick', pixie: 'comma' };
+  function fixAppearance(ap, gender) {
+    if (!ap || gender !== 'Nam' || STYLES_M.includes(ap.hairStyle)) return ap;
+    ap.hairStyle = MALE_SWAP[ap.hairStyle] || U.pick(STYLES_M);
+    ap.tips = null;
+    return ap;
+  }
+
+  G.Sprites = { W, H, randomAppearance, fixAppearance, frameCanvas, drawTo, drawAvatar, expressionFor, PALETTE: { SKIN, HAIR, CLOTH }, STYLES: { STYLE, STYLES_F, STYLES_M, OUTFITS_F, OUTFITS_M } };
 
   /* ---------- Hoạt ảnh thở (idle) + chớp mắt ---------- */
   const live = new Set();

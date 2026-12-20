@@ -64,7 +64,7 @@
       if (!i) return false;
       const t = U.pick(src[i].filter((x) => !used.has(x)));
       used.add(t);
-      out.push(Cm.make(G.Social.fill(t, e), null, { i, k }));
+      out.push(Cm.make(G.Social.fill(t, e, p.ctx), null, { i, k }));
       return true;
     };
     const nKey = Math.max(1, Math.round(n * 0.75));
@@ -73,8 +73,20 @@
     return U.shuffle(out);
   }
 
-  /* Tạo bộ bình luận cho một bài. e: chủ bài (nghệ sĩ/nhóm/nghệ sĩ công ty khác) */
+  /* Tạo bộ bình luận, thêm một bình luận nhắc lại sự kiện gần đây của nghệ sĩ (hệ quả của việc trước đó) */
   Cm.build = function (e, p, n) {
+    const out = buildBase(e, p, n);
+    if (out.length && G.Memo && p.type !== 'apology' && p.type !== 'publicize' && U.chance(0.6)) {
+      // Bài quảng bá / nhá hàng: chỉ nhắc chuyện vui; bài đời thường, cảm ơn: nhắc mọi chuyện gần đây
+      const ec = G.Memo.echo(e, p.type === 'promo' || p.type === 'teaser' ? ['debut', 'job', 'release', 'week1', 'film', 'show', 'tour', 'viral'] : null);
+      if (ec) {
+        const c = Cm.make(G.Social.fill(ec.t, e, G.Memo.vars(ec.m)), null, { i: ec.i, k: 'echo_' + ec.m.t });
+        out.splice(Math.min(out.length, U.ri(0, 2)), 0, c);
+      }
+    }
+    return out;
+  };
+  function buildBase(e, p, n) {
     const C = D.COMMENTS;
     const likes = p.target ? p.target.likes : 0;
     const total = p.target ? p.target.comments : n;
@@ -103,7 +115,7 @@
     if (total > 5 && (e.anti || 0) > (e.fans || 0) * 0.08) out.push(Cm.make(G.Social.fill(U.pick(C.anti), e), null, { anti: true }));
     Cm.threads(e, out);
     return out;
-  };
+  }
 
   /* Fan trả lời nhau: đồng tình, hoặc fandom vào bênh khi có antifan */
   Cm.threads = function (e, list) {
@@ -219,6 +231,10 @@
         c.r.push({ h: c.h, t: Cm.react(p, c, e) });
         if (U.chance(0.35)) c.r.push({ h: Cm.randomHandle(), t: U.pick(['Ghen tị ghê, rep mình nữa đi 🥺', 'Ủa sao không rep mình', 'Bình luận này được rep, đi chùa linh ghê', 'Mình cũng muốn được trả lời quá']) });
         lines.push(tone === 'playful' ? `😆 Trả lời duyên dáng, fan thích thú: +${g} fan` : tone === 'sincere' ? `🤍 Lời tâm sự chạm tới fan: +${g} fan${e.fandom ? ', fandom gắn bó hơn' : ''}` : `💛 Fan vui vì được trả lời: +${g} fan`);
+        if (c.i === 'sorry') {
+          const cut = Math.min(e.anti || 0, U.ri(2, 8) + Math.round((e.anti || 0) * 0.01));
+          if (cut > 0) { F().add(e, 0, 0, -cut); lines.push(`🙏 Lời đáp cầu thị làm dịu dư luận: bớt ${cut} antifan`); }
+        }
       } else {
         c.r.push({ h: c.h, t: U.pick(Cm.voice(p) === 'co' ? ['Ủa admin nói gì vậy ta 😅', 'Admin đùa hơi khó hiểu nha', 'Mình hỏi thật mà admin 🥲', 'Hơi quê giùm admin luôn 🤭'] : ['Ủa câu này là sao ta 😅', 'Đùa hơi khó hiểu nha', 'Mình không hiểu lắm nhưng vẫn thương', 'Hơi quê giùm luôn 🤭']) });
         lines.push('😅 Câu đùa không "trúng" lắm, fan hơi ngơ ngác. Ứng biến cao hơn sẽ duyên hơn.');

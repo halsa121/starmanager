@@ -43,7 +43,7 @@
       {
         title: 'Ra ngoài kiếm việc', expr: 'normal',
         text: 'Nút <b>Di chuyển</b> đưa {boss} qua các phòng, hoặc <b>ra ngoài</b> tới Phố Báo Chí, Đại lộ Thời Trang, Khu Thương Mại để đàm phán với nhãn hàng. Nhãn hàng lớn chỉ hợp tác qua <b>lời mời</b>, khi đó Trưởng phòng Quản lý nghệ sĩ sẽ báo cáo.',
-        tip: 'Mỗi sáng 07:00 có Báo sáng. Tin nóng nhất luôn nằm trên cùng, bấm 📰 để đọc lại.',
+        tip: 'Ngày 1 mỗi tháng có Báo tháng tổng hợp tin nóng của tháng trước. Bấm 📰 để đọc lại.',
       },
       {
         title: 'Điện thoại của {boss}', expr: 'joy',

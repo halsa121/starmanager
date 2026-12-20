@@ -543,7 +543,7 @@
     'Em mới đặt thêm nước suối cho phòng tập, tháng này mấy bạn uống nhiều ghê.',
     '{Boss} nhớ ăn trưa đúng giờ nha, đừng mải làm quá.',
     'Em nghe nói khu trung tâm đang có nhiều nhãn hàng tìm gương mặt mới đó {boss}.',
-    'Báo sáng nay có vài tin hay lắm, {boss} đọc chưa?',
+    'Báo tháng này có vài tin hay lắm, {boss} đọc chưa?',
     'Có fan gửi thư tay tới công ty nè {boss}, em để trên bàn rồi.',
     'Em vừa kiểm tra lại máy lạnh phòng tập, chạy ngon lành {boss} ạ.',
     'Nếu mấy bạn có fan đông rồi thì lập fandom sẽ có thêm tiền merch đó {boss}.',

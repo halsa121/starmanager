@@ -17,7 +17,7 @@
               <p class="truncate text-[11px] font-bold text-ink/60" id="hudOffice"></p>
             </div>
             <div class="flex shrink-0 gap-2">
-              <button class="icon-btn bg-butter" id="btnPress" aria-label="Đọc báo sáng" title="Báo sáng">📰</button>
+              <button class="icon-btn bg-butter" id="btnPress" aria-label="Đọc báo tháng" title="Báo tháng">📰</button>
               <button class="icon-btn bg-lav relative" id="btnPhone" aria-label="Mở điện thoại" title="Điện thoại">📱</button>
               <button class="icon-btn" id="btnSettings" aria-label="Cài đặt" title="Cài đặt">⚙</button>
             </div>

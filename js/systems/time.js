@@ -146,8 +146,8 @@
     G.Works.morning();
     G.Company.managerMorning();
     if (G.Drama) G.Drama.morning();
-    // Báo sáng: luôn hiện đầu tiên lúc 07:00
-    if (s.lastPressDay !== s.day) { s.lastPressDay = s.day; s.eventQueue.unshift({ type: 'press' }); }
+    // Báo tháng: phát hành sáng ngày 1 mỗi tháng, tổng hợp tin nóng của tháng trước
+    if (s.lastPressDay !== s.day && G.Social.isIssueDay(s.day)) { s.lastPressDay = s.day; s.eventQueue.unshift({ type: 'press' }); }
     T.acc = 0;
     G.save();
     if (G.Office) G.Office.refresh();

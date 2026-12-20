@@ -1,4 +1,4 @@
-/* Ứng dụng: Phở bò (mạng xã hội), Báo sáng, Fandom */
+/* Ứng dụng: Phở bò (mạng xã hội), Báo tháng, Fandom */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D, UI = G.UI;
@@ -195,30 +195,31 @@
       <div class="grid grid-cols-2 gap-1.5" data-types></div>
       <div class="mt-2 flex items-end justify-between"><label class="field-label" for="phoText">Nội dung (để trống thì admin tự viết)</label>
         <button class="chip-select px-2 py-0.5 text-[11px]" data-suggest>🎲 Gợi ý</button></div>
-      <textarea class="field h-20 resize-none py-1.5 text-xs" id="phoText" maxlength="180" placeholder="Viết như admin kể về nghệ sĩ, ví dụ: Hôm nay ${U.esc(F().name(e))} tập tới tối muộn…"></textarea>
+      <textarea class="field h-20 resize-none py-1.5 text-xs" id="phoText" maxlength="240" placeholder="Ví dụ: Hôm nay ${U.esc(F().name(e))} tập tới tối muộn…"></textarea>
       <p class="mt-1 text-[10px] font-bold text-ink/50">Mỗi nghệ sĩ/nhóm có 1 bài mỗi ngày. Lúc chưa nổi, bài đăng có thể không có lượt thích nào.</p>
       <p class="field-error hidden" data-err></p>
       <button class="btn btn-peach mt-2 w-full" data-post>Đăng lên Phở bò</button>`;
     host.querySelectorAll('[data-pub]').forEach((b) => (b.onclick = () => { phoAuthor = b.dataset.pub; phoType = 'publicize'; Ph.refresh(); }));
     const info = host.querySelector('[data-coinfo]');
     info.appendChild(Apps.coAvatar(28));
-    info.appendChild(U.el(`<p class="min-w-0 text-[11px] font-bold leading-tight text-ink/70">Đăng trên trang chính thức <b class="text-ink">${U.esc(s.ceo.companyName)} ✔</b>. Admin công ty kể lại về nghệ sĩ.</p>`));
+    info.appendChild(U.el(`<p class="min-w-0 text-[11px] font-bold leading-tight text-ink/70">Đăng trên trang chính thức <b class="text-ink">${U.esc(s.ceo.companyName)} ✔</b></p>`));
     host.querySelector('#phoAuthor').onchange = (ev) => { phoAuthor = ev.target.value; Ph.refresh(); };
     const types = host.querySelector('[data-types]');
     if (!G.Social.canPost(e, phoType).ok) phoType = D.POST_KEYS.find((k) => G.Social.canPost(e, k).ok) || phoType;
     D.POST_KEYS.forEach((k) => {
       const chk = G.Social.canPost(e, k);
-      const b = U.el(`<button class="chip-select flex-col px-1 py-1 text-[11px] ${chk.ok ? '' : 'opacity-50'}" aria-pressed="${phoType === k}"><span>${D.POST_TYPES[k].icon} ${D.POST_TYPES[k].name}</span>${chk.ok ? '' : `<span class="text-[9px] text-ink/60">${chk.why}</span>`}</button>`);
+      const b = U.el(`<button class="chip-select flex flex-col items-center px-1 py-1 text-center text-[11px] leading-tight ${chk.ok ? '' : 'opacity-50'}" aria-pressed="${phoType === k}"><span class="block">${D.POST_TYPES[k].icon} ${D.POST_TYPES[k].name}</span>${chk.ok ? '' : `<span class="mt-0.5 block text-[9px] font-bold text-ink/60">${chk.why}</span>`}</button>`);
       b.onclick = () => { phoType = k; Ph.refresh(); };
       types.appendChild(b);
     });
     let sug = null;
     host.querySelector('[data-suggest]').onclick = () => { const ta = host.querySelector('#phoText'); sug = G.Social.suggestCo(e, phoType, ta.value); ta.value = sug.t; };
     host.querySelector('[data-post]').onclick = () => {
-      const r = G.Social.post(e, phoType, host.querySelector('#phoText').value, sug ? { key: sug.k, keyText: sug.t } : {});
+      const r = G.Social.post(e, phoType, host.querySelector('#phoText').value, sug ? { key: sug.k, keyText: sug.t, ctx: sug.ctx } : {});
       const err = host.querySelector('[data-err]');
       if (!r.ok) { err.textContent = r.msg; err.classList.remove('hidden'); return; }
       UI.toast('🍜 ' + r.msg, 'ok');
+      if (r.effect) UI.toast(r.effect, 'ok');
       phoTab = 'feed';
       Ph.refresh();
     };
@@ -229,49 +230,52 @@
     badge: () => G.state.artists.filter((a) => a.status !== 'debuted' && !a.publicized).length,
   });
 
-  /* ================= BÁO SÁNG ================= */
-  Apps.openPress = function (onClose) {
-    const s = G.state;
-    const items = G.Social.paper(s.day);
+  /* ================= BÁO THÁNG ================= */
+  Apps.openPress = function (onClose, issue) {
+    const So = G.Social;
+    issue = issue ?? So.latestIssue();
+    if (issue == null) {
+      UI.toast(`Số báo đầu tiên sẽ phát hành ngày ${U.fmtDM(So.latestIssue(G.state.day + 31) || G.state.day + 30)}.`);
+      if (onClose) onClose();
+      return;
+    }
+    const items = So.paper(issue);
     const [top, ...rest] = items;
-    const p = U.dateParts(s.day);
+    const r = So.issueRange(issue);
     const body = U.el(`<div class="contract-paper rounded-md border-2 border-[#C9B89A] px-3 py-3">
       <div class="border-b-[3px] border-double border-ink pb-1 text-center">
-        <p class="font-pixel text-[34px] leading-none tracking-wide">BÁO SÁNG</p>
-        <p class="text-[10px] font-bold uppercase tracking-widest text-ink/70">${U.weekday(s.day)} · ${U.p2(p.d)}/${U.p2(p.m)}/${p.y} · Số ${s.day + 1}</p>
+        <p class="font-pixel text-[34px] leading-none tracking-wide">BÁO GIẢI TRÍ</p>
+        <p class="text-[10px] font-bold uppercase tracking-widest text-ink/70">Số tháng ${r.m}/${r.y} · Phát hành ${U.fmtDate(issue)}</p>
       </div>
       <div class="mt-2 border-b-2 border-ink/30 pb-2">
-        <span class="chip bg-rose text-white">🔥 Tin nóng nhất</span>
+        <span class="chip bg-rose text-white">🔥 Tin nóng nhất tháng</span>
         <p class="mt-1 text-[17px] font-extrabold leading-tight">${U.esc(top.title)}</p>
         <p class="mt-1 text-xs font-semibold leading-snug text-ink/80">${U.esc(top.body)}</p>
-        <p class="mt-1 text-[10px] font-bold text-ink/50">${U.esc(top.tag)} · Độ nóng ${top.heat}</p>
+        <p class="mt-1 text-[10px] font-bold text-ink/50">${U.esc(top.tag)}${top.filler ? '' : ` · ${U.fmtDM(top.day)} · Độ nóng ${top.heat}`}</p>
       </div>
       <div class="mt-1 divide-y divide-dashed divide-ink/25">${rest.map((n, i) => `<div class="py-1.5">
         <p class="text-[13px] font-extrabold leading-tight">${i < 2 && n.heat >= 40 ? '🔥 ' : ''}${U.esc(n.title)}</p>
         <p class="text-[11px] font-semibold leading-snug text-ink/70">${U.esc(n.body)}</p>
-        <p class="text-[10px] font-bold text-ink/40">${U.esc(n.tag)}${n.filler ? '' : ` · Độ nóng ${n.heat}`}</p></div>`).join('')}</div>
+        <p class="text-[10px] font-bold text-ink/40">${U.esc(n.tag)}${n.filler ? '' : ` · ${U.fmtDM(n.day)} · Độ nóng ${n.heat}`}</p></div>`).join('')}</div>
     </div>`);
     const wrap = U.el('<div></div>');
     wrap.appendChild(body);
     wrap.appendChild(U.el('<button class="btn btn-butter mt-3 w-full" data-close>Gấp báo lại</button>'));
-    UI.modal({ title: '📰 Báo sáng 07:00', body: wrap, headClass: 'bg-[#F2E6D0]', onClose: () => onClose && onClose() });
+    UI.modal({ title: `📰 Báo tháng ${r.m}/${r.y}`, body: wrap, headClass: 'bg-[#F2E6D0]', onClose: () => onClose && onClose() });
   };
-  Ph.register('press', { label: 'Báo sáng', icon: 'press', bg: 'bg-[#F2E6D0]', title: 'Kho báo', render(el) {
-    const s = G.state;
-    const days = [...new Set(s.news.map((n) => n.day))].slice(0, 14);
-    if (!days.includes(s.day)) days.unshift(s.day);
-    el.innerHTML = `<div class="space-y-2 p-3">${days.map((d) => {
-      const top = G.Social.paper(d)[0];
-      return `<button class="px-card-flat block w-full bg-white p-2 text-left" data-d="${d}"><p class="text-[10px] font-bold text-ink/50">${U.weekday(d)}, ${U.fmtDate(d)}</p><p class="truncate text-xs font-extrabold">${U.esc(top.title)}</p></button>`;
+  Ph.register('press', { label: 'Báo tháng', icon: 'press', bg: 'bg-[#F2E6D0]', title: 'Kho báo', render(el) {
+    const So = G.Social;
+    const list = So.issues(12);
+    if (!list.length) {
+      el.innerHTML = `<div class="p-3"><p class="rounded-xl border-[3px] border-dashed border-ink/30 p-4 text-center text-xs font-bold text-ink/60">Báo phát hành mỗi tháng một số vào ngày 1. Số đầu tiên sẽ tổng hợp tin của tháng này.</p></div>`;
+      return;
+    }
+    el.innerHTML = `<div class="space-y-2 p-3">${list.map((d) => {
+      const r = So.issueRange(d);
+      const top = So.paper(d)[0];
+      return `<button class="px-card-flat block w-full bg-white p-2 text-left" data-d="${d}"><p class="text-[10px] font-bold text-ink/50">Số tháng ${r.m}/${r.y}</p><p class="truncate text-xs font-extrabold">${U.esc(top.title)}</p></button>`;
     }).join('')}</div>`;
-    el.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => {
-      const d = Number(b.dataset.d);
-      if (d === s.day) Apps.openPress();
-      else {
-        const items = G.Social.paper(d);
-        UI.modal({ title: `📰 Báo ngày ${U.fmtDM(d)}`, headClass: 'bg-[#F2E6D0]', body: `<div class="space-y-2">${items.map((n) => `<div class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1"><p class="text-[13px] font-extrabold">${U.esc(n.title)}</p><p class="text-[11px] font-semibold text-ink/70">${U.esc(n.body)}</p></div>`).join('')}</div>` });
-      }
-    }));
+    el.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => Apps.openPress(null, Number(b.dataset.d))));
   } });
 
   /* ================= FANDOM ================= */

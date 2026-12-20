@@ -57,6 +57,9 @@
     s.scandals = s.scandals || [];
     s.roomChats = s.roomChats || [];
     (s.artists || []).forEach((a) => G.migrateArtist(a));
+    if (G.Sprites && G.Sprites.fixAppearance) {
+      [s.artists, s.rivalArtists, s.exArtists, s.staff, s.candidates].forEach((list) => (Array.isArray(list) ? list : []).forEach((p) => p && G.Sprites.fixAppearance(p.appearance, p.gender)));
+    }
     if (!s.v || s.v < 2) {
       // Bản lưu V1: tự xếp phòng ký túc xá cho mọi người
       s.v = 2;

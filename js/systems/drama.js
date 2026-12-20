@@ -96,6 +96,7 @@
     sc.loss = { casual: leave, core: coreLeave, anti: toAnti, rep: repLoss };
     F().members(e).forEach((m) => { m.mood = U.clamp(m.mood - 8 * sev, 0, 100); A().diary(m, `Dính tin "${sc.title}". Không dám mở điện thoại luôn…`); });
     s.scandals.unshift(sc);
+    if (G.Memo) G.Memo.add(e, 'scandal', { what: 'ồn ào vừa qua', title: sc.title });
     if (s.scandals.length > 40) s.scandals.length = 40;
     // Tin nóng nhất báo sáng + trang Hóng Biến
     G.Social.news({ title: sc.title, body: sc.body, heat: 92 + sev * 2, tag: 'Scandal', ref: sc.ref, force: true });

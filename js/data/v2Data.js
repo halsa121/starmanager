@@ -169,7 +169,7 @@
     ['Các thương hiệu đua nhau tìm đại sứ là thần tượng trẻ', 'Mức thù lao cho gương mặt mới tăng đáng kể so với năm trước.'],
     ['Phố đi bộ tổ chức đêm nhạc acoustic miễn phí cuối tuần', 'Sân khấu nhỏ là nơi nhiều ca sĩ trẻ bắt đầu được chú ý.'],
   ];
-  D.NEWS_KEEP = 80;
+  D.NEWS_KEEP = 250;
 
   /* ---- Mạng xã hội Phở bò ---- */
   D.POST_TYPES = {
