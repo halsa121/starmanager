@@ -1,0 +1,154 @@
+/* Lõi giao diện: modal, toast, xác nhận, các mảnh UI dùng chung */
+(function () {
+  const G = (window.G = window.G || {});
+  const U = G.U, D = G.D;
+
+  const UI = (G.UI = { stack: [] });
+
+  UI.root = () => document.getElementById('game');
+  UI.isBlocked = () => UI.stack.length > 0;
+
+  /* Mở modal / bottom sheet.
+     opts: { title, body (html|Element), sheet, closable=true, onClose, className, head (html bổ sung), noHead } */
+  UI.modal = function (opts) {
+    const closable = opts.closable !== false;
+    const overlay = U.el(`<div class="overlay ${opts.sheet ? '' : 'center'}" role="dialog" aria-modal="true"></div>`);
+    const box = U.el(`<div class="${opts.boxClass || (opts.sheet ? 'sheet' : 'modal')} ${opts.className || ''}"></div>`);
+    if (!opts.noHead) {
+      const head = U.el(`<div class="modal-head ${opts.headClass || 'bg-butter'}">
+        <h2 class="text-base font-extrabold leading-tight">${opts.title || ''}</h2>
+        <div class="flex items-center gap-2">${opts.head || ''}${closable ? '<button class="icon-btn" data-close aria-label="Đóng">✕</button>' : ''}</div>
+      </div>`);
+      box.appendChild(head);
+    }
+    const body = document.createElement('div');
+    body.className = opts.bodyClass || 'modal-body';
+    if (typeof opts.body === 'string') body.innerHTML = opts.body;
+    else if (opts.body) body.appendChild(opts.body);
+    box.appendChild(body);
+    overlay.appendChild(box);
+    UI.root().appendChild(overlay);
+    const prevFocus = document.activeElement;
+
+    const api = {
+      el: box, body, overlay,
+      close() {
+        if (api.closed) return;
+        api.closed = true;
+        overlay.remove();
+        UI.stack = UI.stack.filter((x) => x !== api);
+        if (prevFocus && prevFocus.focus && prevFocus.isConnected) prevFocus.focus();
+        opts.onClose && opts.onClose();
+        if (G.Office && G.state) G.Office.updateClock();
+      },
+    };
+    UI.stack.push(api);
+    if (closable) {
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) api.close(); });
+      box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', api.close));
+    }
+    overlay.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && closable && UI.stack[UI.stack.length - 1] === api) { e.stopPropagation(); api.close(); }
+      if (e.key === 'Tab') { // giữ focus trong modal
+        const f = [...box.querySelectorAll('button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent);
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+    setTimeout(() => {
+      const first = box.querySelector('[autofocus]') || box.querySelector('button, input, select');
+      first && first.focus({ preventScroll: true });
+    }, 30);
+    if (G.Office && G.state) G.Office.updateClock();
+    return api;
+  };
+
+  UI.closeAll = () => [...UI.stack].forEach((m) => m.close());
+
+  UI.toast = function (msg, type = 'info') {
+    const host = document.getElementById('toasts');
+    if (!host) return;
+    const bg = type === 'warn' ? 'bg-[#FFD9DC]' : type === 'ok' ? 'bg-mint' : 'bg-white';
+    const t = U.el(`<div class="toast ${bg}" role="status">${U.esc(msg)}</div>`);
+    host.appendChild(t);
+    while (host.children.length > 3) host.firstElementChild.remove();
+    setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 320); }, 3200);
+  };
+
+  UI.confirm = function ({ title, message, confirm = 'Đồng ý', cancel = 'Thôi', danger = false }) {
+    return new Promise((resolve) => {
+      let done = false;
+      const m = UI.modal({
+        title,
+        headClass: danger ? 'bg-[#FFD9DC]' : 'bg-butter',
+        body: `<p class="text-sm font-semibold leading-relaxed">${message}</p>
+          <div class="mt-4 flex justify-end gap-2">
+            <button class="btn" data-no>${cancel}</button>
+            <button class="btn ${danger ? 'btn-rose' : 'btn-mint'}" data-yes>${confirm}</button>
+          </div>`,
+        onClose: () => { if (!done) resolve(false); },
+      });
+      m.body.querySelector('[data-no]').onclick = () => { done = true; m.close(); resolve(false); };
+      m.body.querySelector('[data-yes]').onclick = () => { done = true; m.close(); resolve(true); };
+    });
+  };
+
+  /* ---- Mảnh UI dùng chung ---- */
+  UI.avatar = function (ap, size = 40, expr = 'normal', cls = '') {
+    const c = document.createElement('canvas');
+    c.width = 28; c.height = 28;
+    c.style.width = size + 'px'; c.style.height = size + 'px';
+    c.className = 'pixelated ' + cls;
+    G.Sprites.drawAvatar(c, ap, expr);
+    return c;
+  };
+  /* Chèn avatar vào các thẻ <span data-avatar="id"> sau khi render HTML */
+  UI.hydrateAvatars = function (root, lookup) {
+    root.querySelectorAll('[data-avatar]').forEach((slot) => {
+      const a = lookup(slot.dataset.avatar);
+      if (!a) return;
+      const size = Number(slot.dataset.size || 40);
+      slot.replaceWith(UI.avatar(a.appearance, size, G.Artists.expression(a), slot.className));
+    });
+  };
+
+  UI.hearts = function (pts, small) {
+    const h = G.Artists.hearts(pts);
+    let s = '';
+    for (let i = 1; i <= 6; i++) s += `<span class="${i <= h ? 'text-rose' : 'text-ink/20'}">♥</span>`;
+    return `<span class="${small ? 'text-sm' : 'text-lg'} leading-none tracking-tight" aria-label="${h}/6 tim">${s}</span>`;
+  };
+
+  UI.statBar = function (key, value, opts = {}) {
+    const st = D.STATS[key];
+    const warn = key === 'stamina' && value <= 20;
+    const color = warn ? '#E8505B' : st.color;
+    return `<div class="flex items-center gap-2 ${opts.compact ? 'text-[11px]' : 'text-xs'} font-bold">
+      <span class="${opts.compact ? 'w-16' : 'w-20'} shrink-0">${st.name}</span>
+      <div class="stat-bar ${warn ? 'warn-blink' : ''}"><span style="width:${value}%;background:${color}"></span></div>
+      <span class="w-7 shrink-0 text-right tabular-nums ${warn ? 'text-rose' : ''}">${value}</span>
+    </div>`;
+  };
+
+  UI.statusBadge = function (a) {
+    if (a.hospital) return '<span class="chip bg-[#FFD9DC]">🏥 Nằm viện</span>';
+    if (a.recovery) return '<span class="chip bg-sky2">🩹 Hồi phục</span>';
+    const g = G.Company && G.state && G.Company.groupOf(a);
+    const gc = g ? ` <span class="chip bg-lav">👥 ${U.esc(g.name)}</span>` : '';
+    if (a.status === 'debuted') return '<span class="chip bg-butter">★ Nghệ sĩ</span>' + gc;
+    return `<span class="chip bg-mint">Thực tập sinh${a.publicized ? ' · 🌱 Đã công khai' : ''}</span>` + gc;
+  };
+
+  UI.activityLabel = function (a) {
+    if (a.hospital) return `Nằm viện tới ${U.fmtDM(a.hospital.until)}`;
+    if (a.recovery) return `Hồi phục tới ${U.fmtDM(a.recovery.until)}`;
+    const e = G.Schedule.on(a.id, G.state.day);
+    if (!e) return 'Chưa có lịch';
+    const w = e.workId && G.Works.byId(e.workId);
+    return w ? `${D.ACTIVITIES[e.activity].short}: ${w.title}` : D.ACTIVITIES[e.activity].name;
+  };
+
+  /* Ô nhập tiền dạng số + hiển thị định dạng */
+  UI.parseMoney = (v) => Number(String(v).replace(/[^\d]/g, '')) || 0;
+})();

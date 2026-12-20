@@ -1,0 +1,438 @@
+/* Điện thoại thông minh: màn hình chính + 3 ứng dụng (Lịch, Ngân hàng, App công ty) */
+(function () {
+  const G = (window.G = window.G || {});
+  const U = G.U, D = G.D, UI = G.UI;
+  const A = () => G.Artists;
+
+  const Ph = (G.Phone = {});
+  /* Ứng dụng đăng ký thêm: { label, icon, bg, title, headBg, render(el), extra? } */
+  Ph.APPS = {};
+  Ph.ORDER = [];
+  Ph.register = (key, def) => { Ph.APPS[key] = def; if (!Ph.ORDER.includes(key)) Ph.ORDER.push(key); };
+  const LOCKED = [
+    ['message', 'Tin nhắn', 'bg-mint'],
+    ['shop', 'Cửa hàng', 'bg-butter'],
+  ];
+  let current = 'home';
+
+  let m = null, screenEl = null;
+
+  function icon(name, size = 36) {
+    const c = document.createElement('canvas');
+    G.Icons.drawIcon(c, name);
+    c.style.width = size + 'px'; c.style.height = size + 'px';
+    c.className = 'pixelated';
+    return c;
+  }
+
+  function statusBar(light) {
+    const s = G.state;
+    const pct = Math.round(U.clamp(100 - ((s.minute - D.DAY_START) / (D.DAY_END - D.DAY_START)) * 80, 15, 100));
+    const col = light ? 'text-white' : 'text-ink';
+    return `<div class="relative z-10 flex h-9 shrink-0 items-center justify-between px-6 pt-1 text-[12px] font-extrabold ${col}">
+      <span class="tabular-nums">${U.fmtTime(s.minute)}</span>
+      <span class="flex items-center gap-1.5" aria-hidden="true">
+        <span class="flex items-end gap-[2px]">${[4, 6, 8, 10].map((h) => `<span class="w-[3px] rounded-sm ${light ? 'bg-white' : 'bg-ink'}" style="height:${h}px"></span>`).join('')}</span>
+        <span class="text-[10px]">5G</span>
+        <span class="relative inline-flex h-[11px] w-[22px] items-center rounded-[3px] border-2 ${light ? 'border-white' : 'border-ink'} p-[1px]">
+          <span class="block h-full rounded-[1px] ${pct <= 20 ? 'bg-rose' : light ? 'bg-white' : 'bg-ink'}" style="width:${pct}%"></span>
+          <span class="absolute -right-[4px] top-[2px] h-[4px] w-[2px] rounded-r ${light ? 'bg-white' : 'bg-ink'}"></span>
+        </span>
+      </span>
+    </div>`;
+  }
+
+  Ph.open = function (app) {
+    if (m && !m.closed) { Ph.go(app || 'home'); return; }
+    const frame = U.el(`<div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="relative flex min-h-0 flex-1 flex-col" data-screen></div>
+      <button class="phone-home" aria-label="Về màn hình chính" data-home></button>
+    </div>`);
+    const wrap = U.el(`<div class="relative flex flex-col items-center"></div>`);
+    wrap.appendChild(frame);
+    wrap.appendChild(U.el(`<button class="btn btn-sm mt-3" data-close>✕ Cất điện thoại</button>`));
+    m = UI.modal({ boxClass: 'relative', noHead: true, bodyClass: '', body: wrap, onClose: () => { m = null; G.Office.refresh(); } });
+    screenEl = frame.querySelector('[data-screen]');
+    frame.querySelector('[data-home]').onclick = () => Ph.go('home');
+    Ph.go(app || 'home');
+  };
+
+  Ph.go = function (app) {
+    if (!screenEl) return;
+    current = app || 'home';
+    const builtin = { home, calendar, bank, company }[current];
+    if (builtin) { builtin(); return; }
+    const def = Ph.APPS[current];
+    if (!def) { current = 'home'; home(); return; }
+    const el = appShell(def.title || def.label, def.headBg || def.bg, def.extra ? def.extra() : '');
+    def.render(el, screenEl);
+  };
+  Ph.refresh = () => { if (m && !m.closed) Ph.go(current); };
+  Ph.isOpen = () => !!(m && !m.closed);
+  Ph.shell = (...args) => appShell(...args);
+  Ph.icon = icon;
+
+  /* ---------- Màn hình chính ---------- */
+  function home() {
+    const s = G.state;
+    screenEl.innerHTML = `
+      <canvas class="absolute inset-0 h-full w-full" data-wall></canvas>
+      ${statusBar(true)}
+      <div class="relative z-10 flex min-h-0 flex-1 flex-col px-5 pb-10">
+        <div class="mt-4 text-center text-white" style="text-shadow:0 2px 0 rgba(0,0,0,.4)">
+          <p class="font-pixel text-[52px] leading-none">${U.fmtTime(s.minute)}</p>
+          <p class="mt-1 text-xs font-bold">${U.weekday(s.day)}, ${U.fmtDate(s.day)}</p>
+        </div>
+        <div class="mt-4 grid grid-cols-4 gap-x-2 gap-y-3" data-grid></div>
+        <div class="mt-auto rounded-3xl border-2 border-white/40 bg-white/25 p-2 backdrop-blur-sm">
+          <div class="grid grid-cols-3 justify-items-center gap-2" data-dock></div>
+        </div>
+      </div>`;
+    G.Icons.drawWallpaper(screenEl.querySelector('[data-wall]'));
+    const grid = screenEl.querySelector('[data-grid]');
+    const dock = screenEl.querySelector('[data-dock]');
+    const appBtn = (key, label, bg, locked, target) => {
+      const b = U.el(`<button class="flex flex-col items-center" aria-label="${U.esc(label)}${locked ? ' (chưa mở)' : ''}">
+        <span class="app-icon ${bg} ${locked ? 'grayscale-[60%] opacity-80' : ''}"></span>
+        <span class="app-label w-[64px] truncate">${U.esc(label)}</span>
+      </button>`);
+      const ic = b.querySelector('.app-icon');
+      ic.appendChild(icon(key));
+      if (locked) {
+        const lock = icon('lock', 16);
+        lock.classList.add('absolute', '-right-1.5', '-top-1.5');
+        ic.appendChild(lock);
+        b.onclick = () => UI.toast(`🔒 "${label}" sẽ mở ở bản cập nhật sau.`);
+      } else b.onclick = () => Ph.go(target);
+      return b;
+    };
+    Ph.ORDER.forEach((k) => {
+      const d = Ph.APPS[k];
+      const b = appBtn(d.icon, d.label, d.bg, false, k);
+      const n = d.badge ? d.badge() : 0;
+      if (n) b.querySelector('.app-icon').appendChild(U.el(`<span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-ink bg-rose px-1 text-[10px] font-extrabold text-white">${n > 9 ? '9+' : n}</span>`));
+      grid.appendChild(b);
+    });
+    LOCKED.forEach(([k, l, bg]) => grid.appendChild(appBtn(k, l, bg, true)));
+    dock.appendChild(appBtn('calendar', 'Lịch', 'bg-white', false, 'calendar'));
+    dock.appendChild(appBtn('bank', 'Ngân hàng', 'bg-mint', false, 'bank'));
+    dock.appendChild(appBtn('company', s.ceo.companyName, 'bg-butter', false, 'company'));
+  }
+
+  function appShell(title, headBg, extra = '') {
+    screenEl.innerHTML = `
+      <div class="absolute inset-0 bg-cream"></div>
+      <div class="relative z-10 ${headBg}">${statusBar(false)}
+        <div class="flex items-center gap-2 border-b-[3px] border-ink px-3 pb-2">
+          <button class="icon-btn h-8 w-8" data-back aria-label="Quay lại">‹</button>
+          <h3 class="min-w-0 flex-1 truncate text-base font-extrabold">${U.esc(title)}</h3>${extra}
+        </div>
+      </div>
+      <div class="relative z-10 min-h-0 flex-1 overflow-y-auto pb-8" data-app></div>`;
+    screenEl.querySelector('[data-back]').onclick = () => Ph.go('home');
+    return screenEl.querySelector('[data-app]');
+  }
+
+  /* ---------- Lịch ---------- */
+  const COL = 40, ROW = 46, NAMEW = 78;
+  function calendar() {
+    const s = G.state;
+    const el = appShell('Lịch', 'bg-peach', '<button class="btn btn-sm" data-today>Hôm nay</button>');
+    const today = s.day;
+    const maxEnd = s.schedules.reduce((mx, e) => Math.max(mx, e.end), today);
+    const from = Math.max(0, today - 7);
+    const to = Math.min(today + 180, Math.max(today + 45, maxEnd + 5));
+    const days = to - from + 1;
+    const trackW = days * COL;
+
+    const artists = s.artists;
+    const opt = (v, l, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${U.esc(l)}</option>`;
+    el.innerHTML = `
+      <details class="mx-3 mt-3 px-card bg-white" ${artists.length && !s.schedules.some((e) => e.end >= today) ? 'open' : ''}>
+        <summary class="cursor-pointer list-none px-3 py-2 text-sm font-extrabold">＋ Thêm lịch mới</summary>
+        <form class="space-y-2 border-t-2 border-dashed border-ink/30 px-3 pb-3 pt-2" data-form novalidate>
+          <div><label class="field-label" for="calArtist">Nghệ sĩ</label>
+            <select class="field py-1.5" id="calArtist" name="artist">${artists.map((a) => opt(a.id, A().name(a) + (A().available(a) ? '' : ' (không khả dụng)'), false)).join('')}</select></div>
+          <div><label class="field-label" for="calAct">Hoạt động</label>
+            <select class="field py-1.5" id="calAct" name="act">${D.ACTIVITY_KEYS.map((k) => opt(k, D.ACTIVITIES[k].name, false)).join('')}</select></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="field-label" for="calStart">Bắt đầu</label><input class="field px-2 py-1.5 text-xs" type="date" id="calStart" name="start" min="${U.isoOf(today)}" value="${U.isoOf(today)}" /></div>
+            <div><label class="field-label" for="calEnd">Kết thúc</label><input class="field px-2 py-1.5 text-xs" type="date" id="calEnd" name="end" min="${U.isoOf(today)}" value="${U.isoOf(today + 6)}" /></div>
+          </div>
+          <p class="field-error hidden" data-err></p>
+          <button class="btn btn-peach w-full" type="submit" ${artists.length ? '' : 'disabled'}>Thêm vào lịch</button>
+        </form>
+      </details>
+      <div class="mx-3 mt-3 flex flex-wrap gap-1">${D.ACTIVITY_KEYS.map((k) => `<span class="chip" style="background:${D.ACTIVITIES[k].color}">${D.ACTIVITIES[k].short}</span>`).join('')}<span class="chip hatch bg-[#FF9AA2]">Nằm viện</span><span class="chip hatch bg-[#BFD7EA]">Hồi phục</span></div>
+      <p class="mx-3 mt-1 text-[10px] font-bold text-ink/50">Vuốt ngang để xem các ngày. Chạm vào thanh lịch để xem chi tiết hoặc hủy.</p>
+      <div class="relative mx-3 mt-2 overflow-x-auto rounded-xl border-[3px] border-ink bg-white" data-scroll>
+        <div class="relative" style="width:${NAMEW + trackW}px">
+          <div class="sticky top-0 z-20 flex border-b-2 border-ink bg-cream" style="height:44px">
+            <div class="sticky left-0 z-30 flex shrink-0 items-end border-r-2 border-ink bg-cream px-2 pb-1 text-[10px] font-extrabold" style="width:${NAMEW}px">Nghệ sĩ</div>
+            <div class="relative flex" data-head></div>
+          </div>
+          <div data-rows></div>
+        </div>
+      </div>`;
+
+    // Tiêu đề ngày
+    const head = el.querySelector('[data-head]');
+    for (let d = from; d <= to; d++) {
+      const p = U.dateParts(d);
+      const wd = U.dayToDate(d).getUTCDay();
+      const isToday = d === today;
+      head.appendChild(U.el(`<div class="relative flex shrink-0 flex-col items-center justify-end border-r border-ink/10 pb-1 ${isToday ? 'bg-butter' : wd === 0 || wd === 6 ? 'bg-[#F7EFE6]' : ''}" style="width:${COL}px">
+        ${p.d === 1 || d === from ? `<span class="absolute left-1 top-0.5 z-10 whitespace-nowrap text-[9px] font-extrabold text-[#7C5CFF]">Th${p.m}/${p.y}</span>` : ''}
+        <span class="text-[9px] font-bold text-ink/60">${U.WEEKDAYS_SHORT[wd]}</span>
+        <span class="text-[12px] font-extrabold leading-none ${isToday ? 'text-rose' : ''}">${p.d}</span>
+      </div>`));
+    }
+
+    // Hàng nghệ sĩ
+    const rows = el.querySelector('[data-rows]');
+    const todayX = (today - from) * COL;
+    if (!artists.length) rows.innerHTML = '<p class="p-4 text-xs font-semibold text-ink/60">Chưa có nghệ sĩ.</p>';
+    artists.forEach((a) => {
+      const row = U.el(`<div class="flex border-b border-ink/15" style="height:${ROW}px">
+        <div class="sticky left-0 z-10 flex shrink-0 items-center gap-1 border-r-2 border-ink bg-white px-1" style="width:${NAMEW}px">
+          <span data-av></span><span class="min-w-0 truncate text-[10px] font-extrabold leading-tight">${U.esc(A().name(a))}</span>
+        </div>
+        <div class="tl-grid relative" style="width:${trackW}px">
+          <div class="absolute inset-y-0 bg-butter/60" style="left:${todayX}px;width:${COL}px"></div>
+        </div>
+      </div>`);
+      row.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 24, A().expression(a), 'shrink-0 rounded bg-cream'));
+      const track = row.querySelector('.tl-grid');
+      const bar = (start, end, label, style, cls, onClick) => {
+        const s0 = Math.max(start, from), e0 = Math.min(end, to);
+        if (e0 < s0) return;
+        const b = U.el(`<button class="tl-bar ${cls}" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:8px;height:${ROW - 16}px;${style}" title="${U.esc(label)} · ${U.fmtDate(start)} → ${U.fmtDate(end)}">
+          <span class="truncate">${U.esc(label)} · ${U.fmtDM(start)}–${U.fmtDM(end)}</span></button>`);
+        if (onClick) b.onclick = onClick;
+        track.appendChild(b);
+      };
+      const list = G.Schedule.forArtist(a.id);
+      list.filter((e) => !e.workId).forEach((e) => {
+        const act = D.ACTIVITIES[e.activity];
+        bar(e.start, e.end, act.short, `background:${act.color}`, e.end < today ? 'opacity-50' : '', () => scheduleDetail(e));
+      });
+      // Lịch công việc nằm đè lên lịch tập, mảnh hơn
+      list.filter((e) => e.workId).forEach((e) => {
+        const act = D.ACTIVITIES[e.activity];
+        const w = G.Works.byId(e.workId);
+        const s0 = Math.max(e.start, from), e0 = Math.min(e.end, to);
+        if (e0 < s0) return;
+        const soft = e.activity === 'filming' || e.activity === 'cinetour';
+        const b = U.el(`<button class="tl-bar ${e.end < today ? 'opacity-50' : ''}" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:${soft ? 4 : 14}px;height:${soft ? 12 : ROW - 20}px;background:${act.color};outline:2px dashed #3B2B2B;outline-offset:-4px" title="${U.esc(w ? w.title : act.name)}"><span class="truncate">${act.icon} ${U.esc(w ? w.title : act.short)}</span></button>`);
+        b.onclick = () => scheduleDetail(e);
+        track.appendChild(b);
+      });
+      if (a.hospital) bar(a.hospital.start, a.hospital.until - 1, 'Nằm viện', 'background:#FF9AA2', 'hatch', null);
+      if (a.recovery) bar(a.recovery.start, a.recovery.until - 1, 'Hồi phục', 'background:#BFD7EA', 'hatch', null);
+      rows.appendChild(row);
+    });
+
+    const scroller = el.querySelector('[data-scroll]');
+    const toToday = () => { scroller.scrollLeft = Math.max(0, todayX - COL); };
+    requestAnimationFrame(toToday);
+    screenEl.querySelector('[data-today]').onclick = toToday;
+
+    // Form thêm lịch
+    const form = el.querySelector('[data-form]');
+    const err = form.querySelector('[data-err]');
+    const startIn = form.start, endIn = form.end;
+    startIn.addEventListener('change', () => { if (endIn.value < startIn.value) endIn.value = startIn.value; endIn.min = startIn.value; err.classList.add('hidden'); });
+    endIn.addEventListener('change', () => err.classList.add('hidden'));
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const st = U.dayFromIso(startIn.value), en = U.dayFromIso(endIn.value);
+      if (st === null || en === null) { err.textContent = 'Chọn đầy đủ ngày bắt đầu và kết thúc.'; err.classList.remove('hidden'); return; }
+      const r = G.Schedule.add(form.artist.value, form.act.value, st, en);
+      if (!r.ok) { err.textContent = r.msg; err.classList.remove('hidden'); return; }
+      UI.toast('✅ ' + r.msg, 'ok');
+      calendar();
+    };
+  }
+
+  function scheduleDetail(e) {
+    const s = G.state;
+    const a = A().byId(e.artistId);
+    const act = D.ACTIVITIES[e.activity];
+    const past = e.end < s.day;
+    const w = e.workId ? G.Works.byId(e.workId) : null;
+    const body = U.el(`<div class="space-y-2 text-sm font-semibold">
+      <div class="rounded-lg border-2 border-ink p-2" style="background:${act.color}">
+        <p class="font-extrabold">${act.name}${w ? ` · ${U.esc(w.title)}` : ''}</p>
+        <p class="text-xs">${U.esc(A().name(a))} · ${act.room ? D.ROOMS[act.room].name : 'Bên ngoài công ty'}</p>
+      </div>
+      <p>📅 Bắt đầu: <b>${U.weekday(e.start)}, ${U.fmtDate(e.start)}</b></p>
+      <p>🏁 Kết thúc: <b>${U.weekday(e.end)}, ${U.fmtDate(e.end)}</b></p>
+      <p>⏱️ Thời lượng: <b>${e.end - e.start + 1} ngày</b> · ${D.SESSION_HOURS.length} buổi/ngày</p>
+      ${w ? '<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1 text-xs font-bold text-ink/70">Lịch công việc đã ký với đối tác, không thể tự hủy. Ngày có công việc thì nghệ sĩ đi làm thay vì tập.</p>' : ''}
+      <div class="flex gap-2 pt-2">
+        <button class="btn flex-1" data-close>Đóng</button>
+        ${past || w ? '' : `<button class="btn btn-rose flex-1" data-del>${e.start < s.day ? 'Dừng từ hôm nay' : 'Hủy lịch'}</button>`}
+      </div>
+    </div>`);
+    const md = UI.modal({ title: 'Chi tiết lịch', body });
+    const del = body.querySelector('[data-del]');
+    if (del) del.onclick = () => { G.Schedule.cancel(e.id); md.close(); UI.toast('Đã hủy lịch.'); calendar(); };
+  }
+
+  /* ---------- Ngân hàng ---------- */
+  let bankTab = 'borrow';
+  function bank() {
+    const s = G.state;
+    const el = appShell('Ngân hàng Heo Đất', 'bg-mint');
+    const acc = s.bank.account;
+    const TABS = { borrow: 'Vay', repay: 'Trả nợ', deposit: 'Gửi tiết kiệm', withdraw: 'Rút' };
+    const info = {
+      borrow: `Lãi suất 1,2%/tháng, trừ vào cuối mỗi tháng. Hạn mức còn lại: ${U.money(D.LOAN_LIMIT - s.bank.loan)}.`,
+      repay: `Dư nợ hiện tại: ${U.money(s.bank.loan)}.`,
+      deposit: 'Lãi 0,5%/tháng, cộng vào sổ cuối mỗi tháng. Rút bất cứ lúc nào.',
+      withdraw: `Sổ tiết kiệm: ${U.money(s.bank.savings)}.`,
+    }[bankTab];
+    const quick = bankTab === 'repay' ? [[10e6, '10 tr'], [50e6, '50 tr'], [s.bank.loan, 'Trả hết']]
+      : bankTab === 'withdraw' ? [[10e6, '10 tr'], [50e6, '50 tr'], [s.bank.savings, 'Rút hết']]
+        : [[10e6, '10 tr'], [50e6, '50 tr'], [100e6, '100 tr']];
+    el.innerHTML = `
+      <div class="mx-3 mt-3 rounded-2xl border-[3px] border-ink p-4 text-ink" style="background:linear-gradient(135deg,#CDEFD9 0%,#D4ECFF 55%,#E3D9FF 100%);box-shadow:0 4px 0 #3B2B2B">
+        <div class="flex items-center justify-between"><span class="text-xs font-extrabold">🐷 HEO ĐẤT BANK</span><span class="font-pixel text-[10px]">DEBIT</span></div>
+        <p class="mt-3 text-[10px] font-bold text-ink/60">Số dư khả dụng</p>
+        <p class="text-2xl font-extrabold tabular-nums ${s.money < 0 ? 'text-rose' : ''}">${U.money(s.money)}</p>
+        <p class="mt-3 font-pixel text-[16px] tracking-widest">•••• •••• ${acc.slice(-4)}</p>
+        <div class="mt-1 flex items-end justify-between">
+          <div><p class="text-[9px] font-bold text-ink/60">CHỦ TÀI KHOẢN</p><p class="text-[13px] font-extrabold uppercase">${U.esc(G.ceoFullName())}</p></div>
+          <p class="text-[10px] font-bold text-ink/60">STK ${acc}</p>
+        </div>
+      </div>
+      <div class="mx-3 mt-3 grid grid-cols-2 gap-2">
+        <div class="px-card-flat bg-white p-2"><p class="text-[10px] font-extrabold uppercase text-ink/60">Dư nợ vay</p><p class="text-sm font-extrabold tabular-nums">${U.money(s.bank.loan)}</p><p class="text-[10px] font-bold text-ink/50">1,2%/tháng</p></div>
+        <div class="px-card-flat bg-white p-2"><p class="text-[10px] font-extrabold uppercase text-ink/60">Tiết kiệm</p><p class="text-sm font-extrabold tabular-nums">${U.money(s.bank.savings)}</p><p class="text-[10px] font-bold text-ink/50">0,5%/tháng</p></div>
+      </div>
+      <div class="mx-3 mt-3 px-card bg-white p-3">
+        <div class="grid grid-cols-4 gap-1" role="tablist">${Object.entries(TABS).map(([k, l]) => `<button class="chip-select px-1 text-[11px]" data-bt="${k}" aria-pressed="${bankTab === k}">${l}</button>`).join('')}</div>
+        <form class="mt-3" data-bform novalidate>
+          <label class="field-label" for="bankAmt">Số tiền (₫)</label>
+          <input class="field tabular-nums" id="bankAmt" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 20.000.000" />
+          <p class="mt-1 text-[11px] font-bold text-ink/60" data-preview>&nbsp;</p>
+          <div class="mt-1 flex gap-1">${quick.map(([v, l]) => `<button type="button" class="chip-select flex-1 px-1 text-[11px]" data-q="${Math.round(v)}">${l}</button>`).join('')}</div>
+          <p class="mt-2 text-[11px] font-semibold text-ink/60">${info}</p>
+          <p class="field-error hidden" data-err></p>
+          <button class="btn btn-mint mt-2 w-full" type="submit">Xác nhận ${TABS[bankTab].toLowerCase()}</button>
+        </form>
+      </div>
+      <div class="mx-3 mt-3">
+        <h4 class="section-title mb-1">Lịch sử giao dịch</h4>
+        <div class="space-y-1">${s.bank.history.length ? s.bank.history.slice(0, 20).map((h) => `<div class="flex items-center justify-between rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold">
+          <span><span class="block">${U.esc(h.label)}</span><span class="text-[10px] text-ink/50">${U.fmtDate(h.day)} ${U.fmtTime(h.minute)}</span></span>
+          <span class="tabular-nums ${h.amount >= 0 ? 'text-[#2F8F5B]' : 'text-rose'}">${h.amount >= 0 ? '+' : ''}${U.money(h.amount)}</span></div>`).join('') : '<p class="text-[11px] font-semibold text-ink/50">Chưa có giao dịch nào.</p>'}</div>
+      </div>`;
+    el.querySelectorAll('[data-bt]').forEach((b) => (b.onclick = () => { bankTab = b.dataset.bt; bank(); }));
+    const input = el.querySelector('#bankAmt');
+    const preview = el.querySelector('[data-preview]');
+    const err = el.querySelector('[data-err]');
+    const fmt = () => {
+      const v = UI.parseMoney(input.value);
+      input.value = v ? v.toLocaleString('vi-VN') : '';
+      preview.textContent = v ? `= ${U.moneyShort(v)}` : '\u00a0';
+      err.classList.add('hidden');
+    };
+    input.addEventListener('input', fmt);
+    el.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { input.value = b.dataset.q; fmt(); }));
+    el.querySelector('[data-bform]').onsubmit = (e) => {
+      e.preventDefault();
+      const v = UI.parseMoney(input.value);
+      const fn = { borrow: G.Bank.borrow, repay: G.Bank.repay, deposit: G.Bank.deposit, withdraw: G.Bank.withdraw }[bankTab];
+      const r = fn(v);
+      if (!r.ok) { err.textContent = r.msg; err.classList.remove('hidden'); return; }
+      UI.toast('🏦 ' + r.msg, 'ok');
+      G.Office.updateClock();
+      bank();
+    };
+  }
+
+  /* ---------- App công ty ---------- */
+  let compTab = 'list', compStat = 'vocal';
+  function company() {
+    const s = G.state;
+    const office = G.office();
+    const el = appShell(s.ceo.companyName, 'bg-butter');
+    const trainees = s.artists.filter((a) => a.status === 'trainee').length;
+    const totalFans = s.artists.reduce((t, a) => t + a.fans, 0) + s.groups.reduce((t, g) => t + g.fans, 0);
+    el.innerHTML = `
+      <div class="mx-3 mt-3 px-card bg-white p-3">
+        <p class="text-[11px] font-bold text-ink/60">Giám đốc: ${U.esc(G.ceoFullName())}</p>
+        <p class="text-sm font-extrabold">Cấp ${office.level} · ${office.name}</p>
+        <div class="mt-2 grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-lg border-2 border-ink bg-mint p-1"><p class="text-base font-extrabold">${s.artists.length}/${office.capacity}</p><p class="text-[9px] font-bold">Thành viên</p></div>
+          <div class="rounded-lg border-2 border-ink bg-peach p-1"><p class="text-base font-extrabold">${trainees}</p><p class="text-[9px] font-bold">Thực tập sinh</p></div>
+          <div class="rounded-lg border-2 border-ink bg-lav p-1"><p class="text-base font-extrabold">${G.Fans.fmt(totalFans)}</p><p class="text-[9px] font-bold">Tổng fan</p></div>
+        </div>
+      </div>
+      <div class="mx-3 mt-3 grid grid-cols-2 gap-2">
+        <button class="chip-select" data-ct="list" aria-pressed="${compTab === 'list'}">Danh sách</button>
+        <button class="chip-select" data-ct="compare" aria-pressed="${compTab === 'compare'}">So sánh chỉ số</button>
+      </div>
+      <div class="mx-3 mt-3" data-content></div>`;
+    el.querySelectorAll('[data-ct]').forEach((b) => (b.onclick = () => { compTab = b.dataset.ct; company(); }));
+    const content = el.querySelector('[data-content]');
+    if (!s.artists.length) { content.innerHTML = '<p class="text-xs font-semibold text-ink/60">Công ty chưa có nghệ sĩ.</p>'; return; }
+
+    if (compTab === 'list') {
+      s.artists.forEach((a) => {
+        const card = U.el(`<button class="px-card mb-3 block w-full bg-white p-2 text-left">
+          <div class="flex items-center gap-2">
+            <span data-av></span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-extrabold">${U.esc(A().name(a))}</p>
+              <p class="text-[10px] font-bold text-ink/60">${A().age(a)} tuổi · ${a.gender} · ${a.mbti} · Fan ${a.fans.toLocaleString('vi-VN')} · DT ${a.reputation}</p>
+              <div class="mt-0.5 flex flex-wrap gap-1">${UI.statusBadge(a)}</div>
+            </div>
+          </div>
+          <div class="mt-2 space-y-1">${D.STAT_KEYS.map((k) => UI.statBar(k, a.stats[k], { compact: true })).join('')}</div>
+        </button>`);
+        card.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 44, A().expression(a), 'rounded-md bg-cream shrink-0'));
+        card.onclick = () => G.Profile.open(a);
+        content.appendChild(card);
+      });
+      return;
+    }
+
+    // So sánh
+    const metrics = [...D.STAT_KEYS.map((k) => [k, D.STATS[k].name]), ['fans', 'Fan'], ['reputation', 'Danh tiếng']];
+    const val = (a, k) => (k === 'fans' ? a.fans : k === 'reputation' ? a.reputation : a.stats[k]);
+    const sorted = s.artists.slice().sort((x, y) => val(y, compStat) - val(x, compStat));
+    const max = compStat === 'fans' ? Math.max(1, ...s.artists.map((a) => a.fans)) : 100;
+    const color = D.STATS[compStat] ? D.STATS[compStat].color : '#FFB38A';
+    content.innerHTML = `
+      <div class="flex flex-wrap gap-1">${metrics.map(([k, l]) => `<button class="chip-select px-2 py-1 text-[11px]" data-cs="${k}" aria-pressed="${compStat === k}">${l}</button>`).join('')}</div>
+      <div class="px-card mt-3 space-y-2 bg-white p-3" data-chart></div>
+      <h4 class="section-title mb-1 mt-4">Bảng tổng hợp</h4>
+      <div class="overflow-x-auto rounded-xl border-[3px] border-ink bg-white">
+        <table class="w-full text-center text-[11px] font-bold">
+          <thead class="bg-cream"><tr><th class="sticky left-0 bg-cream px-2 py-1 text-left">Tên</th>${D.STAT_KEYS.map((k) => `<th class="px-1 py-1">${D.STATS[k].short}</th>`).join('')}</tr></thead>
+          <tbody>${s.artists.map((a) => `<tr class="border-t border-ink/15"><td class="sticky left-0 max-w-[80px] truncate bg-white px-2 py-1 text-left">${U.esc(A().name(a))}</td>${D.STAT_KEYS.map((k) => {
+            const v = a.stats[k];
+            const best = Math.max(...s.artists.map((o) => o.stats[k]));
+            return `<td class="px-1 py-1 tabular-nums ${v === best && s.artists.length > 1 ? 'bg-butter' : ''}">${v}</td>`;
+          }).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <p class="mt-1 text-[10px] font-bold text-ink/50">Ô vàng: cao nhất công ty.</p>`;
+    content.querySelectorAll('[data-cs]').forEach((b) => (b.onclick = () => { compStat = b.dataset.cs; company(); }));
+    const chart = content.querySelector('[data-chart]');
+    sorted.forEach((a, i) => {
+      const v = val(a, compStat);
+      const r = U.el(`<div class="flex items-center gap-2">
+        <span class="w-4 text-xs font-extrabold text-ink/50">${i + 1}</span><span data-av></span>
+        <div class="min-w-0 flex-1"><p class="truncate text-[11px] font-extrabold">${U.esc(A().name(a))}</p>
+          <div class="stat-bar h-3.5"><span style="width:${Math.max(2, (v / max) * 100)}%;background:${color}"></span></div></div>
+        <span class="w-14 text-right text-xs font-extrabold tabular-nums">${v.toLocaleString('vi-VN')}</span>
+      </div>`);
+      r.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 28, A().expression(a), 'rounded bg-cream shrink-0'));
+      chart.appendChild(r);
+    });
+  }
+})();

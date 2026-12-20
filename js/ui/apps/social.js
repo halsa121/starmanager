@@ -1,0 +1,271 @@
+/* Ứng dụng: Phở bò (mạng xã hội), Báo sáng, Fandom */
+(function () {
+  const G = (window.G = window.G || {});
+  const U = G.U, D = G.D, UI = G.UI;
+  const A = () => G.Artists;
+  const F = () => G.Fans;
+  const Ph = G.Phone;
+
+  const Apps = (G.Apps = G.Apps || {});
+
+  /* Danh sách chủ thể có thể đăng bài / có fan: nghệ sĩ + nhóm */
+  Apps.entities = () => [...G.state.groups, ...G.state.artists];
+  Apps.entAvatar = function (e, size = 36) {
+    if (!F().isGroup(e)) return UI.avatar(e.appearance, size, A().expression(e), 'rounded-md bg-cream shrink-0');
+    const box = U.el(`<span class="relative inline-block shrink-0 overflow-hidden rounded-md border-2 border-ink bg-lav" style="width:${size}px;height:${size}px"></span>`);
+    F().members(e).slice(0, 4).forEach((m, i) => {
+      const c = UI.avatar(m.appearance, size / 2, 'happy');
+      c.style.position = 'absolute'; c.style.left = (i % 2) * size / 2 - 2 + 'px'; c.style.top = Math.floor(i / 2) * size / 2 - 2 + 'px';
+      box.appendChild(c);
+    });
+    return box;
+  };
+  const fdColor = (e) => (e.fandom ? (D.FANDOM_COLORS.find((c) => c.key === e.fandom.color) || {}).hex : null);
+
+  /* ================= PHỞ BÒ ================= */
+  let phoTab = 'feed', phoAuthor = null, phoType = 'daily';
+  const ago = (p) => {
+    const s = G.state;
+    const mins = (s.day - p.day) * 900 + (s.minute - p.minute);
+    if (mins < 60) return mins <= 1 ? 'Vừa xong' : `${mins} phút`;
+    if (s.day === p.day) return `${Math.floor(mins / 60)} giờ`;
+    return s.day - p.day === 1 ? 'Hôm qua' : U.fmtDM(p.day);
+  };
+
+  function pho(el) {
+    const s = G.state;
+    el.innerHTML = `
+      <div class="sticky top-0 z-10 grid grid-cols-2 gap-1 border-b-2 border-ink/20 bg-cream px-3 py-2">
+        <button class="chip-select" data-pt="feed" aria-pressed="${phoTab === 'feed'}">🏠 Bảng tin</button>
+        <button class="chip-select" data-pt="new" aria-pressed="${phoTab === 'new'}">✏️ Đăng bài</button>
+      </div>
+      <div class="px-3 pt-2" data-body></div>`;
+    el.querySelectorAll('[data-pt]').forEach((b) => (b.onclick = () => { phoTab = b.dataset.pt; Ph.refresh(); }));
+    const host = el.querySelector('[data-body]');
+    if (phoTab === 'new') { compose(host); return; }
+    if (!s.posts.length) {
+      host.innerHTML = `<div class="mt-6 rounded-xl border-[3px] border-dashed border-ink/30 p-4 text-center">
+        <p class="text-sm font-extrabold">Chưa có bài đăng nào</p>
+        <p class="mt-1 text-xs font-semibold text-ink/60">Bắt đầu bằng bài "Công khai thực tập sinh" để giới thiệu gương mặt mới với mọi người.</p>
+        <button class="btn btn-peach btn-sm mt-3" data-go>✏️ Viết bài đầu tiên</button></div>`;
+      host.querySelector('[data-go]').onclick = () => { phoTab = 'new'; phoType = 'publicize'; Ph.refresh(); };
+      return;
+    }
+    s.posts.forEach((p) => {
+      const e = F().entity(p.ref);
+      if (!e) return;
+      const live = G.Social.live(p);
+      const col = fdColor(e);
+      const card = U.el(`<article class="mb-3 overflow-hidden rounded-2xl border-[3px] border-ink bg-white">
+        <div class="flex items-center gap-2 px-2.5 pt-2">
+          <span data-av></span>
+          <div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${U.esc(F().name(e))} ${e.fandom ? '<span class="text-[#5F86BF]" title="Đã xác minh">✔</span>' : ''}</p>
+            <p class="text-[10px] font-bold text-ink/50">@${U.esc(F().name(e).toLowerCase().replace(/\s+/g, ''))} · ${ago(p)} · ${D.POST_TYPES[p.type].icon} ${D.POST_TYPES[p.type].name}</p></div>
+        </div>
+        <p class="px-2.5 py-1.5 text-[13px] font-semibold leading-snug">${U.esc(p.text)}</p>
+        <div class="relative mx-2.5 flex h-[120px] items-end justify-center overflow-hidden rounded-xl border-2 border-ink" style="background:${col || '#FFE6DF'}" data-pic></div>
+        <div class="flex items-center gap-4 px-2.5 py-2 text-[12px] font-extrabold">
+          <span>❤️ ${G.Fans.fmt(live.likes)}</span><span>🔁 ${G.Fans.fmt(live.shares)}</span><span>💬 ${G.Fans.fmt(live.comments)}</span>
+          ${live.k < 1 ? '<span class="ml-auto text-[10px] font-bold text-ink/40">đang lan tỏa…</span>' : ''}
+        </div>
+        ${live.comments && p.cmts.length ? `<div class="space-y-1 border-t-2 border-dashed border-ink/15 px-2.5 py-1.5">${p.cmts.slice(0, Math.min(p.cmts.length, live.comments)).map((c) => `<p class="text-[11px] font-semibold"><b>fan_${U.esc(String(Math.abs(c.length * 997) % 9000 + 1000))}</b> ${U.esc(c)}</p>`).join('')}</div>` : ''}
+        ${!p.target.likes && live.k >= 1 ? '<p class="border-t-2 border-dashed border-ink/15 px-2.5 py-1 text-[10px] font-bold text-ink/40">Chưa ai để ý tới bài này. Có thêm fan thì tương tác sẽ khá hơn.</p>' : ''}
+      </article>`);
+      card.querySelector('[data-av]').replaceWith(Apps.entAvatar(e, 34));
+      const pic = card.querySelector('[data-pic]');
+      F().members(e).slice(0, 5).forEach((mm) => {
+        const c = document.createElement('canvas');
+        c.width = 32; c.height = 48; c.style.width = '64px'; c.style.height = '96px'; c.className = 'pixelated -mx-2';
+        G.Sprites.drawTo(c, mm.appearance, p.type === 'thanks' || p.type === 'publicize' ? 'joy' : 'happy', 0, false);
+        pic.appendChild(c);
+      });
+      host.appendChild(card);
+    });
+  }
+
+  function compose(host) {
+    const s = G.state;
+    const ents = Apps.entities();
+    if (!ents.length) { host.innerHTML = '<p class="text-xs font-semibold text-ink/60">Chưa có nghệ sĩ.</p>'; return; }
+    if (!phoAuthor || !ents.some((e) => e.id === phoAuthor)) phoAuthor = ents[ents.length - 1].id;
+    const e = ents.find((x) => x.id === phoAuthor);
+    const hidden = s.artists.filter((a) => a.status !== 'debuted' && !a.publicized);
+    host.innerHTML = `
+      ${hidden.length ? `<div class="mb-3 rounded-xl border-[3px] border-ink bg-mint p-2">
+        <p class="text-xs font-extrabold">🌱 Thực tập sinh chưa công khai (${hidden.length})</p>
+        <p class="text-[11px] font-bold text-ink/60">Chỉ sau khi đăng bài "Công khai thực tập sinh", bạn ấy mới bắt đầu có fan và nhận được việc.</p>
+        <div class="mt-1 flex flex-wrap gap-1">${hidden.map((a) => `<button class="chip-select px-2 py-0.5 text-[11px]" data-pub="${a.id}">${U.esc(A().name(a))}</button>`).join('')}</div></div>` : ''}
+      <label class="field-label" for="phoAuthor">Đăng với tư cách</label>
+      <select class="field py-1.5" id="phoAuthor">${ents.map((x) => `<option value="${x.id}" ${x.id === phoAuthor ? 'selected' : ''}>${U.esc(F().name(x))}${F().isGroup(x) ? ' (nhóm)' : ''}</option>`).join('')}</select>
+      <p class="field-label mt-2">Loại bài</p>
+      <div class="grid grid-cols-2 gap-1.5" data-types></div>
+      <label class="field-label mt-2" for="phoText">Nội dung (để trống sẽ tự viết)</label>
+      <textarea class="field h-16 resize-none py-1.5 text-xs" id="phoText" maxlength="140" placeholder="Viết gì đó thật dễ thương…"></textarea>
+      <p class="mt-1 text-[10px] font-bold text-ink/50">Mỗi nghệ sĩ/nhóm đăng 1 bài mỗi ngày. Lúc chưa nổi, bài đăng có thể không có lượt thích nào.</p>
+      <p class="field-error hidden" data-err></p>
+      <button class="btn btn-peach mt-2 w-full" data-post>Đăng lên Phở bò</button>`;
+    host.querySelectorAll('[data-pub]').forEach((b) => (b.onclick = () => { phoAuthor = b.dataset.pub; phoType = 'publicize'; Ph.refresh(); }));
+    host.querySelector('#phoAuthor').onchange = (ev) => { phoAuthor = ev.target.value; Ph.refresh(); };
+    const types = host.querySelector('[data-types]');
+    if (!G.Social.canPost(e, phoType).ok) phoType = D.POST_KEYS.find((k) => G.Social.canPost(e, k).ok) || phoType;
+    D.POST_KEYS.forEach((k) => {
+      const chk = G.Social.canPost(e, k);
+      const b = U.el(`<button class="chip-select flex-col px-1 py-1 text-[11px] ${chk.ok ? '' : 'opacity-50'}" aria-pressed="${phoType === k}"><span>${D.POST_TYPES[k].icon} ${D.POST_TYPES[k].name}</span>${chk.ok ? '' : `<span class="text-[9px] text-ink/60">${chk.why}</span>`}</button>`);
+      b.onclick = () => { phoType = k; Ph.refresh(); };
+      types.appendChild(b);
+    });
+    host.querySelector('[data-post]').onclick = () => {
+      const r = G.Social.post(e, phoType, host.querySelector('#phoText').value);
+      const err = host.querySelector('[data-err]');
+      if (!r.ok) { err.textContent = r.msg; err.classList.remove('hidden'); return; }
+      UI.toast('🍜 ' + r.msg, 'ok');
+      phoTab = 'feed';
+      Ph.refresh();
+    };
+  }
+
+  Ph.register('pho', {
+    label: 'Phở bò', icon: 'pho', bg: 'bg-peach', title: 'Phở bò', headBg: 'bg-[#FFB38A]', render: pho,
+    badge: () => G.state.artists.filter((a) => a.status !== 'debuted' && !a.publicized).length,
+  });
+
+  /* ================= BÁO SÁNG ================= */
+  Apps.openPress = function (onClose) {
+    const s = G.state;
+    const items = G.Social.paper(s.day);
+    const [top, ...rest] = items;
+    const p = U.dateParts(s.day);
+    const body = U.el(`<div class="contract-paper rounded-md border-2 border-[#C9B89A] px-3 py-3">
+      <div class="border-b-[3px] border-double border-ink pb-1 text-center">
+        <p class="font-pixel text-[34px] leading-none tracking-wide">BÁO SÁNG</p>
+        <p class="text-[10px] font-bold uppercase tracking-widest text-ink/70">${U.weekday(s.day)} · ${U.p2(p.d)}/${U.p2(p.m)}/${p.y} · Số ${s.day + 1}</p>
+      </div>
+      <div class="mt-2 border-b-2 border-ink/30 pb-2">
+        <span class="chip bg-rose text-white">🔥 Tin nóng nhất</span>
+        <p class="mt-1 text-[17px] font-extrabold leading-tight">${U.esc(top.title)}</p>
+        <p class="mt-1 text-xs font-semibold leading-snug text-ink/80">${U.esc(top.body)}</p>
+        <p class="mt-1 text-[10px] font-bold text-ink/50">${U.esc(top.tag)} · Độ nóng ${top.heat}</p>
+      </div>
+      <div class="mt-1 divide-y divide-dashed divide-ink/25">${rest.map((n, i) => `<div class="py-1.5">
+        <p class="text-[13px] font-extrabold leading-tight">${i < 2 && n.heat >= 40 ? '🔥 ' : ''}${U.esc(n.title)}</p>
+        <p class="text-[11px] font-semibold leading-snug text-ink/70">${U.esc(n.body)}</p>
+        <p class="text-[10px] font-bold text-ink/40">${U.esc(n.tag)}${n.filler ? '' : ` · Độ nóng ${n.heat}`}</p></div>`).join('')}</div>
+    </div>`);
+    const wrap = U.el('<div></div>');
+    wrap.appendChild(body);
+    wrap.appendChild(U.el('<button class="btn btn-butter mt-3 w-full" data-close>Gấp báo lại</button>'));
+    UI.modal({ title: '📰 Báo sáng 07:00', body: wrap, headClass: 'bg-[#F2E6D0]', onClose: () => onClose && onClose() });
+  };
+  Ph.register('press', { label: 'Báo sáng', icon: 'press', bg: 'bg-[#F2E6D0]', title: 'Kho báo', render(el) {
+    const s = G.state;
+    const days = [...new Set(s.news.map((n) => n.day))].slice(0, 14);
+    if (!days.includes(s.day)) days.unshift(s.day);
+    el.innerHTML = `<div class="space-y-2 p-3">${days.map((d) => {
+      const top = G.Social.paper(d)[0];
+      return `<button class="px-card-flat block w-full bg-white p-2 text-left" data-d="${d}"><p class="text-[10px] font-bold text-ink/50">${U.weekday(d)}, ${U.fmtDate(d)}</p><p class="truncate text-xs font-extrabold">${U.esc(top.title)}</p></button>`;
+    }).join('')}</div>`;
+    el.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => {
+      const d = Number(b.dataset.d);
+      if (d === s.day) Apps.openPress();
+      else {
+        const items = G.Social.paper(d);
+        UI.modal({ title: `📰 Báo ngày ${U.fmtDM(d)}`, headClass: 'bg-[#F2E6D0]', body: `<div class="space-y-2">${items.map((n) => `<div class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1"><p class="text-[13px] font-extrabold">${U.esc(n.title)}</p><p class="text-[11px] font-semibold text-ink/70">${U.esc(n.body)}</p></div>`).join('')}</div>` });
+      }
+    }));
+  } });
+
+  /* ================= FANDOM ================= */
+  /* Lightstick pixel theo mẫu và màu */
+  Apps.drawStick = function (canvas, stick, hex) {
+    canvas.width = 14; canvas.height = 24;
+    const c = canvas.getContext('2d');
+    const px = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
+    const shapes = {
+      star: ['......k......', '.....kck.....', '....kccck....', 'kkkkcccccckkk', '.kcccwccccck.', '..kcccccccck.', '...kcccccck..', '..kccckkccck.', '.kcck....kcck', '.kk.......kk.'],
+      heart: ['.kkk...kkk..', 'kccck.kccck.', 'kcwccckcccck', 'kccccccccck.', 'kccccccccck.', '.kcccccccck..', '..kcccccck...', '...kcccck....', '....kcck.....', '.....kk......'],
+      moon: ['....kkkk....', '..kkcccck...', '.kccwckk....', '.kcck.......', 'kccck.......', 'kccck.......', '.kccck......', '.kcccckkk...', '..kkccccck..', '....kkkkk...'],
+      orb: ['....kkkk....', '..kkcccckk..', '.kcwcccccck.', '.kccccccccck', 'kcccccccccck', 'kcccccccccck', '.kccccccccck', '.kcccccccck.', '..kkcccckk..', '....kkkk....'],
+      flower: ['....kk.kk...', '...kcckcck..', '..kkccccckk.', '.kccckkccck.', '.kcck.wkcck.', '.kccckkccck.', '..kkccccckk.', '...kcckcck..', '....kk.kk...', '............'],
+    };
+    const rows = shapes[stick] || shapes.orb;
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'k') px(x + 1, y, '#3B2B2B'); else if (ch === 'c') px(x + 1, y, hex); else if (ch === 'w') px(x + 1, y, '#FFFFFF'); }));
+    for (let y = 10; y < 24; y++) { px(5, y, '#3B2B2B'); px(6, y, y > 20 ? '#3B2B2B' : '#F1ECE8'); px(7, y, y > 20 ? '#3B2B2B' : '#C2BDC9'); px(8, y, '#3B2B2B'); }
+  };
+
+  Apps.fandomCreate = function (e, after) {
+    let color = D.FANDOM_COLORS[0].key, stick = D.LIGHTSTICKS[0].key;
+    const body = document.createElement('div');
+    let finished = false;
+    const m = UI.modal({ title: `💖 Fandom của ${U.esc(F().name(e))}`, body, headClass: 'bg-[#FFE0EA]', onClose: () => { if (!finished) { finished = true; after && after(); } } });
+    const render = () => {
+      const hex = D.FANDOM_COLORS.find((c) => c.key === color).hex;
+      body.innerHTML = `
+        <div class="flex items-center gap-3"><div class="flex h-[96px] w-[64px] items-center justify-center rounded-xl border-[3px] border-ink bg-cream" data-prev></div>
+          <p class="flex-1 text-xs font-semibold leading-relaxed">Đặt tên fandom, chọn màu chính thức và mẫu lightstick. Fandom mở thêm nguồn thu từ <b>lightstick & merch</b>, và fan cứng sẽ tự tổ chức <b>dự án ủng hộ</b>.</p></div>
+        <label class="field-label mt-3" for="fdName">Tên fandom</label>
+        <input class="field" id="fdName" maxlength="18" placeholder="Ví dụ: Ngôi Sao Nhỏ" />
+        <p class="field-label mt-2">Màu chính thức</p>
+        <div class="grid grid-cols-4 gap-1.5">${D.FANDOM_COLORS.map((c) => `<button class="chip-select flex-col px-1 py-1 text-[10px]" data-col="${c.key}" aria-pressed="${c.key === color}"><span class="mb-0.5 block h-4 w-full rounded border-2 border-ink" style="background:${c.hex}"></span>${c.name}</button>`).join('')}</div>
+        <p class="field-label mt-2">Mẫu lightstick</p>
+        <div class="grid grid-cols-5 gap-1.5">${D.LIGHTSTICKS.map((l) => `<button class="chip-select flex-col px-0 py-1 text-[10px]" data-st="${l.key}" aria-pressed="${l.key === stick}"><canvas class="pixelated mx-auto" style="width:28px;height:48px"></canvas>${l.name}</button>`).join('')}</div>
+        <p class="field-error hidden" data-err></p>
+        <button class="btn btn-peach mt-3 w-full" data-ok>Ra mắt fandom (−${U.moneyShort(D.FANDOM_COST)})</button>`;
+      const prev = document.createElement('canvas'); prev.className = 'pixelated'; prev.style.width = '42px'; prev.style.height = '72px';
+      Apps.drawStick(prev, stick, hex); body.querySelector('[data-prev]').appendChild(prev);
+      body.querySelectorAll('[data-st]').forEach((b) => Apps.drawStick(b.querySelector('canvas'), b.dataset.st, hex));
+      const name = body.querySelector('#fdName');
+      name.value = body.dataset.name || '';
+      name.oninput = () => { body.dataset.name = name.value; };
+      body.querySelectorAll('[data-col]').forEach((b) => (b.onclick = () => { color = b.dataset.col; render(); }));
+      body.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { stick = b.dataset.st; render(); }));
+      body.querySelector('[data-ok]').onclick = () => {
+        const r = F().createFandom(e, { name: name.value, color, stick });
+        if (!r.ok) { const er = body.querySelector('[data-err]'); er.textContent = r.msg; er.classList.remove('hidden'); return; }
+        UI.toast('💖 ' + r.msg, 'ok');
+        G.save();
+        m.close();
+        Ph.refresh();
+      };
+    };
+    render();
+  };
+
+  function fanBar(e) {
+    const tot = Math.max(1, e.fanCasual + e.fanCore + e.anti);
+    return `<div class="flex h-3.5 overflow-hidden rounded border-2 border-ink">
+      <span style="width:${e.fanCasual / tot * 100}%;background:#A9D6FF"></span><span style="width:${e.fanCore / tot * 100}%;background:#F59AB8"></span><span style="width:${e.anti / tot * 100}%;background:#8D8796"></span></div>
+      <div class="mt-0.5 flex flex-wrap gap-x-3 text-[10px] font-bold"><span>🔵 Fan thường ${G.Fans.fmt(e.fanCasual)}</span><span>💗 Fan cứng ${G.Fans.fmt(e.fanCore)}</span><span>⚫ Antifan ${G.Fans.fmt(e.anti)}</span></div>`;
+  }
+  Apps.fanBar = fanBar;
+
+  Ph.register('fandom', { label: 'Fandom', icon: 'fandom', bg: 'bg-[#FFE0EA]', title: 'Fan & Fandom', render(el) {
+    const ents = Apps.entities().filter((e) => F().exposure(e) > 0);
+    el.innerHTML = `<p class="mx-3 mt-3 text-[11px] font-bold text-ink/60">Fan tăng chậm theo danh tiếng, độ chăm chỉ và tương tác. Fan cứng mua album, vé concert và lightstick. Antifan làm chậm mọi thứ.</p><div class="space-y-3 p-3" data-list></div>`;
+    const list = el.querySelector('[data-list]');
+    if (!ents.length) list.innerHTML = '<p class="text-xs font-semibold text-ink/60">Chưa ai được công khai. Hãy đăng bài công khai trên Phở bò.</p>';
+    ents.forEach((e) => {
+      const fd = e.fandom;
+      const col = fdColor(e);
+      const card = U.el(`<div class="px-card bg-white p-2">
+        <div class="flex items-center gap-2"><span data-av></span>
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-extrabold">${U.esc(F().name(e))}${F().isGroup(e) ? ' <span class="chip bg-lav">Nhóm</span>' : ''}</p>
+          <p class="text-[10px] font-bold text-ink/60">Tổng ${G.Fans.fmt(e.fans)} fan · Danh tiếng ${e.reputation}</p></div>
+          ${fd ? `<span data-stick></span>` : ''}</div>
+        <div class="mt-2">${fanBar(e)}</div>
+        ${fd ? `<div class="mt-2 rounded-lg border-2 border-ink p-2" style="background:${col}33">
+          <p class="text-xs font-extrabold">💖 ${U.esc(fd.name)} <span class="font-bold text-ink/60">· ${D.FANDOM_COLORS.find((c) => c.key === fd.color).name} · ${D.LIGHTSTICKS.find((l) => l.key === fd.stick).name}</span></p>
+          <div class="mt-1 flex items-center gap-2 text-[11px] font-bold"><span class="w-20">Trung thành</span><div class="stat-bar"><span style="width:${fd.loyalty}%;background:${col}"></span></div><span class="w-7 text-right">${Math.round(fd.loyalty)}</span></div>
+          <div class="mt-1 flex items-center gap-2 text-[11px] font-bold"><span class="w-20">Sức mạnh</span><div class="stat-bar"><span style="width:${F().power(e)}%;background:#E5505A"></span></div><span class="w-7 text-right">${F().power(e)}</span></div>
+          <p class="mt-1 text-[10px] font-bold text-ink/60">Merch đã bán: ${U.moneyShort(fd.merch)} · ${fd.projects} dự án ủng hộ · Từ ${U.fmtDate(fd.createdDay)}</p></div>`
+          : F().canFandom(e) ? '<button class="btn btn-peach btn-sm mt-2 w-full" data-make>💖 Đặt tên fandom & chọn lightstick</button>'
+            : `<div class="mt-2"><p class="text-[10px] font-bold text-ink/60">Mở fandom khi đạt ${D.FANDOM_MIN_FANS.toLocaleString('vi-VN')} fan${e.status !== 'debuted' ? ' và đã ra mắt' : ''}</p><div class="stat-bar mt-0.5"><span style="width:${Math.min(100, e.fans / D.FANDOM_MIN_FANS * 100)}%;background:#F59AB8"></span></div></div>`}
+      </div>`);
+      card.querySelector('[data-av]').replaceWith(Apps.entAvatar(e, 38));
+      const st = card.querySelector('[data-stick]');
+      if (st) { const c = document.createElement('canvas'); c.className = 'pixelated'; c.style.width = '21px'; c.style.height = '36px'; Apps.drawStick(c, fd.stick, col); st.replaceWith(c); }
+      const mk = card.querySelector('[data-make]');
+      if (mk) mk.onclick = () => Apps.fandomCreate(e);
+      list.appendChild(card);
+    });
+  } });
+})();

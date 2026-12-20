@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#FFFDF9" />
+  <meta name="description" content="Ươm Mầm Ngôi Sao – game mô phỏng quản lý công ty giải trí phong cách pixel art." />
+  <title>Ươm Mầm Ngôi Sao</title>
+  <meta name="claude:search" content="Game mô phỏng quản lý công ty giải trí phong cách pixel art, giao diện dọc như game di động. Người chơi làm giám đốc, chọn thực tập sinh, xếp lịch tập, chăm sóc sức khỏe, ký hợp đồng ra mắt, ra ngoài đàm phán với nhãn hàng, lập nhóm nhạc, sản xuất album, đóng phim, xây dựng fandom và quản lý công ty bằng điện thoại trong game. Nhân vật chibi pixel, văn phòng tầng hầm ấm cúng, tông kem và pastel." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Noto+Serif:ital,wght@0,400;0,700;1,400&family=Shantell+Sans:wght@400..800&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main id="game" class="game-shell">
+    <div id="screen" class="h-full"></div>
+    <div id="toasts" class="pointer-events-none absolute inset-x-0 top-2 z-[60] flex flex-col items-center gap-2 px-3" aria-live="polite"></div>
+    <noscript><p class="p-6 text-center font-bold">Hãy bật JavaScript để chơi game.</p></noscript>
+  </main>
+
+  <!-- Lõi -->
+  <script src="js/core/utils.js"></script>
+  <script src="js/data/gameData.js"></script>
+  <script src="js/data/nameData.js"></script>
+  <script src="js/data/v2Data.js"></script>
+  <script src="js/core/state.js"></script>
+  <!-- Tài nguyên Aseprite + hình pixel dự phòng -->
+  <script src="assets/aseprite/manifest.js"></script>
+  <script src="js/sprites/aseprite.js"></script>
+  <script src="js/sprites/characterRenderer.js"></script>
+  <script src="js/sprites/roomRenderer.js"></script>
+  <script src="js/sprites/districtRenderer.js"></script>
+  <script src="js/sprites/icons.js"></script>
+  <!-- Hệ thống -->
+  <script src="js/systems/artists.js"></script>
+  <script src="js/systems/schedule.js"></script>
+  <script src="js/systems/time.js"></script>
+  <script src="js/systems/finance.js"></script>
+  <script src="js/systems/fans.js"></script>
+  <script src="js/systems/social.js"></script>
+  <script src="js/systems/works.js"></script>
+  <script src="js/systems/company.js"></script>
+  <!-- Giao diện -->
+  <script src="js/ui/ui.js"></script>
+  <script src="js/ui/setup.js"></script>
+  <script src="js/ui/office.js"></script>
+  <script src="js/ui/schedulePanel.js"></script>
+  <script src="js/ui/profile.js"></script>
+  <script src="js/ui/contract.js"></script>
+  <script src="js/ui/summary.js"></script>
+  <script src="js/ui/phone.js"></script>
+  <script src="js/ui/secretary.js"></script>
+  <script src="js/ui/npc.js"></script>
+  <script src="js/ui/tutorial.js"></script>
+  <script src="js/ui/outside.js"></script>
+  <script src="js/ui/apps/social.js"></script>
+  <script src="js/ui/apps/hr.js"></script>
+  <script src="js/ui/apps/estate.js"></script>
+  <script src="js/ui/apps/music.js"></script>
+  <script src="js/ui/apps/acting.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+/* Ứng dụng: Nhóm nhạc (2–24 thành viên, unit, vai trò), Âm nhạc (sản xuất album/OST/collab/feat), Sân khấu (biểu diễn) */
+(function () {
+  const G = (window.G = window.G || {});
+  const U = G.U, D = G.D, UI = G.UI;
+  const A = () => G.Artists;
+  const F = () => G.Fans;
+  const Co = () => G.Company;
+  const Ph = G.Phone;
+  const Apps = (G.Apps = G.Apps || {});
+
+  const ROLE_COLORS = { Vocal: 'bg-[#FFD0E0]', Dancer: 'bg-butter', Visual: 'bg-lav', Center: 'bg-mint' };
+  const roleChip = (r) => `<span class="chip ${ROLE_COLORS[Object.keys(ROLE_COLORS).find((k) => r.includes(k))] || 'bg-white'} px-1 text-[9px]">${r}</span>`;
+  Apps.roleChip = roleChip;
+
+  /* ================= NHÓM NHẠC ================= */
+  let createMode = false, createGender = 'Nữ', createPick = [], createName = '';
+
+  function groups(el) {
+    const s = G.state;
+    if (createMode) { createForm(el); return; }
+    el.innerHTML = `<div class="p-3">
+      <button class="btn btn-peach w-full" data-new>＋ Thành lập nhóm mới</button>
+      <p class="mt-1 text-[10px] font-bold text-ink/50">Nhóm nhạc nam hoặc nữ từ ${D.GROUP_MIN} đến ${D.GROUP_MAX} thành viên. Nhóm từ 5 người trở lên có thể lập unit (tối đa một nửa số thành viên).</p>
+      <div class="mt-3 space-y-2" data-list></div></div>`;
+    el.querySelector('[data-new]').onclick = () => { createMode = true; createPick = []; createName = ''; Ph.refresh(); };
+    const list = el.querySelector('[data-list]');
+    if (!s.groups.length) list.innerHTML = '<p class="rounded-xl border-[3px] border-dashed border-ink/30 p-4 text-center text-xs font-semibold text-ink/60">Chưa có nhóm nhạc nào.</p>';
+    s.groups.forEach((g) => {
+      const card = U.el(`<button class="px-card block w-full bg-white p-2 text-left">
+        <div class="flex items-center gap-2"><span data-av></span>
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-extrabold">${U.esc(g.name)} <span class="chip ${g.status === 'debuted' ? 'bg-butter' : 'bg-mint'}">${g.status === 'debuted' ? '★ Đã ra mắt' : 'Chuẩn bị ra mắt'}</span></p>
+          <p class="text-[10px] font-bold text-ink/60">Nhóm ${g.gender === 'Nữ' ? 'nữ' : 'nam'} · ${g.members.length} thành viên · ${g.units.length} unit · ${G.Fans.fmt(g.fans)} fan${g.fandom ? ` · 💖 ${U.esc(g.fandom.name)}` : ''}</p></div></div>
+        <div class="mt-1.5 flex -space-x-1" data-faces></div></button>`);
+      card.querySelector('[data-av]').replaceWith(Apps.entAvatar(g, 40));
+      const faces = card.querySelector('[data-faces]');
+      g.members.slice(0, 12).forEach((id) => { const m = A().byId(id); if (m) faces.appendChild(UI.avatar(m.appearance, 22, 'happy', 'rounded-full border-2 border-ink bg-cream')); });
+      card.onclick = () => Apps.openGroup(g);
+      list.appendChild(card);
+    });
+  }
+
+  function createForm(el) {
+    const s = G.state;
+    const pool = s.artists.filter((a) => !a.groupId && a.gender === createGender);
+    el.innerHTML = `<div class="p-3">
+      <label class="field-label" for="gName">Tên nhóm</label>
+      <input class="field" id="gName" maxlength="20" placeholder="Ví dụ: Mầm Xanh" value="${U.esc(createName)}" />
+      <div class="mt-2 grid grid-cols-2 gap-1"><button class="chip-select" data-g="Nữ" aria-pressed="${createGender === 'Nữ'}">Nhóm nữ</button><button class="chip-select" data-g="Nam" aria-pressed="${createGender === 'Nam'}">Nhóm nam</button></div>
+      <p class="field-label mt-2">Chọn thành viên (${createPick.length}/${D.GROUP_MAX})</p>
+      <div class="space-y-1" data-pool>${pool.length ? '' : `<p class="text-xs font-semibold text-ink/60">Không còn nghệ sĩ ${createGender.toLowerCase()} nào chưa vào nhóm.</p>`}</div>
+      <p class="field-error hidden" data-err></p>
+      <div class="mt-3 flex gap-2"><button class="btn flex-1" data-cancel>Hủy</button><button class="btn btn-peach flex-[2]" data-ok>Thành lập</button></div></div>`;
+    const name = el.querySelector('#gName');
+    name.oninput = () => { createName = name.value; };
+    el.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { createGender = b.dataset.g; createPick = []; Ph.refresh(); }));
+    const host = el.querySelector('[data-pool]');
+    pool.forEach((a) => {
+      const on = createPick.includes(a.id);
+      const b = U.el(`<button class="chip-select flex w-full items-center gap-2 px-2 py-1 text-left text-xs" aria-pressed="${on}"><span>${on ? '☑' : '☐'}</span><span data-av></span><span class="min-w-0 flex-1 truncate">${U.esc(A().name(a))}</span><span class="text-[10px] text-ink/60">Hát ${a.stats.vocal} · Nhảy ${a.stats.dance} · NH ${a.stats.visual}</span></button>`);
+      b.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 22, 'happy', 'rounded bg-cream'));
+      b.onclick = () => { if (on) createPick = createPick.filter((x) => x !== a.id); else if (createPick.length < D.GROUP_MAX) createPick.push(a.id); Ph.refresh(); };
+      host.appendChild(b);
+    });
+    el.querySelector('[data-cancel]').onclick = () => { createMode = false; Ph.refresh(); };
+    el.querySelector('[data-ok]').onclick = () => {
+      const r = Co().createGroup({ name: createName, members: createPick });
+      if (!r.ok) { const e = el.querySelector('[data-err]'); e.textContent = r.msg; e.classList.remove('hidden'); return; }
+      UI.toast('👥 ' + r.msg, 'ok');
+      createMode = false;
+      Ph.refresh();
+      Apps.openGroup(r.group);
+    };
+  }
+
+  Apps.openGroup = function (g) {
+    const body = document.createElement('div');
+    const m = UI.modal({ title: `👥 ${U.esc(g.name)}`, body, sheet: true, headClass: 'bg-lav', onClose: () => Ph.refresh() });
+    const render = () => {
+      if (!G.state.groups.includes(g)) { m.close(); return; }
+      const ms = g.members.map((id) => A().byId(id)).filter(Boolean);
+      body.innerHTML = `
+        <div class="px-card-flat bg-white p-2">
+          <p class="text-xs font-bold text-ink/60">Nhóm ${g.gender === 'Nữ' ? 'nữ' : 'nam'} · ${ms.length} thành viên · Thành lập ${U.fmtDate(g.createdDay)}</p>
+          <p class="text-sm font-extrabold">${g.status === 'debuted' ? `★ Ra mắt ${U.fmtDate(g.debutDay)}` : 'Chưa ra mắt'} · Danh tiếng ${g.reputation}</p>
+          <div class="mt-1">${Apps.fanBar(g)}</div>
+          ${Co().managers().find((x) => x.assign.groupId === g.id) ? `<p class="mt-1 text-[10px] font-bold">🧑‍💼 Quản lý: ${U.esc(Co().managers().find((x) => x.assign.groupId === g.id).name)}</p>` : ''}
+        </div>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          ${g.status !== 'debuted' ? `<button class="btn btn-sm btn-butter col-span-2" data-debut>🎤 Ra mắt nhóm (${U.moneyShort(D.GROUP_DEBUT_COST)})</button>` : ''}
+          <button class="btn btn-sm btn-sky" data-auto>✨ Phân vai tự động</button>
+          <button class="btn btn-sm btn-mint" data-unit ${Co().canUnit(g) ? '' : 'disabled'}>＋ Lập unit</button>
+          <button class="btn btn-sm btn-rose col-span-2" data-disband>Giải tán nhóm</button>
+        </div>
+        ${Co().canUnit(g) ? '' : '<p class="mt-1 text-[10px] font-bold text-ink/50">Nhóm 2, 3 hoặc 4 thành viên không thể lập unit.</p>'}
+        ${g.units.length ? `<h4 class="section-title mb-1 mt-3">Unit</h4><div class="space-y-1">${g.units.map((u) => `<div class="flex items-center gap-2 rounded-lg border-2 border-ink bg-sky2 px-2 py-1 text-xs font-bold"><span class="flex-1">${U.esc(u.name)}: ${u.members.map((id) => U.esc(A().name(A().byId(id) || { realName: '?' }))).join(', ')}</span><button class="rounded border-2 border-ink bg-white px-1 text-[10px]" data-delu="${u.id}">Xóa</button></div>`).join('')}</div>` : ''}
+        <h4 class="section-title mb-1 mt-3">Thành viên</h4>
+        <p class="mb-1 text-[10px] font-bold text-ink/50">Chạm vào thành viên để xem hồ sơ đầy đủ.</p>
+        <div class="space-y-1.5" data-members></div>`;
+      const host = body.querySelector('[data-members]');
+      ms.forEach((a) => {
+        const roles = g.roles[a.id] || [];
+        const units = g.units.filter((u) => u.members.includes(a.id));
+        const row = U.el(`<div class="px-card-flat flex items-center gap-2 bg-white p-1.5">
+          <button class="flex min-w-0 flex-1 items-center gap-2 text-left" data-p><span data-av></span>
+            <span class="min-w-0"><span class="block truncate text-xs font-extrabold">${U.esc(A().name(a))} ${a.status === 'debuted' ? '' : '<span class="chip bg-mint">TTS</span>'}</span>
+            <span class="mt-0.5 flex flex-wrap gap-0.5">${roles.map(roleChip).join('') || '<span class="text-[10px] text-ink/50">Chưa có vai trò</span>'}</span>
+            ${units.length ? `<span class="block text-[10px] font-bold text-[#5F86BF]">Unit: ${units.map((u) => U.esc(u.name)).join(', ')}</span>` : ''}</span></button>
+          <button class="btn btn-sm px-1.5" data-r>✎ Vai</button></div>`);
+        row.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 34, A().expression(a), 'rounded-md bg-cream shrink-0'));
+        row.querySelector('[data-p]').onclick = () => G.Profile.open(a);
+        row.querySelector('[data-r]').onclick = () => editRoles(g, a, render);
+        host.appendChild(row);
+      });
+      const deb = body.querySelector('[data-debut]');
+      if (deb) deb.onclick = () => { const r = Co().debutGroup(g); UI.toast((r.ok ? '🎉 ' : '') + r.msg, r.ok ? 'ok' : 'warn'); render(); G.Office.updateClock(); };
+      body.querySelector('[data-auto]').onclick = () => { Co().autoRoles(g); G.autosave(); render(); };
+      body.querySelector('[data-unit]').onclick = () => unitForm(g, render);
+      body.querySelectorAll('[data-delu]').forEach((b) => (b.onclick = () => { Co().removeUnit(g, b.dataset.delu); render(); }));
+      body.querySelector('[data-disband]').onclick = async () => {
+        const ok = await UI.confirm({ title: `Giải tán ${U.esc(g.name)}?`, message: `${ms.length} thành viên sẽ trở thành nghệ sĩ solo. Công việc chung của nhóm bị hủy${g.status === 'debuted' ? ' và fan sẽ rất buồn' : ''}.`, confirm: 'Giải tán nhóm', danger: true });
+        if (!ok) return;
+        Co().disband(g);
+        UI.toast(`Nhóm ${g.name} đã giải tán.`);
+        m.close();
+      };
+    };
+    render();
+  };
+
+  function editRoles(g, a, after) {
+    let roles = (g.roles[a.id] || []).slice();
+    const body = document.createElement('div');
+    const m = UI.modal({ title: `Vai trò: ${U.esc(A().name(a))}`, body });
+    const render = () => {
+      body.innerHTML = `<div class="grid grid-cols-2 gap-1.5">${D.GROUP_ROLES.map((r) => `<button class="chip-select text-xs" data-r="${r}" aria-pressed="${roles.includes(r)}">${r}</button>`).join('')}</div>
+        <p class="mt-2 text-[10px] font-bold text-ink/50">Hát ${a.stats.vocal} · Nhảy ${a.stats.dance} · Ngoại hình ${a.stats.visual}</p>
+        <button class="btn btn-peach mt-2 w-full" data-ok>Lưu</button>`;
+      body.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => {
+        const r = b.dataset.r;
+        const line = r.split(' ')[1];
+        if (roles.includes(r)) roles = roles.filter((x) => x !== r);
+        else { if (line === 'Vocal' || line === 'Dancer') roles = roles.filter((x) => !x.endsWith(line)); roles.push(r); }
+        render();
+      }));
+      body.querySelector('[data-ok]').onclick = () => { Co().setRoles(g, a.id, roles); m.close(); after(); };
+    };
+    render();
+  }
+
+  function unitForm(g, after) {
+    let pick = [], name = '';
+    const body = document.createElement('div');
+    const m = UI.modal({ title: `＋ Unit mới của ${U.esc(g.name)}`, body });
+    const render = () => {
+      body.innerHTML = `<label class="field-label" for="uName">Tên unit</label><input class="field" id="uName" maxlength="20" value="${U.esc(name)}" />
+        <p class="field-label mt-2">Thành viên (${pick.length}/${Co().unitMax(g)})</p><div class="space-y-1" data-l></div>
+        <p class="field-error hidden" data-err></p><button class="btn btn-peach mt-2 w-full" data-ok>Lập unit</button>`;
+      const n = body.querySelector('#uName'); n.oninput = () => { name = n.value; };
+      const l = body.querySelector('[data-l]');
+      g.members.forEach((id) => {
+        const a = A().byId(id); if (!a) return;
+        const on = pick.includes(id);
+        const b = U.el(`<button class="chip-select w-full px-2 text-left text-xs" aria-pressed="${on}">${on ? '☑' : '☐'} ${U.esc(A().name(a))}</button>`);
+        b.onclick = () => { if (on) pick = pick.filter((x) => x !== id); else if (pick.length < Co().unitMax(g)) pick.push(id); else UI.toast(`Unit tối đa ${Co().unitMax(g)} người (một nửa nhóm).`, 'warn'); render(); };
+        l.appendChild(b);
+      });
+      body.querySelector('[data-ok]').onclick = () => {
+        const r = Co().addUnit(g, name, pick);
+        if (!r.ok) { const e = body.querySelector('[data-err]'); e.textContent = r.msg; e.classList.remove('hidden'); return; }
+        UI.toast(r.msg, 'ok'); m.close(); after();
+      };
+    };
+    render();
+  }
+
+  Ph.register('group', { label: 'Nhóm nhạc', icon: 'group', bg: 'bg-lav', title: 'Nhóm nhạc', render: groups });
+
+  /* ================= CHỌN CHỦ THỂ (solo / nhóm đã ra mắt) ================= */
+  let owner = null;
+  function ownerPicker(el, list, onChange) {
+    if (!list.length) return null;
+    if (!owner || !list.some((e) => e.id === owner)) owner = list[0].id;
+    const sel = U.el(`<div class="mx-3 mt-3"><label class="field-label" for="ownSel">Nghệ sĩ / nhóm</label><select class="field py-1.5" id="ownSel">${list.map((e) => `<option value="${e.id}" ${e.id === owner ? 'selected' : ''}>${U.esc(F().name(e))}${F().isGroup(e) ? ' (nhóm)' : ''} · ${G.Fans.fmt(e.fans)} fan</option>`).join('')}</select></div>`);
+    sel.querySelector('select').onchange = (ev) => { owner = ev.target.value; onChange(); };
+    el.appendChild(sel);
+    return list.find((e) => e.id === owner);
+  }
+  const debutedEnts = () => [...G.state.groups.filter((g) => g.status === 'debuted'), ...G.state.artists.filter((a) => a.status === 'debuted')];
+  function worksList(kind, e) {
+    const s = G.state;
+    const ws = s.works.filter((w) => w.kind === kind && w.ref.id === e.id && w.status !== 'cancelled').slice(-8).reverse();
+    if (!ws.length) return '';
+    return `<h4 class="section-title mx-3 mb-1 mt-3">Đã & sắp thực hiện</h4><div class="mx-3 space-y-1">${ws.map((w) => `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold">
+      <p class="truncate">${U.esc(w.title)}</p>
+      <p class="text-[10px] text-ink/60">${w.status === 'active' ? `⏳ ${kind === 'show' ? 'Diễn' : 'Phát hành'} ${U.fmtDate(kind === 'show' ? w.perfStart : w.end)}` : w.result ? `✓ Hạng ${w.result.rank} · ${w.result.copies ? w.result.copies.toLocaleString('vi-VN') + ' bản · ' : ''}${G.Fans.fmt(w.result.streams)} lượt nghe` : `✓ Hoàn thành ${U.fmtDM(w.end)}`}</p></div>`).join('')}</div>`;
+  }
+
+  /* ================= ÂM NHẠC ================= */
+  let form = { type: 'mini', name: '', titles: 1, mvs: 1, song: 1, arr: 1, mv: 1, guest: null, partner: null, members: null };
+  function studio(el) {
+    const s = G.state;
+    el.innerHTML = '';
+    const ents = debutedEnts();
+    const e = ownerPicker(el, ents, () => { form.members = null; form.partner = null; Ph.refresh(); });
+    if (!e) { el.innerHTML = '<p class="p-4 text-center text-xs font-semibold text-ink/60">Cần có nghệ sĩ hoặc nhóm đã ra mắt để sản xuất âm nhạc.</p>'; return; }
+    const t = D.ALBUM_TYPES[form.type];
+    form.titles = U.clamp(form.titles, t.titles[0], t.titles[1]);
+    form.mvs = U.clamp(form.mvs, 0, form.titles);
+    const isG = F().isGroup(e);
+    const allIds = F().members(e).map((m) => m.id);
+    if (!form.members || form.members.some((id) => !allIds.includes(id))) form.members = allIds.slice();
+    const partners = ents.filter((x) => x.id !== e.id && !(F().isGroup(x) && x.members.some((id) => allIds.includes(id))) && !(isG && e.members.includes(x.id)));
+    const crewOpt = (sel, self) => `${self ? `<option value="self" ${sel === 'self' ? 'selected' : ''}>Nghệ sĩ tự làm (${U.moneyShort(D.SELF_COMPOSE_FEE)})</option>` : ''}${D.CREW_TIERS.map((c) => `<option value="${c.key}" ${String(sel) === String(c.key) ? 'selected' : ''}>${c.label} · ${U.moneyShort(c.fee)} · Tay nghề ${c.skill}</option>`).join('')}`;
+    const wrap = U.el(`<div class="mx-3 mt-2 px-card bg-white p-3">
+      <p class="field-label">Loại sản phẩm</p>
+      <div class="grid grid-cols-3 gap-1">${D.ALBUM_KEYS.map((k) => `<button class="chip-select px-1 text-[11px]" data-ty="${k}" aria-pressed="${form.type === k}">${D.ALBUM_TYPES[k].name}</button>`).join('')}</div>
+      <p class="mt-1 text-[10px] font-bold text-ink/50">${t.tracks[0] === t.tracks[1] ? `${t.tracks[0]} bài` : `${t.tracks[0]}–${t.tracks[1]} bài`} · ${t.price ? `Album vật lý ${U.moneyShort(t.price)}/bản` : 'Phát hành nhạc số'} · Thu âm ${t.days} ngày</p>
+      <label class="field-label mt-2" for="alName">Tên sản phẩm</label>
+      <input class="field py-1.5" id="alName" maxlength="30" placeholder="Để trống sẽ tự đặt" value="${U.esc(form.name)}" />
+      <div class="mt-2 grid grid-cols-2 gap-2">
+        <div><label class="field-label" for="alT">Bài chủ đề</label><select class="field py-1.5" id="alT">${Array.from({ length: t.titles[1] - t.titles[0] + 1 }, (_, i) => t.titles[0] + i).map((n) => `<option ${n === form.titles ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <div><label class="field-label" for="alM">Số MV</label><select class="field py-1.5" id="alM">${Array.from({ length: form.titles + 1 }, (_, i) => i).map((n) => `<option ${n === form.mvs ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      </div>
+      <label class="field-label mt-2" for="alS">Nhạc sĩ sáng tác</label><select class="field py-1.5 text-xs" id="alS">${crewOpt(form.song, true)}</select>
+      <label class="field-label mt-2" for="alA">Nhà phối khí</label><select class="field py-1.5 text-xs" id="alA">${crewOpt(form.arr, true)}</select>
+      ${form.mvs ? `<label class="field-label mt-2" for="alV">Đạo diễn MV</label><select class="field py-1.5 text-xs" id="alV">${crewOpt(form.mv, false)}</select>` : ''}
+      ${t.partner ? `<label class="field-label mt-2" for="alP">Hợp tác cùng</label><select class="field py-1.5" id="alP"><option value="">Chọn nghệ sĩ trong công ty</option>${partners.map((x) => `<option value="${x.id}" ${form.partner === x.id ? 'selected' : ''}>${U.esc(F().name(x))}</option>`).join('')}</select>` : ''}
+      ${t.guest ? `<label class="field-label mt-2" for="alG">Khách mời góp giọng (feat)</label><select class="field py-1.5" id="alG"><option value="">Chọn khách mời</option>${D.GUEST_ARTISTS.map((x, i) => `<option value="${i}" ${form.guest === i ? 'selected' : ''}>${U.esc(x.name)} · ${G.Fans.fmt(x.fans)} fan · ${U.moneyShort(x.fee)}</option>`).join('')}</select>` : ''}
+      ${isG ? `<p class="field-label mt-2">${t.ost ? 'Thành viên hát OST' : 'Đội hình'}</p>
+        ${e.units.length && !t.ost ? `<div class="mb-1 flex flex-wrap gap-1"><button class="chip-select px-2 text-[11px]" data-unit="" aria-pressed="${form.members.length === allIds.length}">Toàn nhóm</button>${e.units.map((u) => `<button class="chip-select px-2 text-[11px]" data-unit="${u.id}">Unit ${U.esc(u.name)}</button>`).join('')}</div>` : ''}
+        <div class="flex flex-wrap gap-1" data-mem></div>` : ''}
+      <div class="mt-3 rounded-lg border-2 border-ink bg-butter p-2 text-[11px] font-bold" data-quote></div>
+      <p class="field-error hidden" data-err></p>
+      <button class="btn btn-peach mt-2 w-full" data-go>🎙️ Bắt đầu sản xuất</button></div>`);
+    el.appendChild(wrap);
+    el.insertAdjacentHTML('beforeend', worksList('album', e));
+    wrap.querySelectorAll('[data-ty]').forEach((b) => (b.onclick = () => { form.type = b.dataset.ty; Ph.refresh(); }));
+    wrap.querySelector('#alName').oninput = (ev) => { form.name = ev.target.value; };
+    const bindSel = (id, key, num) => { const x = wrap.querySelector(id); if (x) x.onchange = () => { form[key] = x.value === '' ? null : x.value === 'self' ? 'self' : num ? Number(x.value) : x.value; Ph.refresh(); }; };
+    bindSel('#alT', 'titles', true); bindSel('#alM', 'mvs', true); bindSel('#alS', 'song', true); bindSel('#alA', 'arr', true); bindSel('#alV', 'mv', true); bindSel('#alP', 'partner', false); bindSel('#alG', 'guest', true);
+    const mem = wrap.querySelector('[data-mem]');
+    if (mem) {
+      F().members(e).forEach((m) => {
+        const on = form.members.includes(m.id);
+        const b = U.el(`<button class="chip-select px-2 py-0.5 text-[11px]" aria-pressed="${on}">${on ? '☑' : '☐'} ${U.esc(A().name(m))}</button>`);
+        b.onclick = () => { form.members = on ? form.members.filter((x) => x !== m.id) : [...form.members, m.id]; Ph.refresh(); };
+        mem.appendChild(b);
+      });
+      wrap.querySelectorAll('[data-unit]').forEach((b) => (b.onclick = () => { const u = e.units.find((x) => x.id === b.dataset.unit); form.members = u ? u.members.slice() : allIds.slice(); Ph.refresh(); }));
+    }
+    const opts = { e, type: form.type, titles: form.titles, mvs: form.mvs, crew: { song: form.song, arr: form.arr, mv: form.mv }, guest: form.guest, members: form.members, name: form.name, partnerRef: form.partner ? F().ref(ents.find((x) => x.id === form.partner)) : null };
+    const q = G.Works.albumQuote(opts);
+    const ids = form.members.length ? form.members : allIds;
+    const start = G.Schedule.firstFree(ids, q.days, s.day + 1);
+    wrap.querySelector('[data-quote]').innerHTML = `<div class="flex justify-between"><span>Sản xuất & thu âm</span><span>${U.moneyShort(q.base)}</span></div>
+      <div class="flex justify-between"><span>Sáng tác</span><span>${U.moneyShort(q.song)}</span></div><div class="flex justify-between"><span>Phối khí</span><span>${U.moneyShort(q.arr)}</span></div>
+      ${q.mv ? `<div class="flex justify-between"><span>${form.mvs} MV</span><span>${U.moneyShort(q.mv)}</span></div>` : ''}${q.guest ? `<div class="flex justify-between"><span>Khách mời</span><span>${U.moneyShort(q.guest)}</span></div>` : ''}
+      <div class="mt-1 flex justify-between border-t-2 border-ink/30 pt-1 text-xs font-extrabold"><span>Tổng chi</span><span>${U.money(q.total)}</span></div>
+      <p class="mt-1 text-ink/60">${q.days} ngày (thu âm${form.mvs ? ' + quay MV' : ''}) · Dự kiến phát hành ${start !== null ? U.fmtDate(start + q.days - 1) : '—'}</p>`;
+    wrap.querySelector('[data-go]').onclick = () => {
+      const r = G.Works.startAlbum(opts);
+      if (!r.ok) { const er = wrap.querySelector('[data-err]'); er.textContent = r.msg; er.classList.remove('hidden'); return; }
+      UI.toast('💿 ' + r.msg, 'ok'); form.name = ''; G.Office.refresh(); Ph.refresh();
+    };
+  }
+  Ph.register('studio', { label: 'Âm nhạc', icon: 'studio', bg: 'bg-sky2', title: 'Âm nhạc', render: studio });
+
+  /* ================= SÂN KHẤU ================= */
+  function stage(el) {
+    el.innerHTML = '';
+    const e = ownerPicker(el, debutedEnts(), () => Ph.refresh());
+    if (!e) { el.innerHTML = '<p class="p-4 text-center text-xs font-semibold text-ink/60">Cần có nghệ sĩ hoặc nhóm đã ra mắt để biểu diễn.</p>'; return; }
+    const loyal = F().loyalty(e);
+    const list = U.el('<div class="space-y-2 p-3"></div>');
+    D.SHOW_KEYS.forEach((k) => {
+      const t = D.SHOW_TYPES[k];
+      const ok = e.fans >= t.fans;
+      const demand = e.fanCore * (0.35 + loyal / 100) * 0.9 + e.fanCasual * 0.05;
+      const est = t.capacity ? Math.min(100, Math.round(demand / (t.capacity * t.perform) * 100)) : null;
+      const card = U.el(`<div class="px-card-flat p-2 ${ok ? 'bg-white' : 'bg-[#F3EEE9]'}">
+        <div class="flex items-start justify-between gap-2"><p class="text-xs font-extrabold">${ok ? '' : '🔒 '}${t.name}</p><span class="chip ${ok ? 'bg-mint' : 'bg-white'}">≥ ${t.fans.toLocaleString('vi-VN')} fan</span></div>
+        <p class="text-[10px] font-bold text-ink/60">${t.capacity ? `${t.capacity.toLocaleString('vi-VN')} ghế × ${t.perform} đêm · Vé ${U.moneyShort(t.ticket)} · Thuê địa điểm ${U.moneyShort(t.venue)}` : `Cát-xê ~${U.moneyShort(t.payIn)}`} · Tập dượt ${t.prep} ngày</p>
+        ${est !== null && ok ? `<div class="mt-1 flex items-center gap-2 text-[10px] font-bold"><span>Dự đoán lấp đầy</span><div class="stat-bar h-2.5"><span style="width:${est}%;background:${est >= 95 ? '#7ED6A5' : est < 40 ? '#E8505B' : '#FFC86B'}"></span></div><span>${est}%</span></div>` : ''}
+        <button class="btn btn-sm btn-peach mt-1.5 w-full" ${ok ? '' : 'disabled'}>Tổ chức</button></div>`);
+      card.querySelector('button').onclick = async () => {
+        if (t.venue) { const c = await UI.confirm({ title: t.name, message: `Thuê địa điểm <b>${U.money(t.venue)}</b> (trả ngay). Vé bán được bao nhiêu tùy độ trung thành của fan.`, confirm: 'Tổ chức' }); if (!c) return; }
+        const r = G.Works.startShow(e, k);
+        UI.toast((r.ok ? '🎤 ' : '') + r.msg, r.ok ? 'ok' : 'warn'); G.Office.refresh(); Ph.refresh();
+      };
+      list.appendChild(card);
+    });
+    el.appendChild(U.el(`<p class="mx-3 mt-2 text-[10px] font-bold text-ink/50">Fan cứng và độ trung thành của fandom quyết định tỷ lệ bán vé. Có fandom thì bán thêm lightstick tại sân khấu.</p>`));
+    el.appendChild(list);
+    el.insertAdjacentHTML('beforeend', worksList('show', e));
+  }
+  Ph.register('stage', { label: 'Sân khấu', icon: 'stage', bg: 'bg-[#FFD9DC]', title: 'Sân khấu', render: stage });
+})();

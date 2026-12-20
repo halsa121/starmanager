@@ -1,0 +1,138 @@
+/* Trạng thái game + lưu/tải LocalStorage */
+(function () {
+  const G = (window.G = window.G || {});
+  const D = G.D;
+  const SAVE_KEY = 'uomMamNgoiSao.save.v1';
+
+  G.state = null;
+
+  G.newState = function (ceo, artists) {
+    const s = {
+      version: 1,
+      createdAt: Date.now(),
+      ceo: { lastName: ceo.lastName.trim(), firstName: ceo.firstName.trim(), companyName: ceo.companyName.trim() },
+      money: D.START_MONEY,
+      day: 0,
+      minute: D.DAY_START,
+      speed: 1,
+      officeLevel: 1,
+      staff: [], // V1 chưa tuyển nhân viên; giữ chỗ cho lương nhân viên
+      artists: [],
+      schedules: [],
+      bank: { loan: 0, savings: 0, account: String(Math.floor(1e9 + Math.random() * 9e9)), history: [] },
+      ledger: { income: [], expense: [] },
+      dayEnded: false,
+      lastSummary: null,
+      currentRoom: 'ceo',
+      eventQueue: [],
+      contractNo: 0,
+      warnedToday: {},
+    };
+    G.migrate(s);
+    artists.forEach((a) => G.Artists.recruit(a, s));
+    return s;
+  };
+
+  /* Nâng cấp bản lưu lên phiên bản 2 (giữ nguyên dữ liệu cũ, chỉ bổ sung trường mới) */
+  G.migrate = function (s) {
+    s.staff = s.staff || [];
+    s.ownedLevels = s.ownedLevels || [];
+    s.dorm = s.dorm || { level: 1, assign: {} };
+    s.dorm.assign = s.dorm.assign || {};
+    s.groups = s.groups || [];
+    s.works = s.works || [];
+    s.posts = s.posts || [];
+    s.news = s.news || [];
+    s.partnerCooldown = s.partnerCooldown || {};
+    s.recruit = s.recruit || { day: -999 };
+    s.castings = s.castings || [];
+    s.castingDay = s.castingDay ?? -999;
+    s.npcs = s.npcs || {};
+    s.lastPressDay = s.lastPressDay ?? -1;
+    s.seen = s.seen || {};
+    (s.artists || []).forEach((a) => G.migrateArtist(a));
+    if (!s.v || s.v < 2) {
+      // Bản lưu V1: tự xếp phòng ký túc xá cho mọi người
+      s.v = 2;
+      (s.artists || []).forEach((a) => { if (a.lastWorkDay < 0) a.lastWorkDay = s.day || 0; });
+      if (G.Company) (s.artists || []).forEach((a) => G.Company.autoDorm(a, s));
+    }
+    return s;
+  };
+  G.migrateArtist = function (a) {
+    if (a.fanCasual === undefined) {
+      const f = Math.max(0, Math.round(a.fans || 0));
+      a.fanCore = a.status === 'debuted' ? Math.round(f * 0.15) : 0;
+      a.fanCasual = f - a.fanCore;
+    }
+    a.anti = a.anti || 0;
+    a.fans = a.fanCasual + a.fanCore;
+    if (a.publicized === undefined) a.publicized = a.status === 'debuted';
+    a.career = a.career || 'singer';
+    a.groupId = a.groupId || null;
+    a.lastWorkDay = a.lastWorkDay ?? -999;
+    a.fandom = a.fandom || null;
+    return a;
+  };
+
+  G.office = () => D.OFFICES.find((o) => o.level === G.state.officeLevel) || D.OFFICES[0];
+  G.ceoFullName = () => `${G.state.ceo.lastName} ${G.state.ceo.firstName}`.trim();
+  G.ceoFirst = () => G.state.ceo.firstName;
+
+  G.save = function () {
+    if (!G.state) return false;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(G.state));
+      return true;
+    } catch (e) {
+      console.warn('Không lưu được tiến trình', e);
+      return false;
+    }
+  };
+
+  G.load = function () {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (!s || s.version !== 1 || !s.ceo) return null;
+      // Bổ sung trường còn thiếu cho bản lưu cũ
+      s.eventQueue = s.eventQueue || [];
+      s.warnedToday = s.warnedToday || {};
+      s.ledger = s.ledger || { income: [], expense: [] };
+      s.bank.history = s.bank.history || [];
+      G.migrate(s);
+      // Kính râm đã bỏ khỏi tạo hình
+      (s.artists || []).forEach((a) => { if (a.appearance && a.appearance.accessory === 'glasses') a.appearance.accessory = 'none'; });
+      return s;
+    } catch (e) {
+      console.warn('Bản lưu bị lỗi', e);
+      return null;
+    }
+  };
+
+  G.hasSave = () => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } };
+  G.clearSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* không có bộ nhớ */ } };
+
+  G.autosave = G.U.debounce(() => G.save(), 400);
+  window.addEventListener('beforeunload', () => G.save());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) G.save(); });
+
+  /* ---- Tiền ---- */
+  G.addIncome = function (amount, label) {
+    amount = Math.round(amount);
+    if (amount <= 0) return;
+    G.state.money += amount;
+    G.state.ledger.income.push({ label, amount });
+  };
+  /* merge = true: cộng dồn vào dòng chi cùng tên trong ngày (vd. phí đào tạo từng buổi) */
+  G.spend = function (amount, label, merge) {
+    amount = Math.round(amount);
+    G.state.money -= amount;
+    const list = G.state.ledger.expense;
+    const row = merge && list.find((x) => x.label === label && x.merged);
+    if (row) { row.amount += amount; row.count = (row.count || 1) + 1; }
+    else list.push(merge ? { label, amount, merged: true, count: 1 } : { label, amount });
+  };
+  G.canAfford = (amount) => G.state.money >= amount;
+})();
