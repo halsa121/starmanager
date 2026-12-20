@@ -34,7 +34,8 @@
           </div>
           <div class="mt-2 flex items-center gap-1.5" role="group" aria-label="Tốc độ thời gian">
             ${D.SPEEDS.map((v) => `<button class="chip-select flex-1 px-0 py-1" data-speed="${v}" aria-pressed="false" title="${v ? 'Tốc độ x' + v : 'Tạm dừng'}">${v ? 'x' + v : 'Dừng'}</button>`).join('')}
-            <button class="chip-select whitespace-nowrap bg-peach px-2 py-1" id="btnSkip" title="Tua nhanh tới 22:00">⏭ Qua ngày</button>
+            <button class="chip-select whitespace-nowrap bg-peach px-2 py-1" id="btnSkip" title="Tua nhanh tới 22:00">⏭ Ngày</button>
+            <button class="chip-select whitespace-nowrap bg-lav px-2 py-1" id="btnSkipMonth" title="Tua nhanh 30 ngày, tự dừng khi có sự kiện quan trọng">⏩ Tháng</button>
           </div>
         </header>
 
@@ -44,6 +45,7 @@
             <div id="roomSprites" class="absolute inset-0"></div>
             <div class="absolute left-2 top-2 flex flex-col items-start gap-1">
               <span class="chip bg-white" id="roomName"></span>
+              <button class="chip hidden bg-butter" id="btnRoomChat" aria-label="Xem trò chuyện trong phòng">💬 Trò chuyện</button>
             </div>
             <button class="btn btn-sm btn-butter absolute right-2 top-2" id="btnMap">🗺️ Di chuyển</button>
             <p id="roomEmpty" class="absolute inset-x-0 bottom-3 hidden text-center text-[11px] font-bold text-ink/60"></p>
@@ -64,11 +66,16 @@
 
     document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.Time.setSpeed(Number(b.dataset.speed)); O.updateClock(); }));
     document.getElementById('btnSkip').onclick = () => G.Time.skipDay();
+    document.getElementById('btnSkipMonth').onclick = async () => {
+      const ok = await UI.confirm({ title: '⏩ Qua tháng?', message: 'Tua nhanh 30 ngày: lịch tập, quay phim, sản xuất album, tiền thuê, lương và trợ cấp đều được xử lý tự động. Game sẽ <b>tự dừng</b> khi có sự kiện quan trọng (nhập viện, hợp đồng, scandal, lời mời lớn…).', confirm: 'Tua 30 ngày' });
+      if (ok) setTimeout(() => G.UI.skipMonth(), 50);
+    };
     document.getElementById('btnMap').onclick = () => O.openMap();
     document.getElementById('btnSchedule').onclick = () => G.SchedulePanel.open();
     document.getElementById('btnPhone').onclick = () => G.Phone.open();
     document.getElementById('btnPress').onclick = () => G.Apps.openPress();
     document.getElementById('btnSettings').onclick = () => O.openSettings();
+    document.getElementById('btnRoomChat').onclick = () => G.RoomTalk.openLog();
     lastRoomKey = null;
     O.refresh();
   };
@@ -111,7 +118,7 @@
         const st = G.Rooms.STORES[i];
         const cd = G.Works.cooldown(p);
         const b = U.el(`<button class="absolute flex flex-col items-center justify-start" style="left:${st.left}%;width:${st.width}%;top:6%;height:68%" aria-label="Vào ${U.esc(p.name)}">
-          <span class="mt-[26%] max-w-full truncate rounded border-2 border-ink ${p.invitedOnly ? 'bg-butter' : 'bg-white'} px-1 text-[9px] font-extrabold leading-3 shadow-[0_2px_0_#3B2B2B]">${p.invitedOnly ? '★ ' : ''}${U.esc(p.name.replace(/^(Báo|Tạp chí|Local Brand|Thời trang|Hãng|Nhà mốt|Mỹ phẩm|Điện thoại|Mì Gói|Trà Sữa) /, ''))}</span>
+          <span class="mt-[26%] max-w-full truncate rounded border-2 border-ink ${p.invitedOnly ? 'bg-butter' : 'bg-white'} px-1 text-[9px] font-extrabold leading-3 shadow-[0_2px_0_#3B2B2B]">${p.invitedOnly ? '★ ' : ''}${U.esc(p.short || p.name)}</span>
           ${cd ? `<span class="mt-0.5 rounded bg-ink px-1 text-[8px] font-bold text-white">⏳ ${cd} ngày</span>` : ''}
         </button>`);
         b.onclick = () => G.Outside.openPartner(p);
@@ -121,7 +128,7 @@
     const here = s.artists.filter((a) => G.Schedule.roomOf(a) === key);
     here.forEach((a, i) => {
       const slot = district ? { x: 12 + ((i * 23) % 80), y: 99 } : G.Rooms.SLOTS[i % G.Rooms.SLOTS.length];
-      const el = U.el(`<button class="sprite-slot" style="left:${slot.x}%;top:${slot.y}%;transform:translate(-50%,-100%)" aria-label="Hồ sơ ${U.esc(G.Artists.name(a))}"></button>`);
+      const el = U.el(`<button class="sprite-slot" data-aid="${a.id}" style="left:${slot.x}%;top:${slot.y}%;transform:translate(-50%,-100%)" aria-label="Hồ sơ ${U.esc(G.Artists.name(a))}"></button>`);
       const c = document.createElement('canvas');
       c.width = 32; c.height = 48;
       c.style.width = '64px'; c.style.height = '96px';
@@ -179,6 +186,7 @@
       strip.appendChild(U.el(`<div class="flex w-[148px] shrink-0 items-center justify-center rounded-[10px] border-[3px] border-dashed border-ink/30 p-2 text-center text-[11px] font-bold text-ink/40">Chỗ trống</div>`));
     }
     document.getElementById('rosterCount').textContent = `${s.artists.length}/${cap} người`;
+    if (G.RoomTalk) G.RoomTalk.render();
   };
 
   /* ---------- Bản đồ di chuyển ---------- */

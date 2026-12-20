@@ -10,6 +10,9 @@
     press: { sky: ['#BFE3FF', '#D9EEFF'], walls: ['#E8E2D8', '#D7E6F2', '#F2E6D0', '#3E4A78'], signs: ['#5F86BF', '#E5505A', '#2F2F3A', '#FFD34D'], awn: ['#A9D6FF', '#FFB0B0', '#C2BDC9', '#FFE48A'] },
     fashion: { sky: ['#FFD9E6', '#FFEAF1'], walls: ['#FFF4EC', '#F6E2F0', '#EDE7FF', '#2E2440'], signs: ['#F59AB8', '#9A6A4A', '#9C86E0', '#F1ECE8'], awn: ['#FFD0E0', '#E8C9A8', '#CDBDFF', '#FFE48A'] },
     brand: { sky: ['#FFF0C4', '#FFF8E0'], walls: ['#FFF1E0', '#FFF8D8', '#DFF5E6', '#3B3B48'], signs: ['#FF9F5A', '#E5505A', '#5FB878', '#8FD3FF'], awn: ['#FFC8A2', '#FFE48A', '#B6E8C8', '#A9D6FF'] },
+    food: { sky: ['#FFE3C2', '#FFF0DD'], walls: ['#FFF6E8', '#F3E1CF', '#FFE9F0', '#3A6B8A'], signs: ['#E8A33D', '#8A5A3C', '#F59AB8', '#E5505A'], awn: ['#FFD49A', '#D9B38C', '#FFC2D4', '#A9D6FF'] },
+    tech: { sky: ['#CFEFE6', '#E4F7F2'], walls: ['#EEF2F5', '#DDE6EE', '#E8E4F5', '#24303D'], signs: ['#5FB878', '#2F2F3A', '#7C5CFF', '#5F86BF'], awn: ['#B6E8C8', '#C2BDC9', '#CDBDFF', '#A9D6FF'] },
+    luxury: { sky: ['#F2E4C8', '#FAF1DE'], walls: ['#FFF8EC', '#F1E7F5', '#1F2A3A', '#2E2440'], signs: ['#C9A227', '#9C86E0', '#F1ECE8', '#FFD34D'], awn: ['#F2DFA6', '#E3D3F0', '#C9A227', '#FFE48A'] },
   };
 
   /* Ô đứng cho 4 mặt tiền (tính theo pixel) */

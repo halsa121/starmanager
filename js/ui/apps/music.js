@@ -93,6 +93,7 @@
         </div>
         ${Co().canUnit(g) ? '' : '<p class="mt-1 text-[10px] font-bold text-ink/50">Nhóm 2, 3 hoặc 4 thành viên không thể lập unit.</p>'}
         ${g.units.length ? `<h4 class="section-title mb-1 mt-3">Unit</h4><div class="space-y-1">${g.units.map((u) => `<div class="flex items-center gap-2 rounded-lg border-2 border-ink bg-sky2 px-2 py-1 text-xs font-bold"><span class="flex-1">${U.esc(u.name)}: ${u.members.map((id) => U.esc(A().name(A().byId(id) || { realName: '?' }))).join(', ')}</span><button class="rounded border-2 border-ink bg-white px-1 text-[10px]" data-delu="${u.id}">Xóa</button></div>`).join('')}</div>` : ''}
+        <details class="mt-3 px-card-flat bg-white"><summary class="cursor-pointer px-2 py-1.5 text-xs font-extrabold">📁 Dự án của nhóm</summary><div class="px-2 pb-2">${G.Apps.projectsHtml(g)}</div></details>
         <h4 class="section-title mb-1 mt-3">Thành viên</h4>
         <p class="mb-1 text-[10px] font-bold text-ink/50">Chạm vào thành viên để xem hồ sơ đầy đủ.</p>
         <div class="space-y-1.5" data-members></div>`;

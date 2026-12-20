@@ -188,6 +188,17 @@
   }
 }
 
+@layer components {
+  /* Bong bóng thoại pixel khi các nghệ sĩ trò chuyện chung phòng */
+  .talk-bubble {
+    @apply pointer-events-none absolute z-20 rounded-md border-2 border-ink bg-white px-1.5 py-0.5 text-[10px] font-bold text-ink;
+    bottom: calc(100% - 2px); left: 50%; transform: translateX(-50%);
+    width: max-content; max-width: 140px; line-height: 13px; white-space: normal; text-align: left;
+    box-shadow: 0 2px 0 var(--ink);
+    animation: bubbleIn var(--dur-med) steps(3);
+  }
+}
+@keyframes bubbleIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes popIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
 @keyframes slideUp { from { transform: translateY(40px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }

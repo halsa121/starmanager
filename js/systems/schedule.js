@@ -52,6 +52,16 @@
     return { ok: true, msg: `Đã xếp ${D.ACTIVITIES[activity].name.toLowerCase()} cho ${G.Artists.name(a)}.` };
   };
 
+  /* Lớp ngoại ngữ ~2 tháng (xếp từ app Lịch) */
+  Sc.addLang = function (artistId, lang, start) {
+    const r = Sc.add(artistId, 'langclass', start, start + D.LANG_CLASS_DAYS - 1);
+    if (!r.ok) return r;
+    const e = G.state.schedules.filter((x) => x.artistId === artistId && x.activity === 'langclass' && x.start === start).pop();
+    if (e) e.lang = lang;
+    const a = G.Artists.byId(artistId);
+    return { ok: true, msg: `Đã xếp khóa ${lang.toLowerCase()} 2 tháng cho ${G.Artists.name(a)}.` };
+  };
+
   /* Lịch công việc: không xóa lịch tập mà chồng lên (ưu tiên hiển thị) */
   Sc.addWork = function (artistId, activity, start, end, workId) {
     if (end < start) return;

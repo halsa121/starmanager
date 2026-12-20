@@ -10,7 +10,7 @@
 
   function lengthText(c) {
     if (c.type === 'drama') return `${c.episodes} tập · quay ${c.days} ngày`;
-    if (c.type === 'film') return `Quay ${U.duration(c.days)} + cine tour ${c.tour} ngày`;
+    if (c.type === 'film') return `Quay ${U.duration(c.days)} · hậu kỳ 3–12 tháng · cine tour ${c.tour} ngày`;
     return 'Quay 1 ngày';
   }
   const estChance = (a, c) => U.clamp(0.3 + (a.stats.acting - c.req) / 45 + a.reputation / 250 + a.stats.visual / 500 + (a.career === 'actor' ? 0.1 : a.career === 'all' ? 0.04 : 0) + (a.talents.includes('method') ? 0.08 : 0), 0.05, 0.93);
@@ -44,10 +44,10 @@
       G.Works.refreshCastings();
       const mine = s.works.filter((w) => (w.kind === 'audition' || w.kind === 'acting') && w.status === 'active');
       el.innerHTML = `
-        <p class="mx-3 mt-3 text-[11px] font-bold text-ink/60">Diễn viên nhí (dưới 18) và diễn viên trưởng thành (từ 18) có vai riêng. Phim truyền hình: 12 tập = 1 tháng quay. Điện ảnh: 3 tháng đến 3 năm, kèm cine tour. <b class="text-rose">Nhận nhiều phim cùng lúc sẽ mất danh tiếng và tăng antifan.</b></p>
+        <p class="mx-3 mt-3 text-[11px] font-bold text-ink/60">Diễn viên nhí (dưới 18) và diễn viên trưởng thành (từ 18) có vai riêng. Phim truyền hình: 12 tập = 1 tháng quay. Điện ảnh: 3 tháng đến 3 năm, kèm cine tour sau khi ra rạp. Đóng máy xong phim vào <b>hậu kỳ</b> rồi mới lên sóng, có <b>họp báo</b> trước ngày phát sóng. <b class="text-rose">Nhận nhiều phim cùng lúc sẽ dính chỉ trích "chạy show".</b></p>
         ${mine.length ? `<h4 class="section-title mx-3 mb-1 mt-3">Đang thực hiện</h4><div class="mx-3 space-y-1">${mine.map((w) => {
           const a = A().byId(w.artistIds[0]);
-          return `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold"><p class="truncate">${w.kind === 'audition' ? '◎' : '🎬'} ${U.esc(w.title)}</p><p class="text-[10px] text-ink/60">${a ? U.esc(A().name(a)) : ''} · ${w.kind === 'audition' ? `Thử vai ngày ${U.fmtDM(w.start)}` : `${U.fmtDM(w.start)} → ${U.fmtDM(w.end)}`}</p></div>`;
+          return `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold"><p class="truncate">${w.kind === 'audition' ? '◎' : '🎬'} ${U.esc(w.title)}</p><p class="text-[10px] text-ink/60">${a ? U.esc(A().name(a)) : ''} · ${w.kind === 'audition' ? `Thử vai ngày ${U.fmtDM(w.start)}` : (w.phase || 'filming') === 'filming' ? `Đang quay tới ${U.fmtDM(w.filmEnd ?? w.end)}` : w.phase === 'post' ? `Đang hậu kỳ · ${w.actType === 'film' ? 'ra rạp' : 'lên sóng'} ${U.fmtDM(w.releaseDay)}${w.pressDay ? ` · họp báo ${U.fmtDM(w.pressDay)}` : ''}` : `Cine tour tới ${U.fmtDM(w.end)}`}</p></div>`;
         }).join('')}</div>` : ''}
         <div class="mx-3 mt-3 flex items-center justify-between"><h4 class="section-title">Bảng tuyển vai</h4><span class="text-[10px] font-bold text-ink/50">Cập nhật mỗi tuần</span></div>
         <div class="space-y-2 px-3 pb-3 pt-1" data-list></div>`;

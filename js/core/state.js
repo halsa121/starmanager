@@ -50,6 +50,12 @@
     s.npcs = s.npcs || {};
     s.lastPressDay = s.lastPressDay ?? -1;
     s.seen = s.seen || {};
+    // V3
+    s.rivals = s.rivals || [];
+    s.rivalArtists = s.rivalArtists || [];
+    s.exArtists = s.exArtists || [];
+    s.scandals = s.scandals || [];
+    s.roomChats = s.roomChats || [];
     (s.artists || []).forEach((a) => G.migrateArtist(a));
     if (!s.v || s.v < 2) {
       // Bản lưu V1: tự xếp phòng ký túc xá cho mọi người
@@ -57,6 +63,12 @@
       (s.artists || []).forEach((a) => { if (a.lastWorkDay < 0) a.lastWorkDay = s.day || 0; });
       if (G.Company) (s.artists || []).forEach((a) => G.Company.autoDorm(a, s));
     }
+    if (s.v < 3) {
+      // Bản lưu V2: phim đang làm chuyển sang quy trình quay → hậu kỳ → lên sóng
+      s.v = 3;
+      (s.works || []).forEach((w) => { if (w.kind === 'acting' && w.status === 'active' && !w.phase) w.phase = 'filming'; });
+    }
+    if (G.Rivals && !s.rivals.length) G.Rivals.init(s);
     return s;
   };
   G.migrateArtist = function (a) {
@@ -72,6 +84,9 @@
     a.groupId = a.groupId || null;
     a.lastWorkDay = a.lastWorkDay ?? -999;
     a.fandom = a.fandom || null;
+    a.bonds = a.bonds || {};
+    a.projects = a.projects || [];
+    a.account = !!a.account;
     return a;
   };
 

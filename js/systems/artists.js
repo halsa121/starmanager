@@ -85,6 +85,9 @@
       lastGiftDay: -1,
       weightCooldown: 0,
       titles: [],
+      bonds: {},
+      projects: [],
+      account: false,
     };
   }
   function generateV2(day) { return G.migrateArtist(generate(day)); }
@@ -123,7 +126,12 @@
   };
 
   A.line = function (a, kind) {
-    const pool = D.LINES[kind] || D.LINES.normal;
+    let pool = D.LINES[kind] || D.LINES.normal;
+    // Thoại theo MBTI & tính cách khi trò chuyện bình thường
+    if ((kind === 'talk' || kind === 'normal' || kind === 'happy') && D.MBTI_TALK && U.chance(0.35)) {
+      const persona = a.personality.map((p) => D.PERSONA_TALK[p]).filter(Boolean);
+      pool = persona.length && U.chance(0.4) ? U.pick(persona) : D.MBTI_TALK[D.MBTI_GROUP(a.mbti)];
+    }
     return U.pick(pool)
       .replace(/\{ceo\}/g, G.state ? G.ceoFirst() : (G.pendingCeo && G.pendingCeo.firstName) || 'sếp')
       .replace(/\{like\}/g, U.pick(a.likes))
@@ -140,16 +148,18 @@
   };
 
   /* ---- Thân thiết ---- */
+  A.anyById = (id) => A.byId(id) || (G.Rivals ? G.Rivals.artist(id) : null);
   A.addCloseness = function (a, key, amount) {
     const before = A.hearts(a.closeness[key]);
-    a.closeness[key] = U.clamp((a.closeness[key] || 0) + amount, 0, 599);
+    const b = key !== 'ceo' ? A.anyById(key) : null;
+    // Rào cản ngôn ngữ: không chung ngôn ngữ thì tối đa 2 tim
+    const max = b && G.Drama && !G.Drama.commonLang(a, b) ? D.BARRIER_MAX_PTS : 599;
+    const cur = a.closeness[key] || 0;
+    a.closeness[key] = amount >= 0 ? Math.min(cur + amount, Math.max(max, cur)) : Math.max(0, cur + amount);
     const after = A.hearts(a.closeness[key]);
-    if (key !== 'ceo') {
-      const b = A.byId(key);
-      if (b) b.closeness[a.id] = a.closeness[key];
-    }
-    if (after > before) {
-      const who = key === 'ceo' ? G.ceoFirst() : A.name(A.byId(key) || { realName: '?' });
+    if (b) b.closeness[a.id] = a.closeness[key];
+    if (after > before && !a.rival) {
+      const who = key === 'ceo' ? G.ceoFirst() : A.name(b || { realName: '?' });
       A.diary(a, `Đã thân với ${who} hơn rồi: ${after} tim (${A.heartLabel(after)}).`);
       if (key === 'ceo') G.UI && G.UI.toast(`💗 ${A.name(a)} giờ đã ${after} tim với bạn: ${A.heartLabel(after)}`);
     }
@@ -176,6 +186,13 @@
       const k = act.stat, c0 = a.stats[k];
       if (c0 < 100 && U.chance(U.clamp(0.3 - c0 / 400, 0.04, 0.3))) { a.stats[k] = c0 + 1; a.today.gains[k] = (a.today.gains[k] || 0) + 1; }
       A.checkStamina(a);
+      return;
+    }
+    if (act.lang) { // Lớp ngoại ngữ
+      if (act.fee) G.spend(act.fee, `Học phí ngoại ngữ – ${A.name(a)}`, true);
+      a.stats.stamina = U.clamp(a.stats.stamina - act.drain, 0, 100);
+      const e = G.Schedule.on(a.id, G.state.day);
+      if (e && e.lang && G.Drama) G.Drama.langSession(a, e.lang);
       return;
     }
     if (act.restore) {
@@ -264,7 +281,11 @@
     if (bmi >= 23.0 && bmi < 25.0 && s.day >= (a.weightCooldown || 0) && !s.eventQueue.some((e) => e.type === 'weight' && e.artistId === a.id)) {
       s.eventQueue.push({ type: 'weight', artistId: a.id });
     }
-    // Hợp đồng hết hạn
+    // Hợp đồng hết hạn: đã chọn không gia hạn thì rời công ty
+    if (a.status === 'debuted' && a.contract && s.day >= a.contract.endDay && a.contract.noRenew && G.Drama) {
+      G.Drama.release(a, 'expire');
+      return;
+    }
     if (a.status === 'debuted' && a.contract && s.day >= a.contract.endDay) {
       a.status = 'trainee';
       a.joinDay = s.day;
@@ -321,6 +342,7 @@
     const gain = U.ri(t.visual[0], t.visual[1]);
     a.stats.visual = Math.min(100, a.stats.visual + gain);
     if (t.downtime > 0) {
+      a.hadSurgery = true;
       a.recovery = { start: s.day, until: s.day + t.downtime, label: t.name.toLowerCase() };
       G.Schedule.cancelAll(a.id);
       if (G.Works) G.Works.dropArtist(a);

@@ -155,7 +155,8 @@
           <div><label class="field-label" for="calArtist">Nghệ sĩ</label>
             <select class="field py-1.5" id="calArtist" name="artist">${artists.map((a) => opt(a.id, A().name(a) + (A().available(a) ? '' : ' (không khả dụng)'), false)).join('')}</select></div>
           <div><label class="field-label" for="calAct">Hoạt động</label>
-            <select class="field py-1.5" id="calAct" name="act">${D.ACTIVITY_KEYS.map((k) => opt(k, D.ACTIVITIES[k].name, false)).join('')}</select></div>
+            <select class="field py-1.5" id="calAct" name="act">${D.ACTIVITY_KEYS.map((k) => opt(k, D.ACTIVITIES[k].name, false)).join('')}<optgroup label="Lớp ngoại ngữ (2 tháng)">${D.LANG_CLASS_CHOICES.map((l) => opt('lang:' + l, 'Học ' + l.toLowerCase(), false)).join('')}</optgroup></select>
+            <p class="mt-1 hidden text-[10px] font-bold text-ink/60" data-langnote>Khóa học kéo dài ${D.LANG_CLASS_DAYS} ngày kể từ ngày bắt đầu (bỏ qua ngày kết thúc). Học xong lên một bậc, giúp nghệ sĩ khác quốc tịch thân nhau hơn.</p></div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="field-label" for="calStart">Bắt đầu</label><input class="field px-2 py-1.5 text-xs" type="date" id="calStart" name="start" min="${U.isoOf(today)}" value="${U.isoOf(today)}" /></div>
             <div><label class="field-label" for="calEnd">Kết thúc</label><input class="field px-2 py-1.5 text-xs" type="date" id="calEnd" name="end" min="${U.isoOf(today)}" value="${U.isoOf(today + 6)}" /></div>
@@ -215,7 +216,7 @@
       const list = G.Schedule.forArtist(a.id);
       list.filter((e) => !e.workId).forEach((e) => {
         const act = D.ACTIVITIES[e.activity];
-        bar(e.start, e.end, act.short, `background:${act.color}`, e.end < today ? 'opacity-50' : '', () => scheduleDetail(e));
+        bar(e.start, e.end, e.lang ? `${act.short} ${e.lang.replace('Tiếng ', '')}` : act.short, `background:${act.color}`, e.end < today ? 'opacity-50' : '', () => scheduleDetail(e));
       });
       // Lịch công việc nằm đè lên lịch tập, mảnh hơn
       list.filter((e) => e.workId).forEach((e) => {
@@ -244,11 +245,13 @@
     const startIn = form.start, endIn = form.end;
     startIn.addEventListener('change', () => { if (endIn.value < startIn.value) endIn.value = startIn.value; endIn.min = startIn.value; err.classList.add('hidden'); });
     endIn.addEventListener('change', () => err.classList.add('hidden'));
+    form.act.addEventListener('change', () => { el.querySelector('[data-langnote]').classList.toggle('hidden', !form.act.value.startsWith('lang:')); endIn.disabled = form.act.value.startsWith('lang:'); });
     form.onsubmit = (e) => {
       e.preventDefault();
       const st = U.dayFromIso(startIn.value), en = U.dayFromIso(endIn.value);
       if (st === null || en === null) { err.textContent = 'Chọn đầy đủ ngày bắt đầu và kết thúc.'; err.classList.remove('hidden'); return; }
-      const r = G.Schedule.add(form.artist.value, form.act.value, st, en);
+      const v = form.act.value;
+      const r = v.startsWith('lang:') ? G.Schedule.addLang(form.artist.value, v.slice(5), st) : G.Schedule.add(form.artist.value, v, st, en);
       if (!r.ok) { err.textContent = r.msg; err.classList.remove('hidden'); return; }
       UI.toast('✅ ' + r.msg, 'ok');
       calendar();
@@ -263,7 +266,7 @@
     const w = e.workId ? G.Works.byId(e.workId) : null;
     const body = U.el(`<div class="space-y-2 text-sm font-semibold">
       <div class="rounded-lg border-2 border-ink p-2" style="background:${act.color}">
-        <p class="font-extrabold">${act.name}${w ? ` · ${U.esc(w.title)}` : ''}</p>
+        <p class="font-extrabold">${act.name}${e.lang ? ` · ${U.esc(e.lang)}` : ''}${w ? ` · ${U.esc(w.title)}` : ''}</p>
         <p class="text-xs">${U.esc(A().name(a))} · ${act.room ? D.ROOMS[act.room].name : 'Bên ngoài công ty'}</p>
       </div>
       <p>📅 Bắt đầu: <b>${U.weekday(e.start)}, ${U.fmtDate(e.start)}</b></p>

@@ -68,13 +68,17 @@
               return `<button class="btn btn-sm flex-col gap-0 py-1.5 ${can.ok ? 'btn-butter' : 'opacity-60'}" data-act="debut" ${a.hospital ? 'disabled' : ''} aria-label="${can.ok ? label : `Ra mắt: cần thực tập thêm ${can.left} ngày`}"><span class="text-base">🎤</span>${label}</button>`;
             })()
             : `<button class="btn btn-sm flex-col gap-0 py-1.5 btn-butter" data-act="contract"><span class="text-base">📜</span>Hợp đồng</button>`}
+        </div>
+        <div class="grid grid-cols-2 gap-2 border-b-[3px] border-ink bg-cream px-3 py-2">
+          <button class="btn btn-sm ${a.account ? 'btn-mint' : ''}" data-act="account" aria-pressed="${a.account}" title="Cho phép nghệ sĩ mở tài khoản Phở bò riêng">📱 Tài khoản riêng: ${a.account ? 'Cho phép' : 'Hạn chế'}</button>
+          <button class="btn btn-sm btn-rose" data-act="fire">🚪 Cho thôi việc</button>
         </div>`;
     }
 
     function tabs() {
       if (preview) return '';
       const t = (k, l) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${tab === k}">${l}</button>`;
-      return `<div class="flex border-b-[3px] border-ink bg-cream" role="tablist">${t('info', 'Thông tin')}${t('diary', 'Nhật ký')}${t('rel', 'Mối quan hệ')}</div>`;
+      return `<div class="flex border-b-[3px] border-ink bg-cream" role="tablist">${t('info', 'Thông tin')}${t('proj', 'Dự án')}${t('diary', 'Nhật ký')}${t('rel', 'Quan hệ')}</div>`;
     }
 
     const row = (label, value) => `<div class="flex gap-2 border-b border-dashed border-ink/20 py-1.5 text-[13px]"><span class="w-[92px] shrink-0 font-bold text-ink/60">${label}</span><span class="min-w-0 flex-1 font-semibold">${value}</span></div>`;
@@ -143,7 +147,20 @@
       const mates = G.Company.roommates(a);
       out.push(row('Ký túc xá', room === undefined ? '<span class="text-rose">Chưa có phòng</span>' : `Phòng ${room + 1}${mates.length ? ` · ở cùng ${mates.map((x) => U.esc(A().name(x))).join(', ')}` : ''}`));
       const ws = G.Works.forArtist(a.id).sort((x, y) => x.start - y.start).slice(0, 4);
-      if (ws.length) out.push(row('Công việc', ws.map((w) => `<span class="block">• ${U.esc(w.title)} <span class="text-ink/50">(${U.fmtDM(w.start)}–${U.fmtDM(w.end)})</span></span>`).join('')));
+      if (ws.length) out.push(row('Công việc', ws.map((w) => `<span class="block">• ${U.esc(w.title)} <span class="text-ink/50">(${U.esc(G.Works.phaseLabel(w))})</span></span>`).join('') + '<span class="text-[11px] text-ink/50">Xem đầy đủ ở tab Dự án</span>'));
+      // V3: tài khoản riêng, mức hài lòng, scandal, hẹn hò, học ngoại ngữ
+      out.push(row('Phở bò riêng', a.account ? '<span class="chip bg-mint">📱 Được phép</span> <span class="text-[11px] text-ink/60">fan tăng nhanh hơn, dễ lỡ lời hơn</span>' : '<span class="text-ink/50">Hạn chế · chỉ đăng qua công ty</span>'));
+      if (a.status === 'debuted' && a.contract) {
+        const sat = G.Drama.satisfaction(a);
+        out.push(row('Mức hài lòng', `<span class="flex items-center gap-2"><span class="stat-bar"><span style="width:${sat.value}%;background:${sat.value < 35 ? '#E8505B' : '#7ED6A5'}"></span></span><b class="tabular-nums">${sat.value}</b></span>${sat.reasons.length ? `<span class="text-[11px] text-ink/60">Không vui vì: ${sat.reasons.map((r) => D.DISSATISFY[r]).join(', ')}</span>` : ''}${a.contract.noRenew ? '<br/><span class="chip bg-[#FFE6E8]">Sẽ rời công ty khi hết hạn</span>' : ''}`));
+      }
+      const scs = G.Drama.active(a);
+      if (scs.length) out.push(row('Scandal', scs.map((x) => `<span class="block text-rose">🔥 ${U.esc(x.title)}</span>`).join('')));
+      const partner = G.Drama.partnerOf(a);
+      if (partner && (a.caughtWith || a.status === 'debuted' && G.state.scandals.some((x) => x.type === 'dating' && x.ref.id === a.id))) out.push(row('Hẹn hò', `💕 ${U.esc(A().name(partner))}${a.datingBan > day ? '' : ''}`));
+      if (a.datingBan > day) out.push(row('Hẹn hò', `<span class="text-rose">Bị cấm hẹn hò tới ${U.fmtDate(a.datingBan)}</span>`));
+      const lp = Object.entries(a.langProgress || {}).filter(([, v]) => v > 0);
+      if (lp.length) out.push(row('Học ngoại ngữ', lp.map(([k, v]) => `${k}: ${Math.round(v / D.LANG_CLASS_SESSIONS * 100)}%`).join(' · ')));
       return out.join('');
     }
 
@@ -168,27 +185,36 @@
         <div class="flex-1"><p class="text-sm font-extrabold">${U.esc(G.ceoFirst())} <span class="text-[11px] font-bold text-ink/60">(Giám đốc – bạn)</span></p>
         <div class="flex items-center gap-1">${UI.hearts(ceoPts, true)}<span class="text-[11px] font-bold text-ink/70">${A().heartLabel(A().hearts(ceoPts))}</span></div></div>
       </div>`);
-      s.artists.filter((o) => o.id !== a.id).forEach((o) => {
+      const relRow = (o, sub) => {
         const pts = a.closeness[o.id] || 0;
+        const bond = G.Drama.bond(a, o);
+        const lang = G.Drama.commonLang(a, o);
         items.push(`<div class="px-card-flat flex items-center gap-3 bg-white p-2">
           <span data-avatar="${o.id}" data-size="40" class="rounded-md bg-cream"></span>
-          <div class="flex-1"><p class="text-sm font-extrabold">${U.esc(A().name(o))}</p>
-          <div class="flex items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${A().heartLabel(A().hearts(pts))}</span></div></div>
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-extrabold">${U.esc(A().name(o))}${sub ? ` <span class="text-[10px] font-bold text-ink/50">${U.esc(sub)}</span>` : ''}</p>
+          <div class="flex items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bond === 'dating' && (a.caughtWith || o.caughtWith || a.status === 'debuted') ? 'Đang hẹn hò 💕' : bond === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts))}</span></div>
+          ${lang ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ · tối đa 2 tim (cho đi học ngoại ngữ ở app Lịch)</p>'}</div>
         </div>`);
-      });
+      };
+      s.artists.filter((o) => o.id !== a.id).forEach((o) => relRow(o, ''));
+      const outside = Object.keys(a.closeness).map((id) => G.Rivals.artist(id)).filter(Boolean).sort((x, y) => (a.closeness[y.id] || 0) - (a.closeness[x.id] || 0)).slice(0, 8);
+      if (outside.length) {
+        items.push('<h4 class="section-title pt-2">Bạn bè ngoài công ty</h4>');
+        outside.forEach((o) => relRow(o, `· ${(G.Rivals.of(o) || { name: 'Tự do' }).name}`));
+      }
       if (s.artists.length < 2) items.push('<p class="py-2 text-center text-xs font-semibold text-ink/60">Chưa có đồng nghiệp nào khác trong công ty.</p>');
       return `<div class="space-y-2 px-4 py-3">${items.join('')}
         <p class="pt-1 text-[11px] font-semibold text-ink/50">1 tim: Người quen · 2–3: Hơi thân · 4–5: Thân thiết · 6: Tri kỷ / Người yêu</p></div>`;
     }
 
     function render() {
-      body.innerHTML = header() + actions() + tabs() + `<div data-tabbody>${tab === 'info' ? infoTab() : tab === 'diary' ? diaryTab() : relTab()}</div>`;
+      body.innerHTML = header() + actions() + tabs() + `<div data-tabbody>${tab === 'info' ? infoTab() : tab === 'proj' ? `<div class="px-4 py-3">${G.Apps.projectsHtml(a)}</div>` : tab === 'diary' ? diaryTab() : relTab()}</div>`;
       const c = document.createElement('canvas');
       c.width = 32; c.height = 48;
       c.style.width = '128px'; c.style.height = '192px';
       body.querySelector('[data-bigsprite]').appendChild(c);
       G.Anim.register(c, () => ({ ap: a.appearance, expr: exprOverride || A().expression(a) }));
-      if (tab === 'rel') UI.hydrateAvatars(body, (id) => A().byId(id));
+      if (tab === 'rel') UI.hydrateAvatars(body, (id) => A().anyById(id));
       if (tab === 'diary') requestAnimationFrame(() => { m.body.scrollTop = m.body.scrollHeight; });
       bind();
     }
@@ -244,6 +270,21 @@
         G.Contract.open(a, () => { setJoy(4000); speech = A().line(a, 'debut'); render(); });
       } else if (act === 'contract') {
         G.Contract.view(a);
+      } else if (act === 'account') {
+        a.account = !a.account;
+        G.autosave();
+        UI.toast(a.account ? `📱 ${A().name(a)} được mở tài khoản Phở bò riêng: fan tăng nhanh hơn nhưng dễ lỡ lời.` : `🔒 Đã hạn chế tài khoản riêng của ${A().name(a)}.`, a.account ? 'ok' : 'info');
+        render();
+      } else if (act === 'fire') {
+        const sev = a.status === 'debuted' && a.contract ? D.ALLOWANCE * D.FIRE_SEVERANCE_MONTHS : 0;
+        UI.confirm({ title: `Cho ${U.esc(A().name(a))} thôi việc?`, message: `${U.esc(A().name(a))} sẽ rời công ty ngay, bị rút khỏi nhóm và mọi công việc chưa xong.${sev ? ` Công ty phải bồi thường <b>${U.money(sev)}</b>.` : ''} Bạn ấy có thể ký hợp đồng với công ty đối thủ sau này.`, confirm: 'Cho thôi việc', danger: true }).then((ok) => {
+          if (!ok) return;
+          const name = A().name(a);
+          G.Drama.fire(a);
+          m.close();
+          UI.toast(`🚪 ${name} đã rời công ty.`);
+          G.Office.refresh();
+        });
       }
     }
 

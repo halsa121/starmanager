@@ -6,9 +6,17 @@
   const So = (G.Social = {});
 
   /* ---------- Tin tức ---------- */
-  So.news = function ({ title, body = '', heat = 20, tag = 'Giải trí', ref = null, day }) {
+  So.news = function ({ title, body = '', heat = 20, tag = 'Giải trí', ref = null, day, force, rookie }) {
     const s = G.state;
     if (!s) return;
+    // Thực tập sinh (kể cả đã công khai) hiếm khi lên báo: chỉ tin tân binh hoặc thỉnh thoảng có tin nhỏ
+    if (!force && ref && ref.type === 'artist') {
+      const a = G.Artists.byId(ref.id);
+      if (a && a.status !== 'debuted') {
+        if (!rookie && !U.chance(0.15)) return;
+        heat = Math.min(heat, rookie ? 24 : 16);
+      }
+    }
     s.news.unshift({ id: U.uid('n'), day: day ?? s.day, title, body, heat: Math.round(U.clamp(heat, 0, 100)), tag, ref });
     if (s.news.length > D.NEWS_KEEP) s.news.length = D.NEWS_KEEP;
   };
@@ -21,7 +29,8 @@
     const fillers = D.FILLER_NEWS.slice().sort(() => rnd() - 0.5).slice(0, Math.max(3, 6 - items.length));
     fillers.forEach(([t, b, tag], i) => items.push({ id: `f${day}_${i}`, day, title: t, body: b, heat: Math.round(8 + rnd() * 14), tag: tag || 'Toàn cảnh', filler: true }));
     // Dân mạng bàn tán về một nghệ sĩ/nhóm của mình (ngẫu nhiên theo ngày, khoảng 2/3 số báo)
-    const famous = [...s.artists.filter((a) => a.status === 'debuted' || a.publicized), ...(s.groups || []).filter((g) => g.status === 'debuted')];
+    // Chủ yếu là nghệ sĩ đã ra mắt; thực tập sinh đã công khai rất hiếm khi được nhắc tới
+    const famous = [...s.artists.filter((a) => a.status === 'debuted' || (a.publicized && rnd() < 0.12)), ...(s.groups || []).filter((g) => g.status === 'debuted')];
     if (famous.length && D.BUZZ_NEWS && rnd() < 0.65) {
       const e = famous[Math.floor(rnd() * famous.length)];
       const [t, b] = D.BUZZ_NEWS[Math.floor(rnd() * D.BUZZ_NEWS.length)];
@@ -65,7 +74,7 @@
   So.postedToday = (e) => G.state.posts.some((p) => p.ref.id === e.id && p.day === G.state.day);
 
   /* Đăng bài: tương tác mục tiêu tính lúc đăng, hiển thị tăng dần theo giờ */
-  So.post = function (e, type, text) {
+  So.post = function (e, type, text, opts = {}) {
     const s = G.state;
     const chk = So.canPost(e, type);
     if (!chk.ok) return { ok: false, msg: chk.why };
@@ -96,8 +105,12 @@
     if (n && C[type] && U.chance(0.6)) picks[U.ri(0, n - 1)] = U.pick(C[type]); // bình luận đúng chủ đề bài
     if (comments > 5 && e.anti > e.fans * 0.08) picks.push(U.pick(C.anti));
     p.cmts = [...new Set(picks)].map((c) => So.fill(c, e));
+    // Nghệ sĩ công ty khác có tài khoản riêng ghé bình luận
+    const peer = G.Rivals && comments > 0 ? G.Rivals.peerComment(e) : null;
+    if (peer) p.cmts.unshift(peer);
+    if (opts.auto) p.auto = true;
     s.posts.unshift(p);
-    if (s.posts.length > 60) s.posts.length = 60;
+    if (s.posts.length > 80) s.posts.length = 80;
     G.Fans.gain(e, likes * 0.04 + shares * 0.4, 0.05);
     G.Fans.markActive(e);
     G.Fans.members(e).forEach((m) => { m.mood = U.clamp(m.mood + (likes > 0 ? 3 : -1), 0, 100); });

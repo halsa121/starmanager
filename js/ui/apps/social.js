@@ -11,6 +11,7 @@
   /* Danh sách chủ thể có thể đăng bài / có fan: nghệ sĩ + nhóm */
   Apps.entities = () => [...G.state.groups, ...G.state.artists];
   Apps.entAvatar = function (e, size = 36) {
+    if (e.kind) return U.el(`<span class="flex shrink-0 items-center justify-center rounded-md border-2 border-ink font-extrabold text-white" style="width:${size}px;height:${size}px;background:${e.color || '#5F86BF'};font-size:${Math.round(size * 0.45)}px">${e.icon || U.esc(e.name.charAt(0))}</span>`);
     if (!F().isGroup(e)) return UI.avatar(e.appearance, size, A().expression(e), 'rounded-md bg-cream shrink-0');
     const box = U.el(`<span class="relative inline-block shrink-0 overflow-hidden rounded-md border-2 border-ink bg-lav" style="width:${size}px;height:${size}px"></span>`);
     F().members(e).slice(0, 4).forEach((m, i) => {
@@ -23,7 +24,8 @@
   const fdColor = (e) => (e.fandom ? (D.FANDOM_COLORS.find((c) => c.key === e.fandom.color) || {}).hex : null);
 
   /* ================= PHỞ BÒ ================= */
-  let phoTab = 'feed', phoAuthor = null, phoType = 'daily';
+  let phoTab = 'feed', phoAuthor = null, phoType = 'daily', phoFilter = 'all';
+  const isMine = (p) => p.ref.type === 'artist' || p.ref.type === 'group';
   const ago = (p) => {
     const s = G.state;
     const mins = (s.day - p.day) * 900 + (s.minute - p.minute);
@@ -51,7 +53,12 @@
       host.querySelector('[data-go]').onclick = () => { phoTab = 'new'; phoType = 'publicize'; Ph.refresh(); };
       return;
     }
+    const filt = U.el(`<div class="mb-2 flex gap-1">${[['all', 'Tất cả'], ['mine', 'Công ty mình'], ['others', 'Công ty khác & tin đồn']].map(([k, l]) => `<button class="chip-select px-2 py-0.5 text-[11px]" data-f="${k}" aria-pressed="${phoFilter === k}">${l}</button>`).join('')}</div>`);
+    filt.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { phoFilter = b.dataset.f; Ph.refresh(); }));
+    host.appendChild(filt);
     s.posts.forEach((p) => {
+      if (phoFilter === 'mine' && !isMine(p)) return;
+      if (phoFilter === 'others' && isMine(p)) return;
       const e = F().entity(p.ref);
       if (!e) return;
       const live = G.Social.live(p);
@@ -59,8 +66,8 @@
       const card = U.el(`<article class="mb-3 overflow-hidden rounded-2xl border-[3px] border-ink bg-white">
         <div class="flex items-center gap-2 px-2.5 pt-2">
           <span data-av></span>
-          <div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${U.esc(F().name(e))} ${e.fandom ? '<span class="text-[#5F86BF]" title="Đã xác minh">✔</span>' : ''}</p>
-            <p class="text-[10px] font-bold text-ink/50">@${U.esc(F().name(e).toLowerCase().replace(/\s+/g, ''))} · ${ago(p)} · ${D.POST_TYPES[p.type].icon} ${D.POST_TYPES[p.type].name}</p></div>
+          <div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${U.esc(F().name(e))} ${e.fandom || e.kind === 'agency' ? '<span class="text-[#5F86BF]" title="Đã xác minh">✔</span>' : ''}${p.ref.type === 'rival' && G.Rivals.of(e) ? ` <span class="text-[10px] font-bold text-ink/50">· ${U.esc(G.Rivals.of(e).name)}</span>` : ''}</p>
+            <p class="text-[10px] font-bold text-ink/50">@${U.esc(F().name(e).toLowerCase().replace(/\s+/g, ''))} · ${ago(p)} · ${(D.POST_TYPES[p.type] || D.POST_TYPES.daily).icon} ${(D.POST_TYPES[p.type] || D.POST_TYPES.daily).name}${p.auto ? ' · tự đăng' : ''}</p></div>
         </div>
         <p class="px-2.5 py-1.5 text-[13px] font-semibold leading-snug">${U.esc(p.text)}</p>
         <div class="relative mx-2.5 flex h-[120px] items-end justify-center overflow-hidden rounded-xl border-2 border-ink" style="background:${col || '#FFE6DF'}" data-pic></div>
@@ -68,15 +75,20 @@
           <span>❤️ ${G.Fans.fmt(live.likes)}</span><span>🔁 ${G.Fans.fmt(live.shares)}</span><span>💬 ${G.Fans.fmt(live.comments)}</span>
           ${live.k < 1 ? '<span class="ml-auto text-[10px] font-bold text-ink/40">đang lan tỏa…</span>' : ''}
         </div>
-        ${live.comments && p.cmts.length ? `<div class="space-y-1 border-t-2 border-dashed border-ink/15 px-2.5 py-1.5">${p.cmts.slice(0, Math.min(p.cmts.length, live.comments)).map((c) => `<p class="text-[11px] font-semibold"><b>${U.esc(handle(c))}</b> ${U.esc(c)}</p>`).join('')}</div>` : ''}
+        ${live.comments && p.cmts.length ? `<div class="space-y-1 border-t-2 border-dashed border-ink/15 px-2.5 py-1.5">${p.cmts.slice(0, Math.min(p.cmts.length, Math.max(1, live.comments))).map((c) => typeof c === 'string' ? `<p class="text-[11px] font-semibold"><b>${U.esc(handle(c))}</b> ${U.esc(c)}</p>` : `<p class="text-[11px] font-semibold ${c.def ? 'text-[#2F8F5B]' : c.atk ? 'text-rose' : ''}"><b class="${c.peer ? 'text-[#7C5CFF]' : ''}">${U.esc(c.h)}</b> ${U.esc(c.t)}</p>`).join('')}</div>` : ''}
         ${!p.target.likes && live.k >= 1 ? '<p class="border-t-2 border-dashed border-ink/15 px-2.5 py-1 text-[10px] font-bold text-ink/40">Chưa ai để ý tới bài này. Có thêm fan thì tương tác sẽ khá hơn.</p>' : ''}
       </article>`);
       card.querySelector('[data-av]').replaceWith(Apps.entAvatar(e, 34));
       const pic = card.querySelector('[data-pic]');
-      F().members(e).slice(0, 5).forEach((mm) => {
+      let shown;
+      if (e.kind === 'agency') { const st = p.star && G.Rivals.artist(p.star); shown = st ? [st] : G.Rivals.roster(e).slice(0, 3); }
+      else if (e.kind === 'page') { const ab = p.about && F().entity(p.about); shown = ab ? F().members(ab) : []; }
+      else shown = F().members(e);
+      if (!shown.length) pic.appendChild(U.el(`<span class="mb-6 text-5xl">${e.icon || '📢'}</span>`));
+      shown.slice(0, 5).forEach((mm) => {
         const c = document.createElement('canvas');
         c.width = 32; c.height = 48; c.style.width = '64px'; c.style.height = '96px'; c.className = 'pixelated -mx-2';
-        G.Sprites.drawTo(c, mm.appearance, p.type === 'thanks' || p.type === 'publicize' ? 'joy' : 'happy', 0, false);
+        G.Sprites.drawTo(c, mm.appearance, p.type === 'gossip' ? 'sad' : p.type === 'thanks' || p.type === 'publicize' || p.type === 'fansite' ? 'joy' : 'happy', 0, false);
         pic.appendChild(c);
       });
       host.appendChild(card);
