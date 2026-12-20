@@ -18,24 +18,36 @@
     const s = G.state;
     const items = s.news.filter((n) => n.day === day || n.day === day - 1).slice();
     const rnd = U.seeded(day * 7919 + 17);
-    const fillers = D.FILLER_NEWS.slice().sort(() => rnd() - 0.5).slice(0, Math.max(2, 5 - items.length));
-    fillers.forEach(([t, b], i) => items.push({ id: `f${day}_${i}`, day, title: t, body: b, heat: Math.round(8 + rnd() * 14), tag: 'Toàn cảnh', filler: true }));
+    const fillers = D.FILLER_NEWS.slice().sort(() => rnd() - 0.5).slice(0, Math.max(3, 6 - items.length));
+    fillers.forEach(([t, b, tag], i) => items.push({ id: `f${day}_${i}`, day, title: t, body: b, heat: Math.round(8 + rnd() * 14), tag: tag || 'Toàn cảnh', filler: true }));
+    // Dân mạng bàn tán về một nghệ sĩ/nhóm của mình (ngẫu nhiên theo ngày, khoảng 2/3 số báo)
+    const famous = [...s.artists.filter((a) => a.status === 'debuted' || a.publicized), ...(s.groups || []).filter((g) => g.status === 'debuted')];
+    if (famous.length && D.BUZZ_NEWS && rnd() < 0.65) {
+      const e = famous[Math.floor(rnd() * famous.length)];
+      const [t, b] = D.BUZZ_NEWS[Math.floor(rnd() * D.BUZZ_NEWS.length)];
+      const fill = (x) => x.replace(/\{name\}/g, G.Fans.name(e)).replace(/\{company\}/g, s.ceo.companyName);
+      items.push({ id: `b${day}`, day, title: fill(t), body: fill(b), heat: Math.round(14 + rnd() * 10 + Math.min(20, e.fans / 5000)), tag: 'Dân mạng', ref: G.Fans.ref(e), filler: true });
+    }
     return items.sort((a, b) => b.heat - a.heat);
   };
 
   /* ---------- Bài đăng ---------- */
-  const COMMENTS = {
-    low: ['Ai đây ta? Nhìn dễ thương ghê', 'Mới thấy lần đầu luôn', 'Cố lên nha bạn ơi', 'Công ty mới hả?'],
-    mid: ['Đáng yêu quá trời ơi!!', 'Ngày nào cũng chờ bài mới', 'Đẹp như tranh vẽ', 'Mong sản phẩm mới quá', 'Thả tim liền tay'],
-    high: ['Cả thế giới phải biết đến bạn ấy!', 'Fan cứng điểm danh!!!', 'Comeback nhanh lên nhaaa', 'Visual này là của quốc gia rồi', 'Lên xu hướng chưa mọi người?'],
-    anti: ['Cũng bình thường thôi mà', 'Lại PR à?', 'Hát live được không đã'],
+  /* Điền chỗ trống trong câu mẫu */
+  So.fill = function (t, e) {
+    const s = G.state;
+    const ms = G.Fans.members(e);
+    const m = ms.length ? U.pick(ms) : e;
+    return t
+      .replace(/\{name\}/g, G.Fans.name(e))
+      .replace(/\{fandom\}/g, e.fandom ? e.fandom.name : 'mọi người')
+      .replace(/\{company\}/g, s ? s.ceo.companyName : 'công ty')
+      .replace(/\{like\}/g, (m.likes && m.likes.length) ? U.pick(m.likes) : 'trà sữa')
+      .replace(/\{hometown\}/g, m.hometown || 'quê nhà')
+      .replace(/\{age\}/g, m.dob ? G.Artists.age(m) : '18');
   };
-  const TEXT = {
-    publicize: (n) => `Xin chào mọi người! Mình là ${n}, thực tập sinh mới của công ty. Mong được mọi người yêu thương 🌱`,
-    daily: (n) => U.pick([`Hôm nay tập xong mệt mà vui 💪`, `Ăn trưa cùng mọi người nè 🍜`, `Trời đẹp quá, chụp vài tấm ☀️`, `Tối nay ngủ sớm để mai tập tiếp 🌙`, `Cảm ơn ly trà sữa của ai đó gửi tới 🧋`]),
-    teaser: (n) => U.pick([`Sắp có điều bất ngờ... 👀`, `Đếm ngược bắt đầu ⏳`, `Mọi người đoán thử xem đây là gì nào? 🎬`]),
-    thanks: (n) => U.pick([`Cảm ơn tất cả vì đã luôn bên cạnh ${n} 💌`, `Nhờ có mọi người nên mới có ngày hôm nay. Yêu nhiều! 💖`]),
-  };
+  /* Bốc n câu khác nhau trong một kho */
+  const pickN = (pool, n) => pool.slice().sort(() => Math.random() - 0.5).slice(0, n);
+  So.suggest = (e, type) => So.fill(U.pick(D.POST_TEXT[type] || D.POST_TEXT.daily), e);
 
   So.canPost = function (e, type) {
     const s = G.state;
@@ -74,12 +86,16 @@
     const comments = Math.round(likes * U.rf(0.02, 0.06));
     const speed = e.fandom ? 2 + loyal / 25 : 1; // fandom mạnh thì tương tác lên nhanh
     const p = {
-      id: U.uid('p'), ref: G.Fans.ref(e), type, text: (text || '').trim().slice(0, 140) || TEXT[type](name),
+      id: U.uid('p'), ref: G.Fans.ref(e), type, text: (text || '').trim().slice(0, 140) || So.suggest(e, type),
       day: s.day, minute: s.minute, target: { likes, shares, comments }, speed, cmts: [],
     };
-    const pool = likes > 2000 ? COMMENTS.high : likes > 80 ? COMMENTS.mid : COMMENTS.low;
-    for (let i = 0; i < Math.min(3, comments); i++) p.cmts.push(U.pick(pool));
-    if (comments > 5 && e.anti > e.fans * 0.08) p.cmts.push(U.pick(COMMENTS.anti));
+    const C = D.COMMENTS;
+    const pool = likes > 2000 ? C.high : likes > 80 ? C.mid : C.low;
+    const n = Math.min(3, comments);
+    const picks = pickN(pool, n);
+    if (n && C[type] && U.chance(0.6)) picks[U.ri(0, n - 1)] = U.pick(C[type]); // bình luận đúng chủ đề bài
+    if (comments > 5 && e.anti > e.fans * 0.08) picks.push(U.pick(C.anti));
+    p.cmts = [...new Set(picks)].map((c) => So.fill(c, e));
     s.posts.unshift(p);
     if (s.posts.length > 60) s.posts.length = 60;
     G.Fans.gain(e, likes * 0.04 + shares * 0.4, 0.05);

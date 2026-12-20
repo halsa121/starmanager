@@ -155,16 +155,15 @@
     const fd = [...s.artists, ...s.groups].find((e) => G.Fans.canFandom(e));
     if (fd) tips.push(`${U.esc(G.Fans.name(fd))} đủ fan để lập fandom rồi! Mở app Fandom để đặt tên và chọn lightstick nha {boss}.`);
     if (!G.Company.hasRoom() && s.officeLevel < 5) tips.push('Văn phòng kín chỗ rồi {boss}. Muốn tuyển thêm thì mở app Bất động sản chuyển tới nơi rộng hơn nha.');
-    if (!tips.length) tips.push(U.pick([
-      'Mọi việc đang ổn cả {boss}. Em pha cho {boss} ly cà phê nha?',
-      'Sổ sách em ghi đầy đủ rồi. {Boss} cứ yên tâm tập trung lo cho các bạn.',
-      'Cuối tháng nhớ để dư tiền trả tiền thuê nha {boss}.',
-      'Nghệ sĩ nổi rồi thì ra ngoài gặp các nhãn hàng thử xem {boss}, biết đâu chốt được hợp đồng lớn.',
-    ]));
+    // Lúc rảnh thì nói chuyện phiếm; có việc cần báo thì thỉnh thoảng mới tán gẫu trước
+    const chat = !tips.length || U.chance(0.25) ? U.pick(D.SEC_CHAT) : null;
     Sec.dialog({
       finalLabel: 'Cảm ơn em',
       extraButtons: [{ label: '📖 Hướng dẫn lại', onClick: () => G.Tutorial.open() }],
-      steps: [{ text: tips[0], expr: s.money < 0 || tired.length ? 'normal' : 'happy' }],
+      steps: [
+        ...(chat ? [{ text: chat, expr: 'happy' }] : []),
+        ...(tips.length ? [{ text: tips[0], expr: s.money < 0 || tired.length ? 'normal' : 'happy' }] : []),
+      ],
     });
   };
 })();

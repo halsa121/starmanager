@@ -68,7 +68,7 @@
           <span>❤️ ${G.Fans.fmt(live.likes)}</span><span>🔁 ${G.Fans.fmt(live.shares)}</span><span>💬 ${G.Fans.fmt(live.comments)}</span>
           ${live.k < 1 ? '<span class="ml-auto text-[10px] font-bold text-ink/40">đang lan tỏa…</span>' : ''}
         </div>
-        ${live.comments && p.cmts.length ? `<div class="space-y-1 border-t-2 border-dashed border-ink/15 px-2.5 py-1.5">${p.cmts.slice(0, Math.min(p.cmts.length, live.comments)).map((c) => `<p class="text-[11px] font-semibold"><b>fan_${U.esc(String(Math.abs(c.length * 997) % 9000 + 1000))}</b> ${U.esc(c)}</p>`).join('')}</div>` : ''}
+        ${live.comments && p.cmts.length ? `<div class="space-y-1 border-t-2 border-dashed border-ink/15 px-2.5 py-1.5">${p.cmts.slice(0, Math.min(p.cmts.length, live.comments)).map((c) => `<p class="text-[11px] font-semibold"><b>${U.esc(handle(c))}</b> ${U.esc(c)}</p>`).join('')}</div>` : ''}
         ${!p.target.likes && live.k >= 1 ? '<p class="border-t-2 border-dashed border-ink/15 px-2.5 py-1 text-[10px] font-bold text-ink/40">Chưa ai để ý tới bài này. Có thêm fan thì tương tác sẽ khá hơn.</p>' : ''}
       </article>`);
       card.querySelector('[data-av]').replaceWith(Apps.entAvatar(e, 34));
@@ -81,6 +81,13 @@
       });
       host.appendChild(card);
     });
+  }
+
+  /* Tên tài khoản cố định theo nội dung bình luận (không đổi giữa các lần mở) */
+  function handle(c) {
+    let h = 7;
+    for (let i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) >>> 0;
+    return `${D.FAN_HANDLES[h % D.FAN_HANDLES.length]}${h % 3 ? (h >>> 5) % 9000 + 100 : ''}`;
   }
 
   function compose(host) {
@@ -99,7 +106,8 @@
       <select class="field py-1.5" id="phoAuthor">${ents.map((x) => `<option value="${x.id}" ${x.id === phoAuthor ? 'selected' : ''}>${U.esc(F().name(x))}${F().isGroup(x) ? ' (nhóm)' : ''}</option>`).join('')}</select>
       <p class="field-label mt-2">Loại bài</p>
       <div class="grid grid-cols-2 gap-1.5" data-types></div>
-      <label class="field-label mt-2" for="phoText">Nội dung (để trống sẽ tự viết)</label>
+      <div class="mt-2 flex items-end justify-between"><label class="field-label" for="phoText">Nội dung (để trống sẽ tự viết)</label>
+        <button class="chip-select px-2 py-0.5 text-[11px]" data-suggest>🎲 Gợi ý</button></div>
       <textarea class="field h-16 resize-none py-1.5 text-xs" id="phoText" maxlength="140" placeholder="Viết gì đó thật dễ thương…"></textarea>
       <p class="mt-1 text-[10px] font-bold text-ink/50">Mỗi nghệ sĩ/nhóm đăng 1 bài mỗi ngày. Lúc chưa nổi, bài đăng có thể không có lượt thích nào.</p>
       <p class="field-error hidden" data-err></p>
@@ -114,6 +122,7 @@
       b.onclick = () => { phoType = k; Ph.refresh(); };
       types.appendChild(b);
     });
+    host.querySelector('[data-suggest]').onclick = () => { host.querySelector('#phoText').value = G.Social.suggest(e, phoType).slice(0, 140); };
     host.querySelector('[data-post]').onclick = () => {
       const r = G.Social.post(e, phoType, host.querySelector('#phoText').value);
       const err = host.querySelector('[data-err]');
