@@ -1,0 +1,375 @@
+/* Nghệ sĩ: tạo ngẫu nhiên, chỉ số, tập luyện, sức khỏe, quan hệ */
+(function () {
+  const G = (window.G = window.G || {});
+  const U = G.U, D = G.D;
+
+  function makeName(gender) {
+    if (Math.random() < 0.78) {
+      const female = gender === 'Nữ';
+      const last = U.pick(D.VN_LAST);
+      const first = U.pick(female ? D.VN_FIRST_F : D.VN_FIRST_M);
+      let mid = U.pick(female ? D.VN_MID_F : D.VN_MID_M);
+      for (let i = 0; i < 5 && mid === first; i++) mid = U.pick(female ? D.VN_MID_F : D.VN_MID_M);
+      return { realName: `${last} ${mid} ${first}`, nationality: 'Việt Nam', hometown: U.pick(D.VN_HOMETOWNS), native: 'Tiếng Việt' };
+    }
+    const f = U.pick(D.FOREIGN);
+    return {
+      realName: U.pick(gender === 'Nữ' ? f.female : f.male),
+      nationality: f.nationality,
+      hometown: U.pick(f.towns),
+      native: f.native,
+    };
+  }
+
+  function makeLanguages(native, foreign) {
+    const langs = [`${native} (bản ngữ)`];
+    if (foreign) langs.push(`Tiếng Việt (${U.pick(['cơ bản', 'khá'])})`);
+    const extra = U.pickN(D.EXTRA_LANGS.filter((l) => l !== native), U.pick([0, 1, 1, 2]));
+    extra.forEach((l) => { if (!langs.some((x) => x.startsWith(l))) langs.push(`${l} (${U.pick(D.LANG_LEVELS)})`); });
+    return langs;
+  }
+
+  /* Tạo một ứng viên mới (tuổi 13–23) */
+  function generate(day = 0) {
+    const gender = Math.random() < 0.55 ? 'Nữ' : 'Nam';
+    const nm = makeName(gender);
+    const age = U.ri(D.MIN_TRAINEE_AGE, 23);
+    const t = U.dateParts(day);
+    // Ngày sinh sao cho đủ `age` tuổi vào ngày hiện tại
+    const birthMonth = U.ri(1, 12), birthDay = U.ri(1, 28);
+    let y = t.y - age;
+    if (birthMonth > t.m || (birthMonth === t.m && birthDay > t.d)) y -= 1;
+    const height = gender === 'Nữ' ? U.ri(152, 170) : U.ri(164, 186);
+    // ~25% rơi vào BMI 23–24.9 để có sự kiện giảm cân
+    const bmi = Math.random() < 0.25 ? U.rf(23.1, 24.6) : U.rf(17.6, 22.6);
+    const weight = Math.round(bmi * (height / 100) ** 2 * 10) / 10;
+    const talentCount = U.pick([0, 1, 1, 1, 2, 2]);
+    const talents = U.pickN(Object.keys(D.TALENTS), talentCount);
+    const base = () => U.ri(8, 42);
+    const stats = { stamina: U.ri(70, 100), vocal: base(), dance: base(), improv: base(), acting: base(), visual: U.ri(25, 62) };
+    talents.forEach((k) => D.TALENTS[k].stats.forEach((s) => { if (s !== 'stamina') stats[s] = Math.min(100, stats[s] + U.ri(6, 14)); }));
+    const likes = U.pickN(D.LIKES, U.ri(1, 2));
+    const dislikes = U.pickN(D.DISLIKES, U.ri(1, 2));
+
+    return {
+      id: U.uid('a'),
+      realName: nm.realName,
+      stageName: '',
+      gender,
+      dob: { d: birthDay, m: birthMonth, y },
+      nationality: nm.nationality,
+      hometown: nm.hometown,
+      height,
+      weight,
+      personality: U.pickN(D.PERSONALITIES, U.ri(1, 2)),
+      likes,
+      dislikes,
+      mbti: U.pick(D.MBTI),
+      talents,
+      languages: makeLanguages(nm.native, nm.nationality !== 'Việt Nam'),
+      reputation: U.ri(0, 8),
+      fans: U.ri(0, 40),
+      stats,
+      mood: U.ri(55, 80),
+      status: 'trainee',
+      joinDay: day,
+      contract: null,
+      hospital: null, // { start, until }
+      recovery: null, // { start, until, label }
+      braces: null,   // { until }
+      closeness: { ceo: U.ri(5, 40) },
+      diary: [],
+      appearance: G.Sprites.randomAppearance(gender),
+      today: { gains: {}, sessions: 0 },
+      lastTalkDay: -1,
+      lastGiftDay: -1,
+      weightCooldown: 0,
+      titles: [],
+    };
+  }
+
+  const A = (G.Artists = {});
+  A.generate = generate;
+  A.generateMany = (n, day) => Array.from({ length: n }, () => generate(day));
+
+  A.recruit = function (a, s = G.state) {
+    a.joinDay = s.day;
+    s.artists.forEach((o) => {
+      const v = U.ri(10, 35);
+      a.closeness[o.id] = v;
+      o.closeness[a.id] = v;
+    });
+    s.artists.push(a);
+    A.diary(a, `Ngày đầu tiên vào công ty ${s.ceo.companyName}. Hồi hộp quá!`, s);
+  };
+
+  A.byId = (id) => G.state.artists.find((a) => a.id === id);
+  A.name = (a) => (a.stageName && a.stageName.trim()) || a.realName;
+  A.age = (a, day = G.state ? G.state.day : 0) => U.ageOn(a.dob, day);
+  A.bmi = (a) => a.weight / (a.height / 100) ** 2; // không hiển thị trên giao diện
+  A.hearts = (pts) => U.clamp(1 + Math.floor((pts || 0) / 100), 1, 6);
+  A.heartLabel = (h) => D.HEART_LABELS[h];
+  A.isHospital = (a) => !!a.hospital;
+  A.isRecovering = (a) => !!a.recovery;
+  A.available = (a) => !a.hospital && !a.recovery;
+  A.expression = (a) => (a.hospital ? 'sad' : G.Sprites.expressionFor(a));
+
+  A.diary = function (a, text, s = G.state) {
+    a.diary.push({ day: s ? s.day : 0, text });
+    if (a.diary.length > 150) a.diary.splice(0, a.diary.length - 150);
+  };
+
+  A.line = function (a, kind) {
+    const pool = D.LINES[kind] || D.LINES.normal;
+    return U.pick(pool)
+      .replace(/\{ceo\}/g, G.state ? G.ceoFirst() : (G.pendingCeo && G.pendingCeo.firstName) || 'sếp')
+      .replace(/\{like\}/g, U.pick(a.likes))
+      .replace(/\{dislike\}/g, U.pick(a.dislikes));
+  };
+  A.moodLine = function (a) {
+    if (a.hospital) return A.line(a, 'hospital');
+    if (a.recovery) return A.line(a, 'recovering');
+    const e = A.expression(a);
+    if (e === 'tired') return A.line(a, 'tired');
+    if (e === 'sad') return A.line(a, 'sad');
+    if (e === 'happy') return A.line(a, U.chance(0.4) ? 'greet' : 'happy');
+    return A.line(a, U.chance(0.4) ? 'greet' : 'normal');
+  };
+
+  /* ---- Thân thiết ---- */
+  A.addCloseness = function (a, key, amount) {
+    const before = A.hearts(a.closeness[key]);
+    a.closeness[key] = U.clamp((a.closeness[key] || 0) + amount, 0, 599);
+    const after = A.hearts(a.closeness[key]);
+    if (key !== 'ceo') {
+      const b = A.byId(key);
+      if (b) b.closeness[a.id] = a.closeness[key];
+    }
+    if (after > before) {
+      const who = key === 'ceo' ? G.ceoFirst() : A.name(A.byId(key) || { realName: '?' });
+      A.diary(a, `Đã thân với ${who} hơn rồi: ${after} tim (${A.heartLabel(after)}).`);
+      if (key === 'ceo') G.UI && G.UI.toast(`💗 ${A.name(a)} giờ đã ${after} tim với bạn: ${A.heartLabel(after)}`);
+    }
+  };
+
+  /* ---- Một buổi tập / nghỉ ---- */
+  A.session = function (a, actKey) {
+    if (!A.available(a)) return;
+    const act = actKey ? D.ACTIVITIES[actKey] : null;
+    const iron = a.talents.includes('iron');
+    if (!act) { // không có lịch: ngồi chơi ở phòng nghỉ
+      a.stats.stamina = U.clamp(a.stats.stamina + 2, 0, 100);
+      a.mood = U.clamp(a.mood + (U.chance(0.4) ? 1 : 0), 0, 100);
+      return;
+    }
+    a.today.sessions++;
+    a.today.activity = actKey;
+    if (act.restore) {
+      a.stats.stamina = U.clamp(a.stats.stamina + act.restore + (iron ? 2 : 0), 0, 100);
+      a.mood = U.clamp(a.mood + 3, 0, 100);
+      return;
+    }
+    // Tập luyện: luôn mất phí đào tạo, kể cả khi chưa thuê huấn luyện viên
+    if (act.fee) G.spend(act.fee, `Phí đào tạo – ${A.name(a)}`, true);
+    const drain = Math.max(1, Math.round(act.drain * (iron ? 0.6 : 1)));
+    a.stats.stamina = U.clamp(a.stats.stamina - drain, 0, 100);
+    a.mood = U.clamp(a.mood - (U.chance(0.5) ? 1 : 0), 0, 100);
+    const key = act.stat;
+    const cur = a.stats[key];
+    if (cur < 100) {
+      let p = U.clamp(0.62 - cur / 170, 0.08, 0.62); // càng giỏi càng khó lên
+      if (a.stats.stamina < 30) p *= 0.5;
+      if (a.mood < 30) p *= 0.7;
+      if (U.chance(p)) {
+        const talent = a.talents.some((t) => D.TALENTS[t].stats.includes(key));
+        const gain = talent && U.chance(0.5) ? 2 : 1; // tối đa +1, có tài năng phù hợp tối đa +2
+        a.stats[key] = Math.min(100, cur + gain);
+        a.today.gains[key] = (a.today.gains[key] || 0) + (a.stats[key] - cur);
+        if (a.stats[key] >= 100 && D.MAX_TITLES[key] && !a.titles.includes(key)) {
+          a.titles.push(key);
+          A.diary(a, `Chạm mốc 100 ${D.STATS[key].name}! Mở khóa danh hiệu "${D.MAX_TITLES[key]}".`);
+          G.UI && G.UI.toast(`🏆 ${A.name(a)} mở khóa danh hiệu "${D.MAX_TITLES[key]}"!`);
+        }
+      }
+    }
+    A.checkStamina(a);
+  };
+
+  A.checkStamina = function (a) {
+    const st = a.stats.stamina;
+    if (st <= 5 && !a.hospital) {
+      A.hospitalize(a);
+    } else if (st <= 20 && !G.state.warnedToday[a.id]) {
+      G.state.warnedToday[a.id] = true;
+      G.UI && G.UI.toast(`⚠️ ${A.name(a)} sắp kiệt sức (thể lực ${st}). Cho nghỉ ngơi ngay!`, 'warn');
+    }
+  };
+
+  A.hospitalize = function (a) {
+    const s = G.state;
+    a.hospital = { start: s.day, until: s.day + D.HOSPITAL_DAYS };
+    a.mood = U.clamp(a.mood - 10, 0, 100);
+    G.spend(D.HOSPITAL_FEE, `Viện phí – ${A.name(a)}`);
+    G.Schedule.cancelAll(a.id);
+    A.diary(a, `Kiệt sức và ngất xỉu khi đang tập. Phải nhập viện ${D.HOSPITAL_DAYS} ngày.`);
+    s.eventQueue.push({ type: 'hospital', artistId: a.id });
+    if (G.UI && G.UI.flushEvents) G.UI.flushEvents();
+  };
+
+  /* ---- Sáng mỗi ngày ---- */
+  A.morning = function (a) {
+    const s = G.state;
+    a.today = { gains: {}, sessions: 0 };
+    if (a.hospital) {
+      if (s.day >= a.hospital.until) {
+        a.hospital = null;
+        a.stats.stamina = 60;
+        a.mood = U.clamp(a.mood + 10, 0, 100);
+        A.diary(a, 'Được xuất viện rồi! Lần này sẽ biết giữ sức hơn.');
+        G.UI && G.UI.toast(`🏥 ${A.name(a)} đã xuất viện.`);
+      } else return;
+    }
+    a.stats.stamina = U.clamp(a.stats.stamina + 25 + (a.talents.includes('iron') ? 5 : 0), 0, 100);
+    if (a.recovery && s.day >= a.recovery.until) {
+      A.diary(a, `Đã hồi phục sau ${a.recovery.label}.`);
+      a.recovery = null;
+    }
+    if (a.braces && s.day >= a.braces.until) {
+      a.braces = null;
+      const g = D.TREATMENTS.braces.visual[0];
+      a.stats.visual = Math.min(100, a.stats.visual + g);
+      A.diary(a, `Tháo niềng răng rồi! Nụ cười đều tăm tắp (Ngoại hình +${g}).`);
+    }
+    // Cân nặng dao động nhẹ
+    a.weight = Math.round((a.weight + U.rf(-0.12, 0.16)) * 10) / 10;
+    // Kiểm tra BMI ngầm: 23.0–24.9 → bắt buộc chọn phương án giảm cân
+    const bmi = A.bmi(a);
+    if (bmi >= 23.0 && bmi < 25.0 && s.day >= (a.weightCooldown || 0) && !s.eventQueue.some((e) => e.type === 'weight' && e.artistId === a.id)) {
+      s.eventQueue.push({ type: 'weight', artistId: a.id });
+    }
+    // Hợp đồng hết hạn
+    if (a.status === 'debuted' && a.contract && s.day >= a.contract.endDay) {
+      a.status = 'trainee';
+      a.joinDay = s.day;
+      A.diary(a, 'Hợp đồng nghệ sĩ đã hết hạn. Đang chờ công ty gia hạn.');
+      s.eventQueue.push({ type: 'contractEnd', artistId: a.id });
+    }
+  };
+
+  /* ---- Cuối ngày: fan, doanh thu, nhật ký ---- */
+  A.evening = function (a) {
+    const s = G.state;
+    const gains = Object.entries(a.today.gains).filter(([, v]) => v > 0);
+    const hospitalToday = a.hospital && a.hospital.start === s.day;
+    if (a.today.sessions > 0 && a.today.activity && !hospitalToday) {
+      const act = D.ACTIVITIES[a.today.activity];
+      const txt = gains.length ? gains.map(([k, v]) => `${D.STATS[k].name} +${v}`).join(', ') : 'chưa thấy tiến bộ gì';
+      A.diary(a, act.restore ? 'Được nghỉ ngơi cả ngày, nạp lại năng lượng.' : `${act.name} ${a.today.sessions} buổi: ${txt}.`);
+    } else if (!a.hospital && U.chance(0.25)) {
+      A.diary(a, U.pick(D.DIARY_FLAVOR));
+    }
+    // Fan tăng dần
+    const skill = (a.stats.vocal + a.stats.dance + a.stats.acting + a.stats.improv) / 4;
+    const cam = a.talents.includes('camera') ? 1.4 : 1;
+    if (a.status === 'debuted') {
+      const grow = Math.round((skill / 8 + a.reputation / 6 + a.stats.visual / 10) * U.rf(0.6, 1.4) * cam * (a.hospital ? 0.3 : 1));
+      a.fans += Math.max(0, grow);
+      if (U.chance(0.08)) a.reputation = U.clamp(a.reputation + 1, 0, 100);
+      const revenue = a.fans * 150 * (a.contract ? a.contract.companyShare : 0.6);
+      G.addIncome(revenue, `Doanh thu fan – ${A.name(a)}`);
+    } else {
+      a.fans += Math.max(0, Math.round(U.rf(0, 1.5) * cam + a.stats.visual / 80));
+    }
+  };
+
+  /* ---- Chăm sóc nhan sắc ---- */
+  A.canTreat = function (a, key) {
+    const t = D.TREATMENTS[key];
+    if (A.age(a) < t.minAge) return { ok: false, why: `Chỉ dành cho từ ${t.minAge} tuổi` };
+    if (a.hospital) return { ok: false, why: 'Đang nằm viện' };
+    if (a.recovery) return { ok: false, why: 'Đang hồi phục' };
+    if (key === 'braces' && a.braces) return { ok: false, why: 'Đang đeo niềng' };
+    if (!G.canAfford(t.cost)) return { ok: false, why: 'Không đủ tiền' };
+    return { ok: true };
+  };
+  A.treat = function (a, key) {
+    const t = D.TREATMENTS[key];
+    const s = G.state;
+    G.spend(t.cost, `${t.name} – ${A.name(a)}`);
+    a.mood = U.clamp(a.mood + t.mood, 0, 100);
+    if (key === 'braces') {
+      a.braces = { until: s.day + t.wearDays };
+      A.diary(a, `Bắt đầu đeo niềng răng, ${t.wearDays} ngày nữa mới tháo.`);
+      return 'Đã gắn niềng. Tháo niềng xong ngoại hình sẽ tăng.';
+    }
+    const gain = U.ri(t.visual[0], t.visual[1]);
+    a.stats.visual = Math.min(100, a.stats.visual + gain);
+    if (t.downtime > 0) {
+      a.recovery = { start: s.day, until: s.day + t.downtime, label: t.name.toLowerCase() };
+      G.Schedule.cancelAll(a.id);
+      A.diary(a, `Làm ${t.name.toLowerCase()} (Ngoại hình +${gain}). Phải nghỉ hồi phục ${t.downtime} ngày.`);
+      return `Ngoại hình +${gain}. Cần ${t.downtime} ngày hồi phục, lịch tập đã được hủy.`;
+    }
+    A.diary(a, `Đi ${t.name.toLowerCase()}, thấy mình xinh hơn hẳn (Ngoại hình +${gain}).`);
+    return `Ngoại hình +${gain}.`;
+  };
+
+  /* ---- Ra mắt ---- */
+  /* Ra mắt lần đầu cần thực tập đủ D.MIN_TRAINING_DAYS ngày; gia hạn hợp đồng thì không cần */
+  A.trainingDays = (a, day = G.state.day) => Math.max(0, day - a.joinDay);
+  A.canDebut = function (a, day = G.state.day) {
+    if (a.contract) return { ok: true, left: 0 };
+    const left = Math.max(0, D.MIN_TRAINING_DAYS - A.trainingDays(a, day));
+    return { ok: left === 0, left };
+  };
+
+  A.debut = function (a, opts) {
+    const s = G.state;
+    const renew = !!a.contract; // đã từng có hợp đồng (hết hạn) → gia hạn
+    if (!A.canDebut(a).ok) return 0;
+    s.contractNo++;
+    if (opts.stageName) a.stageName = opts.stageName.trim();
+    a.status = 'debuted';
+    a.contract = {
+      no: s.contractNo,
+      startDay: s.day,
+      endDay: s.day + opts.years * 365,
+      years: opts.years,
+      companyShare: opts.companyShare,
+      signature: opts.signature,
+      ceoName: G.ceoFullName(),
+    };
+    if (renew) {
+      a.mood = U.clamp(a.mood + 10, 0, 100);
+      A.addCloseness(a, 'ceo', 20);
+      A.diary(a, `Gia hạn hợp đồng thêm ${opts.years} năm với ${s.ceo.companyName}. Tiếp tục cố gắng thôi!`);
+      return 0;
+    }
+    const skill = (a.stats.vocal + a.stats.dance + a.stats.acting + a.stats.improv + a.stats.visual) / 5;
+    const boost = Math.round(300 + skill * 20 * (a.talents.includes('camera') ? 1.3 : 1));
+    a.fans += boost;
+    a.reputation = U.clamp(a.reputation + 10, 0, 100);
+    a.mood = U.clamp(a.mood + 20 + (opts.companyShare <= 0.5 ? 8 : 0), 0, 100);
+    G.spend(D.DEBUT_COST, `Chi phí ra mắt – ${A.name(a)}`);
+    A.addCloseness(a, 'ceo', 40);
+    A.diary(a, `Chính thức ra mắt với nghệ danh "${A.name(a)}"! Hợp đồng ${opts.years} năm. Có thêm ${boost.toLocaleString('vi-VN')} fan.`);
+    return boost;
+  };
+
+  /* ---- Sự kiện giảm cân ---- */
+  A.WEIGHT_OPTIONS = [
+    { key: 'strict', label: 'Ăn kiêng nghiêm ngặt', desc: 'Giảm 3 kg · Tâm trạng -15 · Thể lực -10', cost: 0, kg: 3, mood: -15, stamina: -10, cooldown: 30 },
+    { key: 'pt', label: 'Thuê PT tập gym', desc: 'Giảm 2,5 kg · Tâm trạng -3 · Thể lực -5', cost: 6000000, kg: 2.5, mood: -3, stamina: -5, cooldown: 30 },
+    { key: 'gentle', label: 'Ăn uống lành mạnh, giảm từ từ', desc: 'Giảm 1 kg · Tâm trạng +2', cost: 0, kg: 1, mood: 2, stamina: 0, cooldown: 14 },
+  ];
+  A.applyWeightPlan = function (a, opt) {
+    const s = G.state;
+    if (opt.cost) G.spend(opt.cost, `Thuê PT – ${A.name(a)}`);
+    a.weight = Math.round((a.weight - opt.kg) * 10) / 10;
+    a.mood = U.clamp(a.mood + opt.mood, 0, 100);
+    a.stats.stamina = U.clamp(a.stats.stamina + opt.stamina, 0, 100);
+    a.weightCooldown = s.day + opt.cooldown;
+    A.diary(a, `Công ty yêu cầu giảm cân. Phương án: ${opt.label.toLowerCase()}.`);
+    A.checkStamina(a);
+  };
+})();

@@ -1,0 +1,204 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================
+   Ươm Mầm Ngôi Sao – giao diện pixel art
+   Sửa file này rồi chạy: npm run build:css
+   ========================================================== */
+
+:root {
+  --cream: #FFFDF9;
+  --ink: #3B2B2B;
+  --peach: #FFD6CC;
+  --mint: #CDEFD9;
+  --butter: #FFF1B8;
+  --lav: #E3D9FF;
+  --sky: #D4ECFF;
+  --rose: #E8505B;
+  --dur-fast: 120ms;
+  --dur-med: 220ms;
+}
+
+@layer base {
+  html, body { height: 100%; }
+  body {
+    @apply bg-[#F3EDE4] text-ink font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  /* Giữ pixel art luôn sắc nét */
+  canvas, img, .pixelated {
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+  }
+  button { touch-action: manipulation; }
+  :focus-visible { outline: 3px solid #7C5CFF; outline-offset: 2px; }
+  input, select { @apply font-sans; }
+  /* VT323 chỉ có một độ đậm: không cho trình duyệt tự làm đậm giả */
+  .font-pixel { font-weight: 400 !important; font-synthesis: none; letter-spacing: .02em; }
+}
+
+@layer components {
+  /* Khung game dọc */
+  .game-shell {
+    @apply relative mx-auto h-[100dvh] w-full max-w-[450px] overflow-hidden bg-cream;
+    box-shadow: 0 0 0 3px var(--ink), 0 20px 60px rgba(59, 43, 43, .25);
+  }
+  @media (max-width: 450px) {
+    .game-shell { box-shadow: none; }
+  }
+
+  .px-card {
+    @apply rounded-[10px] border-[3px] border-ink bg-white;
+    box-shadow: 0 4px 0 var(--ink);
+  }
+  .px-card-flat { @apply rounded-[10px] border-[3px] border-ink bg-white; }
+  .px-inset {
+    @apply rounded-lg border-2 border-ink/70 bg-cream;
+    box-shadow: inset 0 2px 0 rgba(59, 43, 43, .12);
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-1.5 rounded-[10px] border-[3px] border-ink px-3 py-2 text-sm font-bold text-ink;
+    background: #fff;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.6), inset 0 -3px 0 rgba(59,43,43,.10), 0 4px 0 var(--ink);
+    transition: transform var(--dur-fast) ease-out, box-shadow var(--dur-fast) ease-out, filter var(--dur-fast);
+  }
+  .btn:hover { filter: brightness(1.03); }
+  .btn:active, .btn.is-pressed {
+    transform: translateY(3px);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(59,43,43,.10), 0 1px 0 var(--ink);
+  }
+  .btn:disabled, .btn[aria-disabled="true"] {
+    @apply cursor-not-allowed opacity-50;
+    transform: none;
+  }
+  .btn-sm { @apply px-2 py-1 text-xs; border-width: 2px; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 3px 0 var(--ink); }
+  .btn-sm:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+  .btn-peach { background-color: var(--peach); }
+  .btn-mint { background-color: var(--mint); }
+  .btn-butter { background-color: var(--butter); }
+  .btn-lav { background-color: var(--lav); }
+  .btn-sky { background-color: var(--sky); }
+  .btn-rose { background-color: #FF9AA2; }
+  .btn-ink { background-color: var(--ink); color: var(--cream); }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border-2 border-ink bg-white px-2 py-0.5 text-[11px] font-bold leading-tight;
+  }
+  .chip-select {
+    @apply cursor-pointer rounded-lg border-2 border-ink bg-white px-2.5 py-1.5 text-xs font-bold;
+    box-shadow: 0 3px 0 var(--ink);
+    transition: transform var(--dur-fast), box-shadow var(--dur-fast), background-color var(--dur-fast);
+  }
+  .chip-select[aria-pressed="true"] { background: var(--butter); transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+  .field-label { @apply mb-1 block text-xs font-bold text-ink/80; }
+  .field {
+    @apply w-full rounded-lg border-[3px] border-ink bg-white px-3 py-2 text-sm font-semibold text-ink;
+    box-shadow: inset 0 2px 0 rgba(59,43,43,.10);
+  }
+  .field:focus { outline: none; border-color: #7C5CFF; }
+  .field.is-invalid { border-color: var(--rose); }
+  .field-error { @apply mt-1 text-xs font-bold text-rose; }
+
+  .stat-bar { @apply relative h-3 w-full overflow-hidden rounded-[4px] border-2 border-ink bg-cream; }
+  .stat-bar > span { @apply absolute inset-y-0 left-0; transition: width var(--dur-med) ease-out; }
+
+  .section-title { @apply font-pixel text-[17px] uppercase leading-none tracking-wide text-ink/70; }
+
+  /* Lớp phủ & modal */
+  .overlay {
+    @apply absolute inset-0 z-40 flex items-end justify-center bg-ink/40 sm:items-center;
+    animation: fadeIn var(--dur-med) ease-out;
+  }
+  .overlay.center { @apply items-center; }
+  .modal {
+    @apply relative flex max-h-[92%] w-[94%] flex-col overflow-hidden rounded-2xl border-[3px] border-ink bg-cream;
+    box-shadow: 0 6px 0 var(--ink);
+    animation: popIn var(--dur-med) cubic-bezier(.2,.9,.3,1.2);
+  }
+  .sheet {
+    @apply relative flex max-h-[88%] w-full flex-col overflow-hidden rounded-t-2xl border-[3px] border-b-0 border-ink bg-cream;
+    animation: slideUp var(--dur-med) ease-out;
+  }
+  .modal-head { @apply flex items-center justify-between gap-2 border-b-[3px] border-ink px-4 py-3; }
+  .modal-head h2 { @apply font-pixel text-[23px] leading-none; }
+  .modal-body { @apply flex-1 overflow-y-auto px-4 py-3; }
+  .icon-btn {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg border-[3px] border-ink bg-white text-base font-black;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+  .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+  .tab { @apply flex-1 border-b-[3px] border-transparent py-2 text-center text-sm font-bold text-ink/60; }
+  .tab[aria-selected="true"] { @apply border-ink text-ink; background: var(--butter); }
+
+  .speech {
+    @apply relative rounded-xl border-[3px] border-ink bg-white px-3 py-2 text-sm font-semibold leading-snug;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+
+  .toast {
+    @apply pointer-events-auto rounded-xl border-[3px] border-ink bg-white px-3 py-2 text-sm font-bold;
+    box-shadow: 0 3px 0 var(--ink);
+    animation: toastIn var(--dur-med) ease-out;
+  }
+
+  /* Điện thoại */
+  .phone-frame {
+    @apply relative mx-auto flex flex-col overflow-hidden bg-black;
+    width: min(360px, 92vw);
+    height: min(720px, 90dvh);
+    border-radius: 46px;
+    border: 10px solid #1E1A1C;
+    box-shadow: 0 0 0 3px var(--ink), 0 8px 0 3px var(--ink), inset 0 0 0 2px #444;
+    animation: popIn var(--dur-med) cubic-bezier(.2,.9,.3,1.2);
+  }
+  .phone-notch { @apply absolute left-1/2 top-2 z-20 h-6 w-24 -translate-x-1/2 rounded-full bg-black; }
+  .phone-home { @apply absolute bottom-2 left-1/2 z-20 h-1.5 w-28 -translate-x-1/2 rounded-full bg-white/80; }
+  .app-icon {
+    @apply relative flex h-14 w-14 items-center justify-center rounded-2xl border-[3px] border-ink;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+  .app-icon canvas { width: 36px; height: 36px; }
+  .app-label { @apply mt-1 text-center text-[11px] font-bold text-white; text-shadow: 0 1px 0 #000, 0 0 3px rgba(0,0,0,.6); }
+
+  .contract-paper {
+    @apply font-serif text-[13px] leading-relaxed text-[#2a2020];
+    background: #FFFCF2;
+    background-image: repeating-linear-gradient(0deg, transparent 0 25px, rgba(120, 90, 60, .06) 25px 26px);
+  }
+
+  /* Dòng thời gian lịch */
+  .tl-grid { background-image: linear-gradient(90deg, rgba(59,43,43,.12) 1px, transparent 1px); background-size: 40px 100%; }
+  .tl-bar {
+    @apply absolute flex items-center overflow-hidden whitespace-nowrap rounded-md border-2 border-ink px-1.5 text-[10px] font-bold;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+  .hatch { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 4px, transparent 4px 8px); }
+
+  .sprite-slot { @apply absolute flex cursor-pointer flex-col items-center; transform: translateX(-50%); }
+  .sprite-tag { @apply mt-[-6px] rounded-md border-2 border-ink bg-white px-1.5 text-[10px] font-bold leading-4 whitespace-nowrap; }
+  .sprite-emote {
+    @apply absolute -top-3 rounded-md border-2 border-ink bg-white px-1 text-[10px] font-black leading-4;
+    animation: bob 1.2s steps(2) infinite;
+  }
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes slideUp { from { transform: translateY(40px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+@keyframes toastIn { from { transform: translateY(-10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes bob { 0% { transform: translateY(0); } 100% { transform: translateY(-2px); } }
+@keyframes blinkRed { 50% { background-color: #FFB3B8; } }
+.warn-blink { animation: blinkRed 1s steps(2) infinite; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}

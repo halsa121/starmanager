@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Xuất sprite mẫu cho Aseprite – Ươm Mầm Ngôi Sao</title>
+  <style>
+    body { font-family: Quicksand, system-ui, sans-serif; background: #FFFDF9; color: #3B2B2B; margin: 0; padding: 24px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    p { font-size: 14px; max-width: 640px; line-height: 1.5; }
+    canvas { image-rendering: pixelated; border: 3px solid #3B2B2B; border-radius: 8px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+    button, a.btn { font: inherit; font-weight: 700; border: 3px solid #3B2B2B; border-radius: 10px; background: #FFD6CC; padding: 8px 14px; box-shadow: 0 4px 0 #3B2B2B; cursor: pointer; color: inherit; text-decoration: none; display: inline-block; margin: 8px 8px 0 0; }
+    code { background: #FFF1B8; padding: 1px 4px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Xuất sprite sheet mẫu cho Aseprite</h1>
+  <p>Công cụ này vẽ một nhân vật ngẫu nhiên bằng bộ vẽ pixel dự phòng của game và xuất ra PNG đúng quy cách
+    <code>assets/aseprite/manifest.js</code>: mỗi ô 32×48, <b>cột</b> = 4 khung thở, <b>hàng</b> = normal, happy, tired, sad, blink.
+    Mở file PNG trong Aseprite (File &gt; Import Sprite Sheet, 32×48) để vẽ lại theo ý bạn.</p>
+  <canvas id="sheet"></canvas>
+  <div>
+    <button id="roll">🎲 Nhân vật khác</button>
+    <a class="btn" id="dl" download="nhan_vat_mau.png">⬇ Tải PNG gốc (128×240)</a>
+  </div>
+
+  <script src="../js/core/utils.js"></script>
+  <script src="../js/data/gameData.js"></script>
+  <script>window.ASEPRITE_MANIFEST = { presets: {}, layers: {}, rooms: {} };</script>
+  <script src="../js/sprites/aseprite.js"></script>
+  <script src="../js/sprites/characterRenderer.js"></script>
+  <script>
+    const EXPR = ['normal', 'happy', 'tired', 'sad', 'blink'];
+    const sheet = document.getElementById('sheet');
+    function draw() {
+      const ap = G.Sprites.randomAppearance(Math.random() < 0.5 ? 'Nữ' : 'Nam');
+      sheet.width = 32 * 4; sheet.height = 48 * EXPR.length;
+      sheet.style.width = sheet.width * 3 + 'px'; sheet.style.height = sheet.height * 3 + 'px';
+      const ctx = sheet.getContext('2d');
+      ctx.clearRect(0, 0, sheet.width, sheet.height);
+      EXPR.forEach((e, row) => {
+        for (let f = 0; f < 4; f++) {
+          const c = G.Sprites.frameCanvas(ap, e === 'blink' ? 'normal' : e, f, e === 'blink');
+          ctx.drawImage(c, f * 32, row * 48);
+        }
+      });
+      document.getElementById('dl').href = sheet.toDataURL('image/png');
+    }
+    document.getElementById('roll').onclick = draw;
+    draw();
+  </script>
+</body>
+</html>

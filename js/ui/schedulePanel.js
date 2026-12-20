@@ -1,0 +1,142 @@
+/* Bảng "Lên lịch nghệ sĩ" trên màn hình chính */
+(function () {
+  const G = (window.G = window.G || {});
+  const U = G.U, D = G.D, UI = G.UI;
+
+  const DURATIONS = [[1, '1 ngày'], [3, '3 ngày'], [7, '1 tuần'], [14, '2 tuần'], [30, '1 tháng']];
+
+  G.SchedulePanel = {
+    open(preselectId) {
+      const s = G.state;
+      const hour = Math.floor(s.minute / 60);
+      const st = {
+        artists: new Set(preselectId ? [preselectId] : s.artists.filter(G.Artists.available).length === 1 ? [s.artists.find(G.Artists.available).id] : []),
+        activity: null,
+        duration: 7,
+        startOffset: hour >= 16 ? 1 : 0,
+      };
+      const body = document.createElement('div');
+      const m = UI.modal({ title: '📅 Lên lịch nghệ sĩ', body, sheet: true, onClose: () => G.Office.refresh() });
+
+      const render = () => {
+        const startDay = s.day + st.startOffset;
+        const endDay = startDay + st.duration - 1;
+        const chosen = s.artists.filter((a) => st.artists.has(a.id));
+        body.innerHTML = `
+          <div class="space-y-4 pb-2">
+            <section>
+              <h3 class="section-title mb-2">1. Chọn nghệ sĩ</h3>
+              <div class="flex flex-wrap gap-2" id="spArtists"></div>
+            </section>
+            <section>
+              <h3 class="section-title mb-2">2. Chọn hoạt động</h3>
+              <div class="grid grid-cols-2 gap-2" id="spActs"></div>
+            </section>
+            <section>
+              <h3 class="section-title mb-2">3. Thời gian</h3>
+              <div class="flex flex-wrap gap-2">
+                <button class="chip-select" data-start="0" aria-pressed="${st.startOffset === 0}" ${hour >= D.WORK_END ? 'disabled' : ''}>Từ hôm nay</button>
+                <button class="chip-select" data-start="1" aria-pressed="${st.startOffset === 1}">Từ ngày mai</button>
+              </div>
+              <div class="mt-2 flex flex-wrap gap-2">
+                ${DURATIONS.map(([d, l]) => `<button class="chip-select" data-dur="${d}" aria-pressed="${st.duration === d}">${l}</button>`).join('')}
+              </div>
+              <p class="mt-2 text-xs font-bold text-ink/70">🗓️ ${U.fmtDate(startDay)} → ${U.fmtDate(endDay)} (${st.duration} ngày)</p>
+              ${chosen.length && st.activity && D.ACTIVITIES[st.activity].fee ? `<p class="mt-1 text-xs font-bold text-ink/70">💸 Phí đào tạo ước tính: ${U.money(D.ACTIVITIES[st.activity].fee * D.SESSION_HOURS.length * chosen.length * st.duration)} <span class="text-ink/50">(${D.SESSION_HOURS.length} buổi/ngày · chưa có HLV vẫn tốn điện nước, phòng, dụng cụ)</span></p>` : ''}
+            </section>
+            <button class="btn btn-peach w-full py-3" id="spSubmit" ${chosen.length && st.activity ? '' : 'disabled'}>
+              ${chosen.length && st.activity ? `Xếp lịch cho ${chosen.length} người` : 'Chọn nghệ sĩ và hoạt động'}
+            </button>
+            <section>
+              <div class="mb-2 flex items-center justify-between">
+                <h3 class="section-title">Lịch sắp tới</h3>
+                <button class="btn btn-sm btn-lav" id="spCalendar">Xem dòng thời gian</button>
+              </div>
+              <div class="space-y-2" id="spCurrent"></div>
+            </section>
+          </div>`;
+
+        // Nghệ sĩ
+        const wrap = body.querySelector('#spArtists');
+        s.artists.forEach((a) => {
+          const ok = G.Artists.available(a);
+          const sel = st.artists.has(a.id);
+          const b = U.el(`<button class="chip-select flex items-center gap-2 pr-3" aria-pressed="${sel}" ${ok ? '' : 'disabled'}>
+            <span data-av></span>
+            <span class="text-left">
+              <span class="block text-xs font-extrabold">${U.esc(G.Artists.name(a))}</span>
+              <span class="block text-[10px] font-bold ${a.stats.stamina <= 20 ? 'text-rose' : 'text-ink/60'}">${ok ? `Thể lực ${a.stats.stamina}` : U.esc(UI.activityLabel(a))}</span>
+            </span>
+          </button>`);
+          if (!ok) b.classList.add('opacity-50');
+          b.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 32, G.Artists.expression(a), 'rounded bg-cream'));
+          b.onclick = () => { sel ? st.artists.delete(a.id) : st.artists.add(a.id); render(); };
+          wrap.appendChild(b);
+        });
+        if (!s.artists.length) wrap.innerHTML = '<p class="text-xs font-semibold text-ink/60">Công ty chưa có nghệ sĩ nào.</p>';
+
+        // Hoạt động
+        const acts = body.querySelector('#spActs');
+        D.ACTIVITY_KEYS.forEach((k) => {
+          const act = D.ACTIVITIES[k];
+          const talentMatch = act.stat && chosen.some((a) => a.talents.some((t) => D.TALENTS[t].stats.includes(act.stat)));
+          const effect = act.restore ? `+${act.restore} thể lực/buổi · miễn phí` : `+${D.STATS[act.stat].name} · -${act.drain} thể lực · ${U.moneyShort(act.fee)}/buổi`;
+          const b = U.el(`<button class="chip-select flex items-start gap-2 p-2 text-left" style="${st.activity === k ? '' : `background:${act.color}`}" aria-pressed="${st.activity === k}">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2 border-ink bg-white text-sm font-black">${act.icon}</span>
+            <span class="min-w-0">
+              <span class="block text-xs font-extrabold">${act.name}</span>
+              <span class="block text-[10px] font-bold text-ink/70">${effect}</span>
+              <span class="block text-[10px] font-bold text-ink/50">${D.ROOMS[act.room].name}${talentMatch ? ' · <span class="text-[#7C5CFF]">✦ hợp tài năng</span>' : ''}</span>
+            </span>
+          </button>`);
+          b.onclick = () => { st.activity = k; render(); };
+          acts.appendChild(b);
+        });
+
+        body.querySelectorAll('[data-start]').forEach((b) => (b.onclick = () => { st.startOffset = Number(b.dataset.start); render(); }));
+        body.querySelectorAll('[data-dur]').forEach((b) => (b.onclick = () => { st.duration = Number(b.dataset.dur); render(); }));
+        body.querySelector('#spCalendar').onclick = () => { m.close(); G.Phone.open('calendar'); };
+
+        body.querySelector('#spSubmit').onclick = () => {
+          const msgs = [];
+          let okCount = 0;
+          chosen.forEach((a) => {
+            const r = G.Schedule.add(a.id, st.activity, startDay, endDay);
+            if (r.ok) okCount++; else msgs.push(r.msg);
+          });
+          if (okCount) UI.toast(`✅ Đã xếp ${D.ACTIVITIES[st.activity].name.toLowerCase()} cho ${okCount} người (${U.fmtDM(startDay)}–${U.fmtDM(endDay)}).`, 'ok');
+          msgs.forEach((x) => UI.toast(x, 'warn'));
+          st.artists.clear(); st.activity = null;
+          G.Office.refresh();
+          render();
+        };
+
+        // Lịch hiện có
+        const cur = body.querySelector('#spCurrent');
+        let any = false;
+        s.artists.forEach((a) => {
+          const list = G.Schedule.forArtist(a.id).filter((e) => e.end >= s.day);
+          if (a.hospital) list.unshift({ fake: true, label: '🏥 Nằm viện', start: a.hospital.start, end: a.hospital.until - 1 });
+          if (a.recovery) list.unshift({ fake: true, label: '🩹 Hồi phục', start: a.recovery.start, end: a.recovery.until - 1 });
+          if (!list.length) return;
+          any = true;
+          const box = U.el(`<div class="px-card-flat bg-white p-2"><p class="mb-1 text-xs font-extrabold">${U.esc(G.Artists.name(a))}</p><div class="space-y-1"></div></div>`);
+          const inner = box.querySelector('div');
+          list.forEach((e) => {
+            const act = e.fake ? null : D.ACTIVITIES[e.activity];
+            const row = U.el(`<div class="flex items-center gap-2 rounded-md border-2 border-ink px-2 py-1 text-[11px] font-bold" style="background:${act ? act.color : '#FFE6E8'}">
+              <span class="flex-1">${e.fake ? e.label : act.name} · ${U.fmtDM(e.start)} → ${U.fmtDM(e.end)}</span>
+              ${e.fake ? '' : '<button class="btn btn-sm px-1.5 py-0" data-cancel>Hủy</button>'}
+            </div>`);
+            const c = row.querySelector('[data-cancel]');
+            if (c) c.onclick = () => { G.Schedule.cancel(e.id); UI.toast('Đã hủy lịch.'); G.Office.refresh(); render(); };
+            inner.appendChild(row);
+          });
+          cur.appendChild(box);
+        });
+        if (!any) cur.innerHTML = '<p class="rounded-lg border-2 border-dashed border-ink/30 p-3 text-center text-xs font-semibold text-ink/60">Chưa có lịch nào. Chọn nghệ sĩ và hoạt động ở trên để bắt đầu.</p>';
+      };
+      render();
+    },
+  };
+})();

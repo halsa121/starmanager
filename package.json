@@ -1,0 +1,16 @@
+{
+  "name": "uom-mam-ngoi-sao",
+  "version": "1.0.0",
+  "description": "Ươm Mầm Ngôi Sao – game mô phỏng quản lý công ty giải trí (pixel art)",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./css/style.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./css/style.css --watch"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
+  },
+  "private": true
+}
