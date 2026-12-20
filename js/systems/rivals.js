@@ -13,8 +13,11 @@
   Rv.byId = (id) => Rv.list().find((r) => r.id === id) || null;
   Rv.artist = (id) => (G.state.rivalArtists || []).find((a) => a.id === id) || null;
   Rv.roster = (ag) => G.state.rivalArtists.filter((a) => a.agencyId === ag.id);
+  /* Thực tập sinh của công ty khác không công khai: người ngoài chỉ thấy nghệ sĩ đã ra mắt */
+  Rv.isPublic = (a) => !!a && a.status === 'debuted';
+  Rv.publicRoster = (ag) => Rv.roster(ag).filter(Rv.isPublic);
   Rv.cap = (ag) => D.RIVAL_CAP[ag.level - 1];
-  Rv.fans = (ag) => Rv.roster(ag).reduce((t, a) => t + a.fans, 0);
+  Rv.fans = (ag) => Rv.publicRoster(ag).reduce((t, a) => t + a.fans, 0);
   Rv.of = (a) => (a && a.agencyId ? Rv.byId(a.agencyId) : null);
 
   function newName() {
@@ -103,7 +106,7 @@
   }
   Rv.agencyPost = function (ag, text) {
     const s = G.state;
-    const roster = Rv.roster(ag);
+    const roster = Rv.publicRoster(ag);
     const star = roster.length ? roster.slice().sort((x, y) => y.fans - x.fans)[0] : null;
     const t = text || U.pick(D.AGENCY_POSTS).replace(/\{agency\}/g, ag.name).replace(/\{artist\}/g, star ? A().name(star) : 'các nghệ sĩ');
     const target = engagement(ag.followers + Rv.fans(ag) * 0.3);
@@ -121,7 +124,7 @@
   Rv.peerComment = function (e) {
     const s = G.state;
     const ms = F().members(e);
-    const cands = s.rivalArtists.filter((r) => r.account && ms.some((m) => (m.closeness[r.id] || 0) > 60 || (m.bonds && m.bonds[r.id])));
+    const cands = s.rivalArtists.filter((r) => r.account && Rv.isPublic(r) && ms.some((m) => (m.closeness[r.id] || 0) > 60 || (m.bonds && m.bonds[r.id])));
     if (!cands.length || !U.chance(0.5)) return null;
     const r = U.pick(cands);
     const m = ms.find((x) => x.closeness[r.id] !== undefined) || ms[0];
@@ -156,7 +159,9 @@
     const s = G.state;
     if (!s.rivalArtists.length || !U.chance(chance)) return null;
     const known = s.rivalArtists.filter((r) => a.closeness[r.id] !== undefined);
-    const r = known.length && U.chance(0.55) ? U.pick(known) : U.pick(s.rivalArtists);
+    const open = s.rivalArtists.filter(Rv.isPublic);
+    if (!known.length && !open.length) return null;
+    const r = known.length && (U.chance(0.55) || !open.length) ? U.pick(known) : U.pick(open);
     const first = a.closeness[r.id] === undefined;
     A().addCloseness(a, r.id, U.ri(3, 9));
     if (first) A().diary(a, `Làm quen với ${A().name(r)} bên ${Rv.of(r) ? Rv.of(r).name : 'công ty khác'}.`);
@@ -250,7 +255,7 @@
   Rv.ranking = function () {
     const s = G.state;
     const mine = s.artists.reduce((t, a) => t + a.fans, 0) + s.groups.reduce((t, g) => t + g.fans, 0);
-    const rows = s.rivals.map((ag) => ({ id: ag.id, name: ag.name, fans: Rv.fans(ag), level: ag.level, count: Rv.roster(ag).length, cap: Rv.cap(ag), color: ag.color }));
+    const rows = s.rivals.map((ag) => ({ id: ag.id, name: ag.name, fans: Rv.fans(ag), level: ag.level, count: Rv.publicRoster(ag).length, cap: Rv.cap(ag), color: ag.color }));
     rows.push({ id: 'me', name: s.ceo.companyName, fans: mine, level: s.officeLevel, count: s.artists.length, cap: G.office().capacity, mine: true, color: '#FFE48A' });
     return rows.sort((x, y) => y.fans - x.fans);
   };

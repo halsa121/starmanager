@@ -389,26 +389,107 @@
   /* ================= APP: ĐỐI THỦ ================= */
   function openAgency(ag) {
     const s = G.state;
-    const roster = G.Rivals.roster(ag).sort((x, y) => y.fans - x.fans);
+    const roster = G.Rivals.publicRoster(ag).sort((x, y) => y.fans - x.fans);
     const body = U.el(`<div class="space-y-2">
       <div class="px-card-flat p-2" style="background:${ag.color}33"><p class="text-sm font-extrabold">${U.esc(ag.name)}</p>
-        <p class="text-[11px] font-bold text-ink/70">Cấp ${ag.level} · ${roster.length}/${G.Rivals.cap(ag)} nghệ sĩ · ${F().fmt(G.Rivals.fans(ag))} fan · Thành lập ${U.fmtDate(ag.founded)}</p>
+        <p class="text-[11px] font-bold text-ink/70">Cấp ${ag.level} · ${roster.length} nghệ sĩ · ${F().fmt(G.Rivals.fans(ag))} fan · Thành lập ${U.fmtDate(ag.founded)}</p>
         <p class="text-[11px] font-bold text-ink/70">📱 Tài khoản Phở bò công ty: ${F().fmt(ag.followers)} người theo dõi</p></div>
-      <div class="space-y-1.5" data-l></div></div>`);
+      <div class="space-y-1.5" data-l></div>
+      <p class="text-[10px] font-bold text-ink/50">Thực tập sinh của công ty khác không công khai, chỉ biết khi họ ra mắt. Bấm vào nghệ sĩ để xem hồ sơ.</p></div>`);
     const l = body.querySelector('[data-l]');
     roster.forEach((r) => {
       const knows = s.artists.filter((a) => a.closeness[r.id] !== undefined);
       const rel = knows.map((a) => { const bd = Dr().bond(a, r); return `${A().name(a)} ${bd === 'dating' ? '💕' : bd === 'dislike' ? '😤' : `${A().hearts(a.closeness[r.id])}♥`}`; }).join(' · ');
-      const row = U.el(`<div class="px-card-flat flex items-center gap-2 bg-white p-1.5"><span data-av></span><div class="min-w-0 flex-1">
-        <p class="truncate text-xs font-extrabold">${U.esc(A().name(r))} ${r.account ? '<span title="Có tài khoản Phở bò riêng">📱</span>' : ''} ${r.prevAgency === s.ceo.companyName ? '<span class="chip bg-butter">Cựu nghệ sĩ của bạn</span>' : ''}</p>
-        <p class="text-[10px] font-bold text-ink/60">${r.status === 'debuted' ? 'Nghệ sĩ' : 'Thực tập sinh'} · ${A().age(r)} tuổi · ${U.esc(r.nationality)} · ${F().fmt(r.fans)} fan · Danh tiếng ${r.reputation}</p>
-        ${rel ? `<p class="text-[10px] font-bold text-[#7C5CFF]">Quen biết: ${U.esc(rel)}</p>` : ''}</div></div>`);
+      const row = U.el(`<button class="px-card-flat flex w-full items-center gap-2 bg-white p-1.5 text-left"><span data-av></span><span class="block min-w-0 flex-1">
+        <span class="block truncate text-xs font-extrabold">${U.esc(A().name(r))} ${r.account ? '<span title="Có tài khoản Phở bò riêng">📱</span>' : ''} ${r.prevAgency === s.ceo.companyName ? '<span class="chip bg-butter">Cựu nghệ sĩ của bạn</span>' : ''}</span>
+        <span class="block text-[10px] font-bold text-ink/60">${A().age(r)} tuổi · ${U.esc(r.nationality)} · ${F().fmt(r.fans)} fan · Danh tiếng ${r.reputation}</span>
+        ${rel ? `<span class="block text-[10px] font-bold text-[#7C5CFF]">Quen biết: ${U.esc(rel)}</span>` : ''}</span><span class="text-ink/40">›</span></button>`);
       row.querySelector('[data-av]').replaceWith(UI.avatar(r.appearance, 34, 'happy', 'rounded-md bg-cream shrink-0'));
+      row.onclick = () => G.Profile.openRival(r);
       l.appendChild(row);
     });
-    if (!roster.length) l.innerHTML = '<p class="text-xs font-semibold text-ink/60">Công ty đang không có nghệ sĩ.</p>';
+    if (!roster.length) l.innerHTML = '<p class="text-xs font-semibold text-ink/60">Công ty chưa có nghệ sĩ nào ra mắt.</p>';
     UI.modal({ title: `🏢 ${U.esc(ag.name)}`, body, sheet: true });
   }
+
+  /* Hồ sơ nghệ sĩ công ty khác: chỉ xem, thông tin công khai */
+  const RIVAL_HELLO = [
+    'Chào bạn, rất vui được gặp!',
+    'Mọi người nhớ ủng hộ sản phẩm mới của mình nha.',
+    'Dạo này lịch hơi kín nhưng vẫn ổn ạ.',
+    'Cảm ơn mọi người đã luôn ở bên mình.',
+    'Hôm nay trời đẹp ghê, làm việc cũng có động lực hơn.',
+  ];
+  G.Profile.openRival = function (r) {
+    const s = G.state;
+    if (!r) return;
+    const ag = G.Rivals.of(r);
+    if (!G.Rivals.isPublic(r) && r.prevAgency !== s.ceo.companyName) { UI.toast('Thông tin thực tập sinh của công ty khác không được công khai.', 'warn'); return; }
+    const posts = s.posts.filter((p) => p.ref.type === 'rival' && p.ref.id === r.id).slice(0, 3);
+    const speech = posts.length ? posts[0].text : U.pick(RIVAL_HELLO);
+    const row = (label, value) => `<div class="flex gap-2 border-b border-dashed border-ink/20 py-1.5 text-[13px]"><span class="w-[92px] shrink-0 font-bold text-ink/60">${label}</span><span class="min-w-0 flex-1 font-semibold">${value}</span></div>`;
+    const dob = `${U.p2(r.dob.d)}/${U.p2(r.dob.m)}/${r.dob.y}`;
+    const talents = (r.talents || []).length ? r.talents.map((t) => `<span class="chip bg-lav" title="${U.esc(D.TALENTS[t].desc)}">✦ ${D.TALENTS[t].name}</span>`).join(' ') : '<span class="text-ink/50">Không có</span>';
+    const knows = s.artists.filter((a) => a.closeness[r.id] !== undefined).sort((x, y) => y.closeness[r.id] - x.closeness[r.id]);
+    const relHtml = knows.length ? knows.map((a) => {
+      const pts = a.closeness[r.id];
+      const bd = Dr().bond(a, r);
+      return `<div class="px-card-flat flex items-center gap-2 bg-white p-1.5"><span data-avatar="${a.id}" data-size="32" class="rounded-md bg-cream"></span><div class="min-w-0 flex-1">
+        <p class="truncate text-xs font-extrabold">${U.esc(A().name(a))}</p>
+        <div class="flex items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bd === 'dating' ? 'Đang hẹn hò 💕' : bd === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts))}</span></div>
+        ${Dr().commonLang(a, r) ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ</p>'}</div></div>`;
+    }).join('') : '<p class="text-xs font-semibold text-ink/60">Chưa có nghệ sĩ nào của bạn quen người này. Đi làm ở ngoài nhiều sẽ dễ gặp nhau hơn.</p>';
+    const postHtml = posts.length ? posts.map((p) => `<div class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1.5"><p class="text-[10px] font-bold text-ink/50">${U.fmtDM(p.day)} · ❤️ ${F().fmt(G.Social.live(p).likes)}</p><p class="text-[12px] font-semibold">${U.esc(p.text)}</p></div>`).join('') : `<p class="text-xs font-semibold text-ink/60">${r.account ? 'Chưa đăng bài nào gần đây.' : 'Không dùng tài khoản Phở bò riêng.'}</p>`;
+    const scandal = (s.scandals || []).find((x) => x.ref && x.ref.id === r.id && !x.resolved);
+    const body = U.el(`<div>
+      <div class="relative border-b-[3px] border-ink px-3 pb-3 pt-3" style="background:repeating-linear-gradient(45deg,${ag ? ag.color : '#E6EEF8'}33 0 8px,#FFFFFF 8px 16px)">
+        <div class="flex items-end gap-3">
+          <div class="relative shrink-0 rounded-xl border-[3px] border-ink bg-cream" style="width:136px;height:200px;box-shadow:0 4px 0 #3B2B2B">
+            <div class="absolute inset-x-0 bottom-0 h-10 rounded-b-lg bg-[#E3E9F2]"></div>
+            <div class="absolute left-1/2 top-1 -translate-x-1/2" data-bigsprite></div>
+          </div>
+          <div class="min-w-0 flex-1 pb-1">
+            <div class="speech mb-3 text-[13px]">${U.esc(speech)}</div>
+            <p class="truncate text-lg font-extrabold leading-tight">${U.esc(A().name(r))}</p>
+            ${r.stageName ? `<p class="truncate text-[11px] font-bold text-ink/60">Tên thật: ${U.esc(r.realName)}</p>` : ''}
+            <div class="mt-1 flex flex-wrap gap-1">
+              <span class="chip bg-butter">★ Nghệ sĩ</span>
+              ${ag ? `<span class="chip" style="background:${ag.color}55">🏢 ${U.esc(ag.name)}</span>` : '<span class="chip bg-white">Tự do</span>'}
+              ${r.account ? '<span class="chip bg-sky2">📱 Phở bò</span>' : ''}
+              ${r.prevAgency === s.ceo.companyName ? '<span class="chip bg-peach">Cựu nghệ sĩ của bạn</span>' : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="px-4 py-3">
+        ${scandal ? `<div class="mb-2 rounded-lg border-2 border-ink bg-[#FFF0F1] px-2 py-1.5 text-xs font-bold">🚨 Đang dính lùm xùm trên mạng</div>` : ''}
+        ${ag ? row('Công ty', `${U.esc(ag.name)} · cấp ${ag.level}`) : ''}
+        ${row('Tuổi', `${A().age(r)} tuổi · ${r.gender} · ${dob}`)}
+        ${row('Quốc tịch', `${U.esc(r.nationality)} · ${U.esc(r.hometown)}`)}
+        ${row('Chiều cao', `${r.height} cm`)}
+        ${row('Tính cách', r.personality.join(', '))}
+        ${row('MBTI', r.mbti)}
+        ${row('Hướng hoạt động', (G.Apps.CAREER || {})[r.career] || 'Ca sĩ')}
+        ${row('Tài năng', `<span class="flex flex-wrap gap-1">${talents}</span>`)}
+        ${row('Ngôn ngữ', r.languages.join(', '))}
+        ${row('Danh tiếng', `<span class="flex items-center gap-2"><span class="stat-bar"><span style="width:${r.reputation}%;background:#FFB38A"></span></span><b class="tabular-nums">${r.reputation}</b></span>`)}
+        ${row('Fan', `<b class="tabular-nums">${r.fans.toLocaleString('vi-VN')}</b> người hâm mộ`)}
+        <h4 class="section-title mb-2 mt-4">Năng lực (theo đánh giá bên ngoài)</h4>
+        <div class="space-y-1.5">${['vocal', 'dance', 'improv', 'acting', 'visual'].map((k) => UI.statBar(k, r.stats[k])).join('')}</div>
+        <h4 class="section-title mb-2 mt-4">Quen biết nghệ sĩ của bạn</h4>
+        <div class="space-y-1.5">${relHtml}</div>
+        <h4 class="section-title mb-2 mt-4">Bài đăng gần đây</h4>
+        <div class="space-y-1.5">${postHtml}</div>
+      </div></div>`);
+    UI.modal({ title: 'Hồ sơ nghệ sĩ công ty khác', body, bodyClass: 'flex-1 overflow-y-auto' });
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 48;
+    c.style.width = '128px'; c.style.height = '192px';
+    body.querySelector('[data-bigsprite]').appendChild(c);
+    G.Anim.register(c, () => ({ ap: r.appearance, expr: scandal ? 'sad' : 'happy' }));
+    UI.hydrateAvatars(body, (id) => A().byId(id));
+  };
+
   Ph.register('rivals', {
     label: 'Đối thủ', icon: 'rivals', bg: 'bg-[#E6EEF8]', title: 'Các công ty giải trí',
     render(el) {
@@ -423,7 +504,7 @@
           <span class="font-pixel w-6 text-center text-[22px] leading-none">${i + 1}</span>
           <span class="h-8 w-2 shrink-0 rounded border-2 border-ink" style="background:${r.color}"></span>
           <span class="min-w-0 flex-1"><span class="block truncate text-xs font-extrabold">${U.esc(r.name)}${r.mine ? ' (bạn)' : ''}</span>
-          <span class="block text-[10px] font-bold text-ink/60">Cấp ${r.level} · ${r.count}/${r.cap} nghệ sĩ · ${F().fmt(r.fans)} fan</span></span>${r.mine ? '' : '<span class="text-ink/40">›</span>'}</button>`);
+          <span class="block text-[10px] font-bold text-ink/60">Cấp ${r.level} · ${r.mine ? `${r.count}/${r.cap}` : r.count} nghệ sĩ · ${F().fmt(r.fans)} fan</span></span>${r.mine ? '' : '<span class="text-ink/40">›</span>'}</button>`);
         if (!r.mine) b.onclick = () => openAgency(G.Rivals.byId(r.id));
         l.appendChild(b);
       });

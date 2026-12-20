@@ -189,15 +189,16 @@
         const pts = a.closeness[o.id] || 0;
         const bond = G.Drama.bond(a, o);
         const lang = G.Drama.commonLang(a, o);
-        items.push(`<div class="px-card-flat flex items-center gap-3 bg-white p-2">
+        items.push(`<div class="px-card-flat flex items-center gap-3 bg-white p-2 ${o.rival ? 'cursor-pointer' : ''}" ${o.rival ? `data-rival="${o.id}" role="button" tabindex="0" aria-label="Xem hồ sơ ${U.esc(A().name(o))}"` : ''}>
           <span data-avatar="${o.id}" data-size="40" class="rounded-md bg-cream"></span>
           <div class="min-w-0 flex-1"><p class="truncate text-sm font-extrabold">${U.esc(A().name(o))}${sub ? ` <span class="text-[10px] font-bold text-ink/50">${U.esc(sub)}</span>` : ''}</p>
           <div class="flex items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bond === 'dating' && (a.caughtWith || o.caughtWith || a.status === 'debuted') ? 'Đang hẹn hò 💕' : bond === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts))}</span></div>
           ${lang ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ · tối đa 2 tim (cho đi học ngoại ngữ ở app Lịch)</p>'}</div>
+          ${o.rival ? '<span class="text-ink/40">›</span>' : ''}
         </div>`);
       };
       s.artists.filter((o) => o.id !== a.id).forEach((o) => relRow(o, ''));
-      const outside = Object.keys(a.closeness).map((id) => G.Rivals.artist(id)).filter(Boolean).sort((x, y) => (a.closeness[y.id] || 0) - (a.closeness[x.id] || 0)).slice(0, 8);
+      const outside = Object.keys(a.closeness).map((id) => G.Rivals.artist(id)).filter((o) => o && (G.Rivals.isPublic(o) || o.prevAgency === s.ceo.companyName)).sort((x, y) => (a.closeness[y.id] || 0) - (a.closeness[x.id] || 0)).slice(0, 8);
       if (outside.length) {
         items.push('<h4 class="section-title pt-2">Bạn bè ngoài công ty</h4>');
         outside.forEach((o) => relRow(o, `· ${(G.Rivals.of(o) || { name: 'Tự do' }).name}`));
@@ -222,6 +223,11 @@
     function say(text) { speech = text; render(); }
 
     function bind() {
+      body.querySelectorAll('[data-rival]').forEach((el) => {
+        const go = () => G.Profile.openRival(G.Rivals.artist(el.dataset.rival));
+        el.onclick = go;
+        el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+      });
       body.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; editingName = false; render(); }));
       const ed = body.querySelector('[data-editname]');
       if (ed) ed.onclick = () => { editingName = true; render(); const i = body.querySelector('[name=stage]'); i && i.focus(); };

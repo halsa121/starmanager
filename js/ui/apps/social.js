@@ -61,12 +61,13 @@
       if (phoFilter === 'others' && isMine(p)) return;
       const e = F().entity(p.ref);
       if (!e) return;
+      if (p.ref.type === 'rival' && !G.Rivals.isPublic(e)) return; // thực tập sinh công ty khác: không lộ diện
       const live = G.Social.live(p);
       const col = fdColor(e);
       const card = U.el(`<article class="mb-3 overflow-hidden rounded-2xl border-[3px] border-ink bg-white">
         <div class="flex items-center gap-2 px-2.5 pt-2">
           <span data-av></span>
-          <div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${U.esc(F().name(e))} ${e.fandom || e.kind === 'agency' ? '<span class="text-[#5F86BF]" title="Đã xác minh">✔</span>' : ''}${p.ref.type === 'rival' && G.Rivals.of(e) ? ` <span class="text-[10px] font-bold text-ink/50">· ${U.esc(G.Rivals.of(e).name)}</span>` : ''}</p>
+          <div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${p.ref.type === 'rival' ? `<button class="font-extrabold underline decoration-dotted underline-offset-2" data-rivalp="${p.ref.id}">${U.esc(F().name(e))}</button>` : U.esc(F().name(e))} ${e.fandom || e.kind === 'agency' ? '<span class="text-[#5F86BF]" title="Đã xác minh">✔</span>' : ''}${p.ref.type === 'rival' && G.Rivals.of(e) ? ` <span class="text-[10px] font-bold text-ink/50">· ${U.esc(G.Rivals.of(e).name)}</span>` : ''}</p>
             <p class="text-[10px] font-bold text-ink/50">@${U.esc(F().name(e).toLowerCase().replace(/\s+/g, ''))} · ${ago(p)} · ${(D.POST_TYPES[p.type] || D.POST_TYPES.daily).icon} ${(D.POST_TYPES[p.type] || D.POST_TYPES.daily).name}${p.auto ? ' · tự đăng' : ''}</p></div>
         </div>
         <p class="px-2.5 py-1.5 text-[13px] font-semibold leading-snug">${U.esc(p.text)}</p>
@@ -79,9 +80,11 @@
         ${!p.target.likes && live.k >= 1 ? '<p class="border-t-2 border-dashed border-ink/15 px-2.5 py-1 text-[10px] font-bold text-ink/40">Chưa ai để ý tới bài này. Có thêm fan thì tương tác sẽ khá hơn.</p>' : ''}
       </article>`);
       card.querySelector('[data-av]').replaceWith(Apps.entAvatar(e, 34));
+      const rp = card.querySelector('[data-rivalp]');
+      if (rp) rp.onclick = () => G.Profile.openRival(G.Rivals.artist(rp.dataset.rivalp));
       const pic = card.querySelector('[data-pic]');
       let shown;
-      if (e.kind === 'agency') { const st = p.star && G.Rivals.artist(p.star); shown = st ? [st] : G.Rivals.roster(e).slice(0, 3); }
+      if (e.kind === 'agency') { const st = p.star && G.Rivals.artist(p.star); shown = st && G.Rivals.isPublic(st) ? [st] : G.Rivals.publicRoster(e).slice(0, 3); }
       else if (e.kind === 'page') { const ab = p.about && F().entity(p.about); shown = ab ? F().members(ab) : []; }
       else shown = F().members(e);
       if (!shown.length) pic.appendChild(U.el(`<span class="mb-6 text-5xl">${e.icon || '📢'}</span>`));
