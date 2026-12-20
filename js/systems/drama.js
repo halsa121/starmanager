@@ -113,8 +113,9 @@
     if (e) {
       const loyal = F().loyalty(e);
       const nDef = e.fandom ? (loyal >= 60 ? 3 : loyal >= 40 ? 2 : 1) : 0;
-      U.pickN(D.DEFEND_COMMENTS, nDef).forEach((c) => cmts.push({ h: `${e.fandom ? e.fandom.name.toLowerCase().replace(/\s+/g, '_') : 'fan'}_${U.ri(100, 999)}`, t: G.Social.fill(c, e), def: true }));
-      U.pickN(D.ATTACK_COMMENTS, 4 - Math.min(3, nDef)).forEach((c) => cmts.push({ h: `nguoi_qua_duong${U.ri(10, 99)}`, t: c, atk: true }));
+      U.pickN(D.DEFEND_COMMENTS, nDef).forEach((c) => cmts.push(G.Comments.make(G.Social.fill(c, e), `${e.fandom ? e.fandom.name.toLowerCase().replace(/\s+/g, '_') : 'fan'}_${U.ri(100, 999)}`, { def: true })));
+      U.pickN(D.ATTACK_COMMENTS, 4 - Math.min(3, nDef)).forEach((c) => cmts.push(G.Comments.make(c, `nguoi_qua_duong${U.ri(10, 99)}`, { atk: true })));
+      G.Comments.threads(e, cmts);
     }
     s.posts.unshift({ id: U.uid('p'), ref: { type: 'page', id: 'hongbien' }, type: 'gossip', text, day: s.day, minute: s.minute, target: { likes, shares: Math.round(likes * 0.2), comments: Math.round(likes * 0.15) }, speed: 3, cmts: U.shuffle(cmts), about: e ? F().ref(e) : null });
     if (s.posts.length > 80) s.posts.length = 80;
@@ -122,7 +123,7 @@
   Dr.fansitePost = function (a, film) {
     const s = G.state;
     const likes = Math.round((a.fanCore * 0.6 + a.fanCasual * 0.03) * U.rf(0.8, 1.3) + 30);
-    s.posts.unshift({ id: U.uid('p'), ref: { type: 'page', id: 'fansite' }, type: 'fansite', text: U.pick(D.FANSITE.preview).replace(/\{name\}/g, A().name(a)).replace(/\{film\}/g, film), day: s.day, minute: s.minute, target: { likes, shares: Math.round(likes * 0.15), comments: Math.round(likes * 0.05) }, speed: 2, cmts: U.pickN(D.COMMENTS.mid, 2).map((c) => G.Social.fill(c, a)), about: { type: 'artist', id: a.id } });
+    s.posts.unshift({ id: U.uid('p'), ref: { type: 'page', id: 'fansite' }, type: 'fansite', text: U.pick(D.FANSITE.preview).replace(/\{name\}/g, A().name(a)).replace(/\{film\}/g, film), day: s.day, minute: s.minute, target: { likes, shares: Math.round(likes * 0.15), comments: Math.round(likes * 0.05) }, speed: 2, cmts: U.pickN(D.COMMENTS.mid, 2).map((c) => G.Comments.make(G.Social.fill(c, a))), about: { type: 'artist', id: a.id } });
     if (s.posts.length > 80) s.posts.length = 80;
   };
 

@@ -99,10 +99,8 @@
     const likes = Math.round((fans * U.rf(0.01, 0.03) + U.ri(0, 30)));
     return { likes, shares: Math.round(likes * U.rf(0.02, 0.07)), comments: Math.round(likes * U.rf(0.02, 0.05)) };
   }
-  function comments(e, likes, n = 3) {
-    const C = D.COMMENTS;
-    const pool = likes > 2000 ? C.high : likes > 80 ? C.mid : C.low;
-    return U.pickN(pool, Math.min(n, pool.length)).map((c) => G.Social.fill(c, e));
+  function comments(e, p, n = 3) {
+    return G.Comments.build(e, p, n);
   }
   Rv.agencyPost = function (ag, text) {
     const s = G.state;
@@ -110,14 +108,18 @@
     const star = roster.length ? roster.slice().sort((x, y) => y.fans - x.fans)[0] : null;
     const t = text || U.pick(D.AGENCY_POSTS).replace(/\{agency\}/g, ag.name).replace(/\{artist\}/g, star ? A().name(star) : 'các nghệ sĩ');
     const target = engagement(ag.followers + Rv.fans(ag) * 0.3);
-    pushPost({ id: U.uid('p'), ref: { type: 'agency', id: ag.id }, type: 'news', text: t, day: s.day, minute: U.ri(D.DAY_START, D.DAY_END - 60), target, speed: 1.5, cmts: star ? comments(star, target.likes, 2) : [], star: star ? star.id : null });
+    const p = { id: U.uid('p'), ref: { type: 'agency', id: ag.id }, type: 'news', text: t, day: s.day, minute: U.ri(D.DAY_START, D.DAY_END - 60), target, speed: 1.5, cmts: [], star: star ? star.id : null };
+    if (star) p.cmts = comments(star, p, 2);
+    pushPost(p);
   };
   Rv.artistPost = function (a) {
     const s = G.state;
     const type = U.chance(0.8) ? 'daily' : 'thanks';
     const text = G.Social.fill(U.pick(D.POST_TEXT[type]), a);
     const target = engagement(a.fans * 1.4);
-    pushPost({ id: U.uid('p'), ref: { type: 'rival', id: a.id }, type, text, day: s.day, minute: U.ri(D.DAY_START, D.DAY_END - 60), target, speed: 1.2, cmts: comments(a, target.likes) });
+    const p = { id: U.uid('p'), ref: { type: 'rival', id: a.id }, type, text, day: s.day, minute: U.ri(D.DAY_START, D.DAY_END - 60), target, speed: 1.2, cmts: [] };
+    p.cmts = comments(a, p);
+    pushPost(p);
   };
 
   /* Nghệ sĩ công ty khác bình luận dưới bài của nghệ sĩ mình (thân thì nói ngọt, ghét thì lạnh nhạt) */
@@ -131,7 +133,7 @@
     const pts = m.closeness[r.id] || 0;
     const bond = m.bonds && m.bonds[r.id];
     const pool = bond === 'dislike' ? D.PEER_COMMENTS.cold : pts >= 200 ? D.PEER_COMMENTS.friendly : D.PEER_COMMENTS.neutral;
-    return { h: `${A().name(r)} ✔`, t: U.pick(pool).replace(/\{name\}/g, A().name(m)), peer: true };
+    return G.Comments.make(U.pick(pool).replace(/\{name\}/g, A().name(m)), `${A().name(r)} ✔`, { peer: true, rid: r.id });
   };
 
   /* ---------------- Mỗi ngày ---------------- */

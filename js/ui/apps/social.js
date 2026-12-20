@@ -76,10 +76,11 @@
           <span>❤️ ${G.Fans.fmt(live.likes)}</span><span>🔁 ${G.Fans.fmt(live.shares)}</span><span>💬 ${G.Fans.fmt(live.comments)}</span>
           ${live.k < 1 ? '<span class="ml-auto text-[10px] font-bold text-ink/40">đang lan tỏa…</span>' : ''}
         </div>
-        ${live.comments && p.cmts.length ? `<div class="space-y-1 border-t-2 border-dashed border-ink/15 px-2.5 py-1.5">${p.cmts.slice(0, Math.min(p.cmts.length, Math.max(1, live.comments))).map((c) => typeof c === 'string' ? `<p class="text-[11px] font-semibold"><b>${U.esc(handle(c))}</b> ${U.esc(c)}</p>` : `<p class="text-[11px] font-semibold ${c.def ? 'text-[#2F8F5B]' : c.atk ? 'text-rose' : ''}"><b class="${c.peer ? 'text-[#7C5CFF]' : ''}">${U.esc(c.h)}</b> ${U.esc(c.t)}</p>`).join('')}</div>` : ''}
+        ${live.comments && p.cmts.length ? cmtsHtml(p, live) : ''}
         ${!p.target.likes && live.k >= 1 ? '<p class="border-t-2 border-dashed border-ink/15 px-2.5 py-1 text-[10px] font-bold text-ink/40">Chưa ai để ý tới bài này. Có thêm fan thì tương tác sẽ khá hơn.</p>' : ''}
       </article>`);
       card.querySelector('[data-av]').replaceWith(Apps.entAvatar(e, 34));
+      card.querySelectorAll('[data-reply]').forEach((b) => (b.onclick = () => Apps.replyModal(p, Number(b.dataset.reply))));
       const rp = card.querySelector('[data-rivalp]');
       if (rp) rp.onclick = () => G.Profile.openRival(G.Rivals.artist(rp.dataset.rivalp));
       const pic = card.querySelector('[data-pic]');
@@ -98,12 +99,80 @@
     });
   }
 
-  /* Tên tài khoản cố định theo nội dung bình luận (không đổi giữa các lần mở) */
-  function handle(c) {
-    let h = 7;
-    for (let i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) >>> 0;
-    return `${D.FAN_HANDLES[h % D.FAN_HANDLES.length]}${h % 3 ? (h >>> 5) % 9000 + 100 : ''}`;
+  /* Khối bình luận: bình luận + các trả lời thụt vào; bài của công ty mình có nút "Trả lời" */
+  function cmtsHtml(p, live) {
+    const list = G.Comments.norm(p);
+    const shown = list.slice(0, Math.min(list.length, Math.max(1, live.comments)));
+    const mine = isMine(p);
+    const line = (c, small) => `<p class="${small ? 'text-[10.5px]' : 'text-[11px]'} font-semibold ${c.def ? 'text-[#2F8F5B]' : c.atk || c.anti ? 'text-rose' : ''}"><b class="${c.owner ? 'text-[#C2410C]' : c.peer ? 'text-[#7C5CFF]' : ''}">${U.esc(c.h)}</b> ${U.esc(c.t)}</p>`;
+    return `<div class="space-y-1.5 border-t-2 border-dashed border-ink/15 px-2.5 py-1.5">${shown.map((c) => {
+      const i = list.indexOf(c);
+      const replies = (c.r || []).length ? `<div class="ml-2 mt-0.5 space-y-0.5 border-l-2 border-ink/15 pl-2">${c.r.map((r) => line(r, true)).join('')}</div>` : '';
+      const btn = mine && !c.replied ? `<button class="ml-1 text-[10px] font-extrabold text-ink/45 underline decoration-dotted underline-offset-2 hover:text-ink" data-reply="${i}" aria-label="Trả lời bình luận của ${U.esc(c.h)}">↩ Trả lời</button>` : '';
+      return `<div>${line(c).replace(/<\/p>$/, `${btn}</p>`)}${replies}</div>`;
+    }).join('')}${list.some((c) => c.ai) ? '<p class="text-[9px] font-bold text-ink/35">✨ Bình luận do AI viết</p>' : ''}</div>`;
   }
+
+  /* Hộp trả lời bình luận: chọn giọng điệu, tự viết hoặc dùng câu gợi ý */
+  Apps.replyModal = function (p, idx) {
+    const Cm = G.Comments;
+    Cm.norm(p);
+    const c = p.cmts[idx];
+    const chk = Cm.canReply(p, c);
+    if (!chk.ok) { UI.toast(chk.why, 'warn'); return; }
+    const e = chk.e;
+    const tones = Cm.tones(c);
+    let tone = tones[0];
+    let typed = false;
+    const body = U.el(`<div class="space-y-2">
+      <div class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1.5 text-[12px] font-semibold ${Cm.isAnti(c) ? 'text-rose' : ''}"><b class="${c.peer ? 'text-[#7C5CFF]' : 'text-ink'}">${U.esc(c.h)}</b> ${U.esc(c.t)}</div>
+      ${Cm.isAnti(c) ? '<p class="text-[11px] font-bold text-ink/60">Bình luận tiêu cực: trả lời khéo thì được khen, nói gắt dễ thành lùm xùm. Bỏ qua cũng là một lựa chọn.</p>' : ''}
+      <p class="field-label">Trả lời với tư cách ${U.esc(F().name(e))}</p>
+      <div class="space-y-1.5" data-tones></div>
+      <div class="flex items-end justify-between"><label class="field-label" for="replyText">Nội dung (có thể sửa)</label>
+        <span class="flex gap-1"><button class="chip-select hidden px-2 py-0.5 text-[11px]" data-ai>✨ AI gợi ý</button><button class="chip-select px-2 py-0.5 text-[11px]" data-sug>🎲 Câu khác</button></span></div>
+      <textarea id="replyText" class="field h-16 resize-none py-1.5 text-[13px]" maxlength="140"></textarea>
+      <p class="text-[10px] font-bold text-ink/45">Còn ${6 - Cm.repliesToday(e)} lượt trả lời hôm nay. Trả lời quá nhiều thì hiệu quả giảm dần.</p>
+      <button class="btn btn-peach w-full" data-send>↩ Gửi trả lời</button>
+    </div>`);
+    const m = UI.modal({ title: '💬 Trả lời bình luận', body, sheet: true });
+    const ta = body.querySelector('#replyText');
+    ta.oninput = () => { typed = true; };
+    const fill = () => { ta.value = Cm.suggest(p, c, tone); typed = false; };
+    const drawTones = () => {
+      const host = body.querySelector('[data-tones]');
+      host.innerHTML = '';
+      tones.forEach((k) => {
+        const T = D.REPLY_TONES[k];
+        const ch = Cm.chance(p, c, k);
+        const b = U.el(`<button class="chip-select flex w-full items-center justify-between px-2 py-1 text-left text-[12px]" aria-pressed="${tone === k}"><span>${T.name}<span class="block text-[10px] font-bold text-ink/50">${U.esc(T.hint)}</span></span>${ch < 1 ? `<span class="text-[11px] font-extrabold">${Math.round(ch * 100)}%</span>` : ''}</button>`);
+        b.onclick = () => { tone = k; drawTones(); if (!typed) fill(); };
+        host.appendChild(b);
+      });
+    };
+    drawTones();
+    fill();
+    body.querySelector('[data-sug]').onclick = fill;
+    const aiBtn = body.querySelector('[data-ai]');
+    if (G.AI && G.AI.enabled()) {
+      aiBtn.classList.remove('hidden');
+      aiBtn.onclick = async () => {
+        aiBtn.disabled = true; aiBtn.textContent = '✨ Đang nghĩ…';
+        const txt = await G.AI.suggestReply(p, c, tone);
+        aiBtn.disabled = false; aiBtn.textContent = '✨ AI gợi ý';
+        if (txt && m.el.isConnected) { ta.value = txt; typed = true; } else if (!txt) UI.toast('AI chưa trả lời được, dùng câu gợi ý có sẵn nha.', 'warn');
+      };
+    }
+    body.querySelector('[data-send]').onclick = async () => {
+      const r = Cm.reply(p, idx, tone, ta.value);
+      if (!r.ok) { UI.toast(r.msg, 'warn'); return; }
+      m.close();
+      UI.toast(r.msg, r.good ? 'ok' : 'warn');
+      if (r.lines.length > 1) r.lines.slice(1).forEach((l) => UI.toast(l, r.good ? 'ok' : 'warn'));
+      Ph.refresh();
+      if (G.AI && G.AI.enabled()) { await G.AI.reactToReply(p, r.comment, r.reply, tone, r.good); Ph.refresh(); }
+    };
+  };
 
   function compose(host) {
     const s = G.state;
@@ -145,6 +214,8 @@
       UI.toast('🍜 ' + r.msg, 'ok');
       phoTab = 'feed';
       Ph.refresh();
+      // Có AI (khi chơi trong Claude): viết lại bình luận cho hợp bài, xong thì làm mới bảng tin
+      if (G.AI && G.AI.enabled()) G.AI.postComments(r.post, e).then((ok) => { if (ok) Ph.refresh(); });
     };
   }
 

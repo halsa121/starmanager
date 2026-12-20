@@ -98,17 +98,11 @@
       id: U.uid('p'), ref: G.Fans.ref(e), type, text: (text || '').trim().slice(0, 140) || So.suggest(e, type),
       day: s.day, minute: s.minute, target: { likes, shares, comments }, speed, cmts: [],
     };
-    const C = D.COMMENTS;
-    const pool = likes > 2000 ? C.high : likes > 80 ? C.mid : C.low;
-    const n = Math.min(3, comments);
-    const picks = pickN(pool, n);
-    if (n && C[type] && U.chance(0.6)) picks[U.ri(0, n - 1)] = U.pick(C[type]); // bình luận đúng chủ đề bài
-    if (comments > 5 && e.anti > e.fans * 0.08) picks.push(U.pick(C.anti));
-    p.cmts = [...new Set(picks)].map((c) => So.fill(c, e));
+    p.cmts = G.Comments.build(e, p, 4);
     // Nghệ sĩ công ty khác có tài khoản riêng ghé bình luận
     const peer = G.Rivals && comments > 0 ? G.Rivals.peerComment(e) : null;
     if (peer) p.cmts.unshift(peer);
-    if (opts.auto) p.auto = true;
+    if (opts.auto) { p.auto = true; if (U.chance(0.4)) G.Comments.autoReply(p); }
     s.posts.unshift(p);
     if (s.posts.length > 80) s.posts.length = 80;
     G.Fans.gain(e, likes * 0.04 + shares * 0.4, 0.05);

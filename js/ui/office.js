@@ -251,6 +251,11 @@
         <p><b>Ngày chơi:</b> ${s.day + 1} (${U.fmtDate(s.day)})</p>
         <p class="mt-1 text-ink/60">Tiến trình tự động lưu mỗi giờ trong game và khi bạn thao tác.</p>
       </div>
+      <div class="px-card-flat bg-white p-3 text-xs">
+        <div class="flex items-center justify-between gap-2"><span class="font-extrabold">✨ Bình luận bằng AI</span>
+          ${G.AI && G.AI.available ? `<button class="btn btn-sm ${s.aiComments !== false ? 'btn-mint' : ''}" id="btnAI" aria-pressed="${s.aiComments !== false}">${s.aiComments !== false ? 'Đang bật' : 'Đang tắt'}</button>` : '<span class="chip bg-cream">Không khả dụng</span>'}</div>
+        <p class="mt-1 font-semibold text-ink/60">${G.AI && G.AI.available ? 'AI viết bình luận hợp với bài bạn đăng, gợi ý câu trả lời và cách fan phản hồi. Lần đầu dùng Claude sẽ hỏi bạn cho phép.' : 'Chỉ có khi chơi game trong Claude. Ở bản web thường, game dùng kho bình luận có sẵn theo nội dung bài.'}</p>
+      </div>
       <button class="btn btn-lav w-full" id="btnGuide">📖 Nghe thư ký hướng dẫn lại</button>
       <button class="btn btn-mint w-full" id="btnSaveNow">💾 Lưu ngay</button>
       <button class="btn w-full" id="btnTitle">🏠 Về màn hình chính</button>
@@ -258,6 +263,14 @@
     </div>`);
     const m = UI.modal({ title: '⚙ Cài đặt', body });
     body.querySelector('#btnGuide').onclick = () => { m.close(); G.Tutorial.open(); };
+    const aiBtn = body.querySelector('#btnAI');
+    if (aiBtn) aiBtn.onclick = () => {
+      s.aiComments = s.aiComments === false;
+      aiBtn.textContent = s.aiComments ? 'Đang bật' : 'Đang tắt';
+      aiBtn.classList.toggle('btn-mint', s.aiComments);
+      aiBtn.setAttribute('aria-pressed', String(s.aiComments));
+      G.save();
+    };
     body.querySelector('#btnSaveNow').onclick = () => {
       const ok = G.save();
       UI.toast(ok ? '✅ Đã lưu tiến trình.' : 'Chưa lưu được, hãy kiểm tra bộ nhớ trình duyệt.', ok ? 'ok' : 'warn');
