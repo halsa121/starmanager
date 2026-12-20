@@ -114,7 +114,7 @@
     sprites.innerHTML = '';
     if (district) {
       // Mặt tiền đối tác: bấm để vào đàm phán
-      D.PARTNERS.filter((p) => p.district === district).forEach((p, i) => {
+      D.PARTNERS.filter((p) => p.district === district && !p.extra).forEach((p, i) => {
         const st = G.Rooms.STORES[i];
         const cd = G.Works.cooldown(p);
         const b = U.el(`<button class="absolute flex flex-col items-center justify-start" style="left:${st.left}%;width:${st.width}%;top:6%;height:68%" aria-label="Vào ${U.esc(p.name)}">
@@ -124,6 +124,13 @@
         b.onclick = () => G.Outside.openPartner(p);
         sprites.appendChild(b);
       });
+      // Bảng chỉ dẫn: các nhãn hàng khác trong khu (không có mặt tiền riêng)
+      const more = D.PARTNERS.filter((p) => p.district === district && p.extra);
+      if (more.length) {
+        const mb = U.el(`<button class="absolute bottom-[4%] right-[2%] z-10 rounded-md border-2 border-ink bg-butter px-1.5 py-0.5 text-[10px] font-extrabold shadow-[0_2px_0_#3B2B2B]" aria-label="Xem các nhãn hàng khác trong khu">🏬 Nhãn hàng khác (${more.length})</button>`);
+        mb.onclick = () => G.Outside.openDirectory(district);
+        sprites.appendChild(mb);
+      }
     }
     const here = s.artists.filter((a) => G.Schedule.roomOf(a) === key);
     here.forEach((a, i) => {
@@ -225,7 +232,8 @@
       const key = 'out_' + k;
       const cur = s.currentRoom === key;
       const count = s.artists.filter((a) => G.Schedule.roomOf(a) === key).length;
-      const names = D.PARTNERS.filter((p) => p.district === k).map((p) => (p.invitedOnly ? '★ ' : '') + p.name).join(' · ');
+      const extra = D.PARTNERS.filter((p) => p.district === k && p.extra).length;
+      const names = D.PARTNERS.filter((p) => p.district === k && !p.extra).map((p) => (p.invitedOnly ? '★ ' : '') + p.name).join(' · ') + (extra ? ` · +${extra} nhãn hàng khác` : '');
       const b = U.el(`<button class="px-card flex overflow-hidden p-0 text-left ${cur ? 'ring-4 ring-[#7C5CFF]' : ''}" aria-current="${cur}">
         <canvas class="block w-[42%] shrink-0 border-r-[3px] border-ink"></canvas>
         <span class="block min-w-0 flex-1 px-2 py-1.5" style="background:${d.color}">
@@ -251,11 +259,6 @@
         <p><b>Ngày chơi:</b> ${s.day + 1} (${U.fmtDate(s.day)})</p>
         <p class="mt-1 text-ink/60">Tiến trình tự động lưu mỗi giờ trong game và khi bạn thao tác.</p>
       </div>
-      <div class="px-card-flat bg-white p-3 text-xs">
-        <div class="flex items-center justify-between gap-2"><span class="font-extrabold">✨ Bình luận bằng AI</span>
-          ${G.AI && G.AI.available ? `<button class="btn btn-sm ${s.aiComments !== false ? 'btn-mint' : ''}" id="btnAI" aria-pressed="${s.aiComments !== false}">${s.aiComments !== false ? 'Đang bật' : 'Đang tắt'}</button>` : '<span class="chip bg-cream">Không khả dụng</span>'}</div>
-        <p class="mt-1 font-semibold text-ink/60">${G.AI && G.AI.available ? 'AI viết bình luận hợp với bài bạn đăng, gợi ý câu trả lời và cách fan phản hồi. Lần đầu dùng Claude sẽ hỏi bạn cho phép.' : 'Chỉ có khi chơi game trong Claude. Ở bản web thường, game dùng kho bình luận có sẵn theo nội dung bài.'}</p>
-      </div>
       <button class="btn btn-lav w-full" id="btnGuide">📖 Nghe thư ký hướng dẫn lại</button>
       <button class="btn btn-mint w-full" id="btnSaveNow">💾 Lưu ngay</button>
       <button class="btn w-full" id="btnTitle">🏠 Về màn hình chính</button>
@@ -263,14 +266,6 @@
     </div>`);
     const m = UI.modal({ title: '⚙ Cài đặt', body });
     body.querySelector('#btnGuide').onclick = () => { m.close(); G.Tutorial.open(); };
-    const aiBtn = body.querySelector('#btnAI');
-    if (aiBtn) aiBtn.onclick = () => {
-      s.aiComments = s.aiComments === false;
-      aiBtn.textContent = s.aiComments ? 'Đang bật' : 'Đang tắt';
-      aiBtn.classList.toggle('btn-mint', s.aiComments);
-      aiBtn.setAttribute('aria-pressed', String(s.aiComments));
-      G.save();
-    };
     body.querySelector('#btnSaveNow').onclick = () => {
       const ok = G.save();
       UI.toast(ok ? '✅ Đã lưu tiến trình.' : 'Chưa lưu được, hãy kiểm tra bộ nhớ trình duyệt.', ok ? 'ok' : 'warn');

@@ -148,7 +148,7 @@
     a.reputation = U.clamp(a.reputation + jr, 0, 100);
     const g = F().gain(a, jf * U.rf(0.75, 1.25) * (0.7 + a.stats.visual / 120), 0.12);
     A().diary(a, `Hoàn thành ${jt.toLowerCase()} với ${p.name}. Có thêm ${g.toLocaleString('vi-VN')} fan.`);
-    G.Social.news({ title: p.tier >= 4 ? `Chấn động: ${A().name(a)} được ${p.name} chọn làm gương mặt chính` : `${A().name(a)} xuất hiện trong ${jt.toLowerCase()} của ${p.name}`, body: `Thù lao được cho là khoảng ${U.moneyShort(w.pay)}.`, heat: p.tier * 16 + (w.invited ? 8 : 0) + U.ri(0, 8), tag: D.DISTRICTS[p.district].name, ref: w.ref });
+    G.Social.newsT(p.tier >= 4 ? 'jobDoneBig' : 'jobDone', a, { partner: p.name, deal: jt, deal_l: jt.charAt(0).toLowerCase() + jt.slice(1), pay: U.moneyShort(w.pay) }, { heat: p.tier * 16 + (w.invited ? 8 : 0) + U.ri(0, 8), tag: D.DISTRICTS[p.district].name, ref: w.ref });
     return [`💰 Thù lao: ${U.money(w.pay)} (công ty hưởng ${Math.round(share * 100)}%)`, `⭐ Danh tiếng +${jr}`, `💗 +${g.toLocaleString('vi-VN')} fan`];
   }
 

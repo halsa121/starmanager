@@ -214,7 +214,7 @@
           a.status = 'debuted';
           F().gain(a, U.ri(300, 1500) * ag.level, 0.1);
           a.reputation = U.clamp(a.reputation + 8, 0, 100);
-          G.Social.news({ title: `${ag.name} cho ra mắt tân binh ${A().name(a)}`, body: `Gương mặt mới ${A().age(a)} tuổi được kỳ vọng sẽ gây sốt.`, heat: 18 + ag.level * 4, tag: 'Tân binh' });
+          G.Social.newsT('rivalDebut', null, { name: A().name(a), agency: ag.name, age: A().age(a), hometown: a.hometown || 'tỉnh nhà' }, { heat: 18 + ag.level * 4, tag: 'Tân binh' });
         }
       });
     });

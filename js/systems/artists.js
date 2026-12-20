@@ -393,7 +393,7 @@
     const skill = (a.stats.vocal + a.stats.dance + a.stats.acting + a.stats.improv + a.stats.visual) / 5;
     const boost = Math.round((300 + skill * 20 * (a.talents.includes('camera') ? 1.3 : 1)) * (a.fans > 200 ? 1.3 : 1));
     G.Fans.gain(a, boost, 0.1);
-    G.Social.news({ title: `${s.ceo.companyName} cho ra mắt ${A.name(a)}`, body: `Tân binh ${A.age(a)} tuổi với ${a.talents.length ? D.TALENTS[a.talents[0]].name.toLowerCase() : 'nhiều tiềm năng'}.`, heat: 22 + skill / 4, tag: 'Tân binh', ref: { type: 'artist', id: a.id } });
+    G.Social.newsT('debut', a, {}, { heat: 22 + skill / 4, tag: 'Tân binh', ref: { type: 'artist', id: a.id } });
     a.reputation = U.clamp(a.reputation + 10, 0, 100);
     a.mood = U.clamp(a.mood + 20 + (opts.companyShare <= 0.5 ? 8 : 0), 0, 100);
     G.spend(D.DEBUT_COST, `Chi phí ra mắt – ${A.name(a)}`);

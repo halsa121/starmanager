@@ -188,7 +188,7 @@
     const body = U.el(`<div class="text-center">
       <div class="mx-auto flex h-[200px] w-[136px] items-start justify-center rounded-xl border-[3px] border-ink bg-butter pt-1" data-sp></div>
       <p class="mt-3 text-lg font-extrabold">${renew ? 'Gia hạn thành công!' : `${U.esc(A().name(a))} chính thức ra mắt!`}</p>
-      <p class="mt-1 text-sm font-semibold text-ink/70">${renew ? `Hợp đồng mới có hiệu lực tới ${U.fmtDate(a.contract.endDay)}.` : `Thêm ${boost.toLocaleString('vi-VN')} fan ngay ngày đầu. Muốn có tiền từ fan thì lập fandom để bán lightstick & merch, hoặc phát hành album.`}</p>
+      <p class="mt-1 text-sm font-semibold text-ink/70">${renew ? `Hợp đồng mới có hiệu lực tới ${U.fmtDate(a.contract.endDay)}.` : `Thêm ${boost.toLocaleString('vi-VN')} fan ngay ngày đầu.`}</p>
       <div class="speech mx-auto mt-3 max-w-[280px] text-left">${U.esc(A().line(a, 'debut'))}</div>
       <button class="btn btn-peach mt-4 w-full" data-close>Tuyệt vời!</button>
     </div>`);
@@ -210,8 +210,7 @@
     return `
       <div class="contract-paper rounded-md border-2 border-[#C9B89A] px-4 py-4 shadow-inner">
         <div class="text-center">
-          <p class="text-[12px] font-bold uppercase">Cộng hòa Xã hội Chủ nghĩa Việt Nam</p>
-          <p class="text-[11px] font-bold">Độc lập – Tự do – Hạnh phúc</p>
+          <p class="text-[12px] font-bold uppercase">${U.esc(p.name)} × ${U.esc(G.state.ceo.companyName)}</p>
           <p class="-mt-1 text-[11px]">―――――――――</p>
           <p class="mt-2 text-[16px] font-bold uppercase tracking-wide">Hợp đồng hợp tác quảng bá</p>
           <p class="text-[12px] italic">Số: ${no}</p>

@@ -89,7 +89,7 @@
     g.reputation = U.clamp(g.reputation + 10, 0, 100);
     F().markActive(g);
     ms.forEach((m) => { m.mood = U.clamp(m.mood + 15, 0, 100); A().diary(m, `Nhóm ${g.name} chính thức ra mắt!`); });
-    G.Social.news({ title: `Tân binh ${g.name} của ${s.ceo.companyName} chính thức ra mắt`, body: `Nhóm nhạc ${g.gender === 'Nữ' ? 'nữ' : 'nam'} ${ms.length} thành viên gây chú ý với sân khấu đầu tiên.`, heat: 35 + ms.length * 2, tag: 'Tân binh', ref: { type: 'group', id: g.id } });
+    G.Social.newsT('groupDebut', null, { name: g.name, gender: g.gender === 'Nữ' ? 'nữ' : 'nam', n: ms.length }, { heat: 35 + ms.length * 2, tag: 'Tân binh', ref: { type: 'group', id: g.id } });
     G.autosave();
     return { ok: true, msg: `${g.name} đã ra mắt với ${start.toLocaleString('vi-VN')} fan!` };
   };
@@ -199,7 +199,7 @@
     A().recruit(a);
     a.fanCasual = fans.c; a.fanCore = fans.k; F().sync(a);
     A().debut(a, Object.assign({ force: true, noBoost: true }, opts));
-    G.Social.news({ title: `${A().name(a)} chính thức gia nhập ${s.ceo.companyName}`, body: `Sau khi rời ${a.prevAgency}, ${A().name(a)} chọn bến đỗ mới.`, heat: 25 + a.reputation / 2, tag: 'Chuyển nhà', ref: { type: 'artist', id: a.id } });
+    G.Social.newsT('transferIn', a, { prev: a.prevAgency || 'công ty cũ' }, { heat: 25 + a.reputation / 2, tag: 'Chuyển nhà', ref: { type: 'artist', id: a.id } });
     G.autosave();
     return { ok: true, msg: `Chào mừng ${A().name(a)} về công ty!` };
   };

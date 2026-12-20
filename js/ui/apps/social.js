@@ -21,6 +21,12 @@
     });
     return box;
   };
+  /* Logo tài khoản công ty mình */
+  Apps.coAvatar = function (size = 36) {
+    const n = G.state.ceo.companyName || 'C';
+    return U.el(`<span class="flex shrink-0 items-center justify-center rounded-md border-2 border-ink bg-peach font-pixel leading-none text-ink" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.6)}px" aria-hidden="true">${U.esc(n.charAt(0).toUpperCase())}</span>`);
+  };
+  const handleOf = (n) => U.esc(String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ''));
   const fdColor = (e) => (e.fandom ? (D.FANDOM_COLORS.find((c) => c.key === e.fandom.color) || {}).hex : null);
 
   /* ================= PHỞ BÒ ================= */
@@ -64,11 +70,18 @@
       if (p.ref.type === 'rival' && !G.Rivals.isPublic(e)) return; // thực tập sinh công ty khác: không lộ diện
       const live = G.Social.live(p);
       const col = fdColor(e);
+      const co = p.by === 'co';
+      const typ = (D.POST_TYPES[p.type] || D.POST_TYPES.daily);
+      const head = co
+        ? `<div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${U.esc(s.ceo.companyName)} <span class="text-[#5F86BF]" title="Trang chính thức">✔</span></p>
+            <p class="truncate text-[10px] font-bold text-ink/50">@${handleOf(s.ceo.companyName)} · ${ago(p)}</p>
+            <p class="truncate text-[10px] font-bold text-ink/50">${typ.icon} ${typ.name} · về <b class="text-ink/75">${U.esc(F().name(e))}</b></p></div>`
+        : null;
       const card = U.el(`<article class="mb-3 overflow-hidden rounded-2xl border-[3px] border-ink bg-white">
         <div class="flex items-center gap-2 px-2.5 pt-2">
           <span data-av></span>
-          <div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${p.ref.type === 'rival' ? `<button class="font-extrabold underline decoration-dotted underline-offset-2" data-rivalp="${p.ref.id}">${U.esc(F().name(e))}</button>` : U.esc(F().name(e))} ${e.fandom || e.kind === 'agency' ? '<span class="text-[#5F86BF]" title="Đã xác minh">✔</span>' : ''}${p.ref.type === 'rival' && G.Rivals.of(e) ? ` <span class="text-[10px] font-bold text-ink/50">· ${U.esc(G.Rivals.of(e).name)}</span>` : ''}</p>
-            <p class="text-[10px] font-bold text-ink/50">@${U.esc(F().name(e).toLowerCase().replace(/\s+/g, ''))} · ${ago(p)} · ${(D.POST_TYPES[p.type] || D.POST_TYPES.daily).icon} ${(D.POST_TYPES[p.type] || D.POST_TYPES.daily).name}${p.auto ? ' · tự đăng' : ''}</p></div>
+          ${head || `<div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${p.ref.type === 'rival' ? `<button class="font-extrabold underline decoration-dotted underline-offset-2" data-rivalp="${p.ref.id}">${U.esc(F().name(e))}</button>` : U.esc(F().name(e))} ${e.fandom || e.kind === 'agency' ? '<span class="text-[#5F86BF]" title="Đã xác minh">✔</span>' : ''}${p.ref.type === 'rival' && G.Rivals.of(e) ? ` <span class="text-[10px] font-bold text-ink/50">· ${U.esc(G.Rivals.of(e).name)}</span>` : ''}</p>
+            <p class="text-[10px] font-bold text-ink/50">@${U.esc(F().name(e).toLowerCase().replace(/\s+/g, ''))} · ${ago(p)} · ${typ.icon} ${typ.name}${p.auto ? ' · tài khoản riêng' : ''}</p></div>`}
         </div>
         <p class="px-2.5 py-1.5 text-[13px] font-semibold leading-snug">${U.esc(p.text)}</p>
         <div class="relative mx-2.5 flex h-[120px] items-end justify-center overflow-hidden rounded-xl border-2 border-ink" style="background:${col || '#FFE6DF'}" data-pic></div>
@@ -79,7 +92,7 @@
         ${live.comments && p.cmts.length ? cmtsHtml(p, live) : ''}
         ${!p.target.likes && live.k >= 1 ? '<p class="border-t-2 border-dashed border-ink/15 px-2.5 py-1 text-[10px] font-bold text-ink/40">Chưa ai để ý tới bài này. Có thêm fan thì tương tác sẽ khá hơn.</p>' : ''}
       </article>`);
-      card.querySelector('[data-av]').replaceWith(Apps.entAvatar(e, 34));
+      card.querySelector('[data-av]').replaceWith(co ? Apps.coAvatar(34) : Apps.entAvatar(e, 34));
       card.querySelectorAll('[data-reply]').forEach((b) => (b.onclick = () => Apps.replyModal(p, Number(b.dataset.reply))));
       const rp = card.querySelector('[data-rivalp]');
       if (rp) rp.onclick = () => G.Profile.openRival(G.Rivals.artist(rp.dataset.rivalp));
@@ -110,7 +123,7 @@
       const replies = (c.r || []).length ? `<div class="ml-2 mt-0.5 space-y-0.5 border-l-2 border-ink/15 pl-2">${c.r.map((r) => line(r, true)).join('')}</div>` : '';
       const btn = mine && !c.replied ? `<button class="ml-1 text-[10px] font-extrabold text-ink/45 underline decoration-dotted underline-offset-2 hover:text-ink" data-reply="${i}" aria-label="Trả lời bình luận của ${U.esc(c.h)}">↩ Trả lời</button>` : '';
       return `<div>${line(c).replace(/<\/p>$/, `${btn}</p>`)}${replies}</div>`;
-    }).join('')}${list.some((c) => c.ai) ? '<p class="text-[9px] font-bold text-ink/35">✨ Bình luận do AI viết</p>' : ''}</div>`;
+    }).join('')}</div>`;
   }
 
   /* Hộp trả lời bình luận: chọn giọng điệu, tự viết hoặc dùng câu gợi ý */
@@ -127,10 +140,10 @@
     const body = U.el(`<div class="space-y-2">
       <div class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1.5 text-[12px] font-semibold ${Cm.isAnti(c) ? 'text-rose' : ''}"><b class="${c.peer ? 'text-[#7C5CFF]' : 'text-ink'}">${U.esc(c.h)}</b> ${U.esc(c.t)}</div>
       ${Cm.isAnti(c) ? '<p class="text-[11px] font-bold text-ink/60">Bình luận tiêu cực: trả lời khéo thì được khen, nói gắt dễ thành lùm xùm. Bỏ qua cũng là một lựa chọn.</p>' : ''}
-      <p class="field-label">Trả lời với tư cách ${U.esc(F().name(e))}</p>
+      <p class="field-label">Trả lời với tư cách ${U.esc(Cm.replier(p))}${Cm.voice(p) === 'co' ? ' (trang chính thức)' : ''}</p>
       <div class="space-y-1.5" data-tones></div>
       <div class="flex items-end justify-between"><label class="field-label" for="replyText">Nội dung (có thể sửa)</label>
-        <span class="flex gap-1"><button class="chip-select hidden px-2 py-0.5 text-[11px]" data-ai>✨ AI gợi ý</button><button class="chip-select px-2 py-0.5 text-[11px]" data-sug>🎲 Câu khác</button></span></div>
+        <span class="flex gap-1"><button class="chip-select px-2 py-0.5 text-[11px]" data-sug>🎲 Câu khác</button></span></div>
       <textarea id="replyText" class="field h-16 resize-none py-1.5 text-[13px]" maxlength="140"></textarea>
       <p class="text-[10px] font-bold text-ink/45">Còn ${6 - Cm.repliesToday(e)} lượt trả lời hôm nay. Trả lời quá nhiều thì hiệu quả giảm dần.</p>
       <button class="btn btn-peach w-full" data-send>↩ Gửi trả lời</button>
@@ -138,7 +151,7 @@
     const m = UI.modal({ title: '💬 Trả lời bình luận', body, sheet: true });
     const ta = body.querySelector('#replyText');
     ta.oninput = () => { typed = true; };
-    const fill = () => { ta.value = Cm.suggest(p, c, tone); typed = false; };
+    const fill = () => { ta.value = Cm.suggest(p, c, tone, ta.value); typed = false; };
     const drawTones = () => {
       const host = body.querySelector('[data-tones]');
       host.innerHTML = '';
@@ -153,24 +166,13 @@
     drawTones();
     fill();
     body.querySelector('[data-sug]').onclick = fill;
-    const aiBtn = body.querySelector('[data-ai]');
-    if (G.AI && G.AI.enabled()) {
-      aiBtn.classList.remove('hidden');
-      aiBtn.onclick = async () => {
-        aiBtn.disabled = true; aiBtn.textContent = '✨ Đang nghĩ…';
-        const txt = await G.AI.suggestReply(p, c, tone);
-        aiBtn.disabled = false; aiBtn.textContent = '✨ AI gợi ý';
-        if (txt && m.el.isConnected) { ta.value = txt; typed = true; } else if (!txt) UI.toast('AI chưa trả lời được, dùng câu gợi ý có sẵn nha.', 'warn');
-      };
-    }
-    body.querySelector('[data-send]').onclick = async () => {
+    body.querySelector('[data-send]').onclick = () => {
       const r = Cm.reply(p, idx, tone, ta.value);
       if (!r.ok) { UI.toast(r.msg, 'warn'); return; }
       m.close();
       UI.toast(r.msg, r.good ? 'ok' : 'warn');
       if (r.lines.length > 1) r.lines.slice(1).forEach((l) => UI.toast(l, r.good ? 'ok' : 'warn'));
       Ph.refresh();
-      if (G.AI && G.AI.enabled()) { await G.AI.reactToReply(p, r.comment, r.reply, tone, r.good); Ph.refresh(); }
     };
   };
 
@@ -186,17 +188,21 @@
         <p class="text-xs font-extrabold">🌱 Thực tập sinh chưa công khai (${hidden.length})</p>
         <p class="text-[11px] font-bold text-ink/60">Chỉ sau khi đăng bài "Công khai thực tập sinh", bạn ấy mới bắt đầu có fan và nhận được việc.</p>
         <div class="mt-1 flex flex-wrap gap-1">${hidden.map((a) => `<button class="chip-select px-2 py-0.5 text-[11px]" data-pub="${a.id}">${U.esc(A().name(a))}</button>`).join('')}</div></div>` : ''}
-      <label class="field-label" for="phoAuthor">Đăng với tư cách</label>
+      <div class="mb-2 flex items-center gap-2 rounded-xl border-2 border-ink/30 bg-white px-2 py-1.5" data-coinfo></div>
+      <label class="field-label" for="phoAuthor">Bài viết về</label>
       <select class="field py-1.5" id="phoAuthor">${ents.map((x) => `<option value="${x.id}" ${x.id === phoAuthor ? 'selected' : ''}>${U.esc(F().name(x))}${F().isGroup(x) ? ' (nhóm)' : ''}</option>`).join('')}</select>
       <p class="field-label mt-2">Loại bài</p>
       <div class="grid grid-cols-2 gap-1.5" data-types></div>
-      <div class="mt-2 flex items-end justify-between"><label class="field-label" for="phoText">Nội dung (để trống sẽ tự viết)</label>
+      <div class="mt-2 flex items-end justify-between"><label class="field-label" for="phoText">Nội dung (để trống thì admin tự viết)</label>
         <button class="chip-select px-2 py-0.5 text-[11px]" data-suggest>🎲 Gợi ý</button></div>
-      <textarea class="field h-16 resize-none py-1.5 text-xs" id="phoText" maxlength="140" placeholder="Viết gì đó thật dễ thương…"></textarea>
-      <p class="mt-1 text-[10px] font-bold text-ink/50">Mỗi nghệ sĩ/nhóm đăng 1 bài mỗi ngày. Lúc chưa nổi, bài đăng có thể không có lượt thích nào.</p>
+      <textarea class="field h-20 resize-none py-1.5 text-xs" id="phoText" maxlength="180" placeholder="Viết như admin kể về nghệ sĩ, ví dụ: Hôm nay ${U.esc(F().name(e))} tập tới tối muộn…"></textarea>
+      <p class="mt-1 text-[10px] font-bold text-ink/50">Mỗi nghệ sĩ/nhóm có 1 bài mỗi ngày. Lúc chưa nổi, bài đăng có thể không có lượt thích nào.</p>
       <p class="field-error hidden" data-err></p>
       <button class="btn btn-peach mt-2 w-full" data-post>Đăng lên Phở bò</button>`;
     host.querySelectorAll('[data-pub]').forEach((b) => (b.onclick = () => { phoAuthor = b.dataset.pub; phoType = 'publicize'; Ph.refresh(); }));
+    const info = host.querySelector('[data-coinfo]');
+    info.appendChild(Apps.coAvatar(28));
+    info.appendChild(U.el(`<p class="min-w-0 text-[11px] font-bold leading-tight text-ink/70">Đăng trên trang chính thức <b class="text-ink">${U.esc(s.ceo.companyName)} ✔</b>. Admin công ty kể lại về nghệ sĩ.</p>`));
     host.querySelector('#phoAuthor').onchange = (ev) => { phoAuthor = ev.target.value; Ph.refresh(); };
     const types = host.querySelector('[data-types]');
     if (!G.Social.canPost(e, phoType).ok) phoType = D.POST_KEYS.find((k) => G.Social.canPost(e, k).ok) || phoType;
@@ -206,16 +212,15 @@
       b.onclick = () => { phoType = k; Ph.refresh(); };
       types.appendChild(b);
     });
-    host.querySelector('[data-suggest]').onclick = () => { host.querySelector('#phoText').value = G.Social.suggest(e, phoType).slice(0, 140); };
+    let sug = null;
+    host.querySelector('[data-suggest]').onclick = () => { const ta = host.querySelector('#phoText'); sug = G.Social.suggestCo(e, phoType, ta.value); ta.value = sug.t; };
     host.querySelector('[data-post]').onclick = () => {
-      const r = G.Social.post(e, phoType, host.querySelector('#phoText').value);
+      const r = G.Social.post(e, phoType, host.querySelector('#phoText').value, sug ? { key: sug.k, keyText: sug.t } : {});
       const err = host.querySelector('[data-err]');
       if (!r.ok) { err.textContent = r.msg; err.classList.remove('hidden'); return; }
       UI.toast('🍜 ' + r.msg, 'ok');
       phoTab = 'feed';
       Ph.refresh();
-      // Có AI (khi chơi trong Claude): viết lại bình luận cho hợp bài, xong thì làm mới bảng tin
-      if (G.AI && G.AI.enabled()) G.AI.postComments(r.post, e).then((ok) => { if (ok) Ph.refresh(); });
     };
   }
 

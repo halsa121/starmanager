@@ -31,7 +31,7 @@
     // Tòa nhà xa
     for (let x = 0; x < RW; x += 16) { const h = 16 + ((x * 37) % 19); r(x, 46 - h, 14, h + 8, 'rgba(110,98,140,.25)'); }
     // Mặt tiền
-    const partners = G.D.PARTNERS.filter((p) => p.district === key);
+    const partners = G.D.PARTNERS.filter((p) => p.district === key && !p.extra);
     STORES.forEach((st, i) => {
       const p = partners[i];
       const top = p && p.tier >= 4 ? 8 : p && p.tier === 3 ? 14 : 20;
