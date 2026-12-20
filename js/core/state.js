@@ -28,8 +28,51 @@
       contractNo: 0,
       warnedToday: {},
     };
+    G.migrate(s);
     artists.forEach((a) => G.Artists.recruit(a, s));
     return s;
+  };
+
+  /* Nâng cấp bản lưu lên phiên bản 2 (giữ nguyên dữ liệu cũ, chỉ bổ sung trường mới) */
+  G.migrate = function (s) {
+    s.staff = s.staff || [];
+    s.ownedLevels = s.ownedLevels || [];
+    s.dorm = s.dorm || { level: 1, assign: {} };
+    s.dorm.assign = s.dorm.assign || {};
+    s.groups = s.groups || [];
+    s.works = s.works || [];
+    s.posts = s.posts || [];
+    s.news = s.news || [];
+    s.partnerCooldown = s.partnerCooldown || {};
+    s.recruit = s.recruit || { day: -999 };
+    s.castings = s.castings || [];
+    s.castingDay = s.castingDay ?? -999;
+    s.npcs = s.npcs || {};
+    s.lastPressDay = s.lastPressDay ?? -1;
+    s.seen = s.seen || {};
+    (s.artists || []).forEach((a) => G.migrateArtist(a));
+    if (!s.v || s.v < 2) {
+      // Bản lưu V1: tự xếp phòng ký túc xá cho mọi người
+      s.v = 2;
+      (s.artists || []).forEach((a) => { if (a.lastWorkDay < 0) a.lastWorkDay = s.day || 0; });
+      if (G.Company) (s.artists || []).forEach((a) => G.Company.autoDorm(a, s));
+    }
+    return s;
+  };
+  G.migrateArtist = function (a) {
+    if (a.fanCasual === undefined) {
+      const f = Math.max(0, Math.round(a.fans || 0));
+      a.fanCore = a.status === 'debuted' ? Math.round(f * 0.15) : 0;
+      a.fanCasual = f - a.fanCore;
+    }
+    a.anti = a.anti || 0;
+    a.fans = a.fanCasual + a.fanCore;
+    if (a.publicized === undefined) a.publicized = a.status === 'debuted';
+    a.career = a.career || 'singer';
+    a.groupId = a.groupId || null;
+    a.lastWorkDay = a.lastWorkDay ?? -999;
+    a.fandom = a.fandom || null;
+    return a;
   };
 
   G.office = () => D.OFFICES.find((o) => o.level === G.state.officeLevel) || D.OFFICES[0];
@@ -58,6 +101,7 @@
       s.warnedToday = s.warnedToday || {};
       s.ledger = s.ledger || { income: [], expense: [] };
       s.bank.history = s.bank.history || [];
+      G.migrate(s);
       // Kính râm đã bỏ khỏi tạo hình
       (s.artists || []).forEach((a) => { if (a.appearance && a.appearance.accessory === 'glasses') a.appearance.accessory = 'none'; });
       return s;

@@ -134,15 +134,19 @@
   UI.statusBadge = function (a) {
     if (a.hospital) return '<span class="chip bg-[#FFD9DC]">🏥 Nằm viện</span>';
     if (a.recovery) return '<span class="chip bg-sky2">🩹 Hồi phục</span>';
-    if (a.status === 'debuted') return '<span class="chip bg-butter">★ Nghệ sĩ</span>';
-    return '<span class="chip bg-mint">Thực tập sinh</span>';
+    const g = G.Company && G.state && G.Company.groupOf(a);
+    const gc = g ? ` <span class="chip bg-lav">👥 ${U.esc(g.name)}</span>` : '';
+    if (a.status === 'debuted') return '<span class="chip bg-butter">★ Nghệ sĩ</span>' + gc;
+    return `<span class="chip bg-mint">Thực tập sinh${a.publicized ? ' · 🌱 Đã công khai' : ''}</span>` + gc;
   };
 
   UI.activityLabel = function (a) {
     if (a.hospital) return `Nằm viện tới ${U.fmtDM(a.hospital.until)}`;
     if (a.recovery) return `Hồi phục tới ${U.fmtDM(a.recovery.until)}`;
-    const act = G.Schedule.todayActivity(a);
-    return act ? D.ACTIVITIES[act].name : 'Chưa có lịch';
+    const e = G.Schedule.on(a.id, G.state.day);
+    if (!e) return 'Chưa có lịch';
+    const w = e.workId && G.Works.byId(e.workId);
+    return w ? `${D.ACTIVITIES[e.activity].short}: ${w.title}` : D.ACTIVITIES[e.activity].name;
   };
 
   /* Ô nhập tiền dạng số + hiển thị định dạng */

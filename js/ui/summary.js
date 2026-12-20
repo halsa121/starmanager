@@ -23,7 +23,7 @@
         <span data-avatar="${a.id}" data-size="36" class="rounded bg-cream"></span>
         <div class="min-w-0 flex-1">
           <p class="truncate text-xs font-extrabold">${U.esc(A().name(a))} <span class="font-bold text-ink/50">· ${a.hospital ? 'Nằm viện' : a.status === 'debuted' ? 'Nghệ sĩ' : 'Thực tập sinh'}</span></p>
-          <p class="text-[11px] font-bold ${st <= 20 ? 'text-rose' : 'text-ink/60'}">Thể lực ${st}${a.hospital ? '' : ` → mai ${Math.min(100, st + 25 + (a.talents.includes('iron') ? 5 : 0))}`} · Fan ${a.fans.toLocaleString('vi-VN')}</p>
+          <p class="text-[11px] font-bold ${st <= 20 ? 'text-rose' : 'text-ink/60'}">Thể lực ${st}${a.hospital ? '' : ` → mai ${Math.min(100, st + G.Company.recovery(a))}`} · Fan ${a.fans.toLocaleString('vi-VN')}</p>
           ${gains.length ? `<div class="mt-0.5 flex flex-wrap gap-1">${gains.map(([k, v]) => `<span class="chip bg-mint">${D.STATS[k].name} +${v}</span>`).join('')}</div>` : ''}
         </div>
       </div>`;
@@ -59,66 +59,178 @@
     return box;
   }
 
+  /* Hàng đợi sự kiện: mỗi loại có một trình xử lý; sự kiện có artistId mà nghệ sĩ không còn thì bỏ qua */
+  UI.EVENTS = {};
   UI.flushEvents = function () {
     const s = G.state;
     if (!s || eventOpen || summaryOpen || s.dayEnded || (G.Time && G.Time.skipping)) return;
     const ev = s.eventQueue.shift();
     if (!ev) return;
-    const a = A().byId(ev.artistId);
-    if (!a) { UI.flushEvents(); return; }
+    const handler = UI.EVENTS[ev.type];
+    const a = ev.artistId ? A().byId(ev.artistId) : null;
+    if (!handler || (ev.artistId && !a)) { UI.flushEvents(); return; }
     eventOpen = true;
     const done = () => { eventOpen = false; G.save(); G.Office.refresh(); setTimeout(UI.flushEvents, 60); };
+    handler(ev, done, a);
+  };
+  UI.eventOpen = () => eventOpen;
 
-    if (ev.type === 'weight') {
-      const body = U.el(`<div>
-        <div class="flex gap-3">
-          <div data-sp></div>
-          <div class="text-sm font-semibold leading-relaxed">
-            Bộ phận hình ảnh báo cáo: vóc dáng của <b>${U.esc(A().name(a))}</b> đang vượt chuẩn lên hình. Là giám đốc, ${U.esc(G.ceoFirst())} bắt buộc phải chọn một phương án.
-          </div>
+  UI.EVENTS.weight = function (ev, done, a) {
+    const body = U.el(`<div>
+      <div class="flex gap-3">
+        <div data-sp></div>
+        <div class="text-sm font-semibold leading-relaxed">
+          Bộ phận hình ảnh báo cáo: vóc dáng của <b>${U.esc(A().name(a))}</b> đang vượt chuẩn lên hình. Là giám đốc, ${U.esc(G.ceoFirst())} bắt buộc phải chọn một phương án.
         </div>
-        <div class="mt-3 space-y-2" data-opts></div>
-      </div>`);
-      body.querySelector('[data-sp]').replaceWith(spriteBox(a, 'sad'));
-      const wrap = body.querySelector('[data-opts]');
-      const m = UI.modal({ title: '⚖️ Yêu cầu giảm cân', body, closable: false, headClass: 'bg-peach', onClose: done });
-      A().WEIGHT_OPTIONS.forEach((opt) => {
-        const can = !opt.cost || G.canAfford(opt.cost);
-        const b = U.el(`<button class="btn w-full flex-col items-start text-left ${can ? 'bg-white' : ''}" ${can ? '' : 'disabled'}>
-          <span class="text-sm font-extrabold">${opt.label}${opt.cost ? ` (${U.money(opt.cost)})` : ''}</span>
-          <span class="text-[11px] font-bold text-ink/60">${opt.desc}${can ? '' : ' · Không đủ tiền'}</span>
-        </button>`);
-        b.onclick = () => {
-          A().applyWeightPlan(a, opt);
-          m.close();
-          UI.toast(`${A().name(a)}: "${opt.key === 'strict' ? `Dạ... em sẽ cố nhịn ăn vậy, ${G.ceoFirst()}.` : opt.key === 'pt' ? `Tập với PT mệt nhưng vui, cảm ơn ${G.ceoFirst()}!` : `Em sẽ ăn uống điều độ hơn, ${G.ceoFirst()} yên tâm!`}"`);
-        };
-        wrap.appendChild(b);
-      });
-      return;
-    }
+      </div>
+      <div class="mt-3 space-y-2" data-opts></div>
+    </div>`);
+    body.querySelector('[data-sp]').replaceWith(spriteBox(a, 'sad'));
+    const wrap = body.querySelector('[data-opts]');
+    const m = UI.modal({ title: '⚖️ Yêu cầu giảm cân', body, closable: false, headClass: 'bg-peach', onClose: done });
+    A().WEIGHT_OPTIONS.forEach((opt) => {
+      const can = !opt.cost || G.canAfford(opt.cost);
+      const b = U.el(`<button class="btn w-full flex-col items-start text-left ${can ? 'bg-white' : ''}" ${can ? '' : 'disabled'}>
+        <span class="text-sm font-extrabold">${opt.label}${opt.cost ? ` (${U.money(opt.cost)})` : ''}</span>
+        <span class="text-[11px] font-bold text-ink/60">${opt.desc}${can ? '' : ' · Không đủ tiền'}</span>
+      </button>`);
+      b.onclick = () => {
+        A().applyWeightPlan(a, opt);
+        m.close();
+        UI.toast(`${A().name(a)}: "${opt.key === 'strict' ? `Dạ... em sẽ cố nhịn ăn vậy, ${G.ceoFirst()}.` : opt.key === 'pt' ? `Tập với PT mệt nhưng vui, cảm ơn ${G.ceoFirst()}!` : `Em sẽ ăn uống điều độ hơn, ${G.ceoFirst()} yên tâm!`}"`);
+      };
+      wrap.appendChild(b);
+    });
+  };
 
-    if (ev.type === 'hospital') {
-      const body = U.el(`<div><div class="flex gap-3"><div data-sp></div>
-        <p class="text-sm font-semibold leading-relaxed"><b>${U.esc(A().name(a))}</b> kiệt sức và ngất xỉu khi đang tập. Bác sĩ yêu cầu nằm viện <b>${D.HOSPITAL_DAYS} ngày</b>.</p></div>
-        <ul class="mt-3 space-y-1 text-xs font-bold text-ink/70">
-          <li>💸 Viện phí ${U.money(D.HOSPITAL_FEE)} đã được thanh toán.</li>
-          <li>🗓️ Mọi lịch trình của ${U.esc(A().name(a))} đã bị hủy.</li>
-          <li>🏥 Xuất viện ngày ${U.fmtDate(a.hospital ? a.hospital.until : s.day + D.HOSPITAL_DAYS)}.</li>
-        </ul>
-        <button class="btn btn-peach mt-4 w-full" data-close>Đã hiểu</button></div>`);
-      body.querySelector('[data-sp]').replaceWith(spriteBox(a, 'sad'));
-      UI.modal({ title: '🏥 Nhập viện khẩn cấp', body, headClass: 'bg-[#FFD9DC]', onClose: done });
-      return;
-    }
+  UI.EVENTS.hospital = function (ev, done, a) {
+    const s = G.state;
+    const body = U.el(`<div><div class="flex gap-3"><div data-sp></div>
+      <p class="text-sm font-semibold leading-relaxed"><b>${U.esc(A().name(a))}</b> kiệt sức và ngất xỉu khi đang tập. Bác sĩ yêu cầu nằm viện <b>${D.HOSPITAL_DAYS} ngày</b>.</p></div>
+      <ul class="mt-3 space-y-1 text-xs font-bold text-ink/70">
+        <li>💸 Viện phí ${U.money(D.HOSPITAL_FEE)} đã được thanh toán.</li>
+        <li>🗓️ Mọi lịch trình và công việc sắp tới của ${U.esc(A().name(a))} đã bị hủy.</li>
+        <li>🏥 Xuất viện ngày ${U.fmtDate(a.hospital ? a.hospital.until : s.day + D.HOSPITAL_DAYS)}.</li>
+      </ul>
+      <button class="btn btn-peach mt-4 w-full" data-close>Đã hiểu</button></div>`);
+    body.querySelector('[data-sp]').replaceWith(spriteBox(a, 'sad'));
+    UI.modal({ title: '🏥 Nhập viện khẩn cấp', body, headClass: 'bg-[#FFD9DC]', onClose: done });
+  };
 
-    if (ev.type === 'contractEnd') {
-      const body = U.el(`<div><p class="text-sm font-semibold leading-relaxed">Hợp đồng nghệ sĩ của <b>${U.esc(A().name(a))}</b> đã hết hạn. Mở hồ sơ và bấm <b>Ký lại</b> để gia hạn.</p>
-        <div class="mt-4 flex gap-2"><button class="btn" data-close>Để sau</button><button class="btn btn-butter flex-1" data-open>Mở hồ sơ</button></div></div>`);
-      const m = UI.modal({ title: '📜 Hợp đồng hết hạn', body, onClose: done });
-      body.querySelector('[data-open]').onclick = () => { m.close(); setTimeout(() => G.Profile.open(a), 80); };
-      return;
-    }
-    done();
+  UI.EVENTS.contractEnd = function (ev, done, a) {
+    const body = U.el(`<div><p class="text-sm font-semibold leading-relaxed">Hợp đồng nghệ sĩ của <b>${U.esc(A().name(a))}</b> đã hết hạn. Mở hồ sơ và bấm <b>Ký lại</b> để gia hạn.</p>
+      <div class="mt-4 flex gap-2"><button class="btn" data-close>Để sau</button><button class="btn btn-butter flex-1" data-open>Mở hồ sơ</button></div></div>`);
+    const m = UI.modal({ title: '📜 Hợp đồng hết hạn', body, onClose: done });
+    body.querySelector('[data-open]').onclick = () => { m.close(); setTimeout(() => G.Profile.open(a), 80); };
+  };
+
+  /* Bảng thông tin dùng chung cho thẻ chi tiết NPC */
+  UI.infoGrid = (rows) => `<div class="grid grid-cols-2 gap-1.5">${rows.map(([k, v, cls]) => `<div class="rounded-lg border-2 border-ink ${cls || 'bg-white'} px-2 py-1"><p class="text-[10px] font-extrabold uppercase text-ink/60">${k}</p><p class="text-[13px] font-extrabold leading-tight">${v}</p></div>`).join('')}</div>`;
+
+  /* Lời mời công việc: Trưởng phòng Quản lý nghệ sĩ báo cáo */
+  UI.EVENTS.invite = function (ev, done, a) {
+    const p = G.Works.partner(ev.partnerId);
+    if (!p) { done(); return; }
+    const share = G.Works.share([a.id]);
+    const detail = `<div class="rounded-xl border-[3px] border-ink bg-white p-2">
+      <div class="mb-2 flex items-center gap-2"><span data-av></span><div class="min-w-0"><p class="truncate text-sm font-extrabold">${U.esc(p.job.title)}</p><p class="text-[11px] font-bold text-ink/60">${U.esc(p.name)} · ${D.DISTRICTS[p.district].name}${p.invitedOnly ? ' · <span class="text-[#7C5CFF]">Chỉ nhận lời mời</span>' : ''}</p></div></div>
+      ${UI.infoGrid([
+        ['Thù lao', U.moneyShort(ev.pay), 'bg-butter'],
+        ['Công ty nhận', U.moneyShort(ev.pay * share), 'bg-mint'],
+        ['Thời gian', `${p.job.days} ngày`, 'bg-white'],
+        ['Bắt đầu sớm nhất', U.fmtDM(G.Schedule.firstFree([a.id], p.job.days, G.state.day + 1) ?? G.state.day + 1), 'bg-white'],
+        ['Danh tiếng', `+${p.job.rep}`, 'bg-peach'],
+        ['Fan dự kiến', `+${G.Fans.fmt(p.job.fans * 0.8)}–${G.Fans.fmt(p.job.fans * 1.3)}`, 'bg-lav'],
+      ])}</div>`;
+    const m = G.NPC.dialog('dept', {
+      closable: false,
+      finalLabel: '✓ Chấp nhận',
+      finalClass: 'btn-mint',
+      extraButtons: [{ label: '✕ Từ chối', cls: 'flex-1 btn-rose', onClick: () => { G.Works.declineInvite(ev); UI.toast(`Đã từ chối lời mời của ${p.name}.`); done(); } }],
+      steps: [{ text: `Báo cáo {boss}: <b>${U.esc(p.name)}</b> vừa gửi lời mời riêng cho <b>${U.esc(A().name(a))}</b>. Đây là thông tin chi tiết, {boss} quyết định nhé.`, detail, expr: 'joy' }],
+      onDone: (accepted) => {
+        if (!accepted) return;
+        const r = G.Works.acceptInvite(ev);
+        UI.toast((r.ok ? '🤝 ' : '') + r.msg, r.ok ? 'ok' : 'warn');
+        done();
+      },
+    });
+    const slot = m.body.querySelector('[data-av]');
+    if (slot) slot.replaceWith(UI.avatar(a.appearance, 36, A().expression(a), 'rounded bg-cream shrink-0'));
+  };
+
+  /* Đỗ thử vai: nhận hoặc từ chối */
+  UI.EVENTS.castingOffer = function (ev, done, a) {
+    const w = G.Works.byId(ev.workId);
+    if (!w) { done(); return; }
+    const c = w.casting;
+    const t = D.ACTING_TYPES[c.type];
+    const overlap = G.Works.active().some((x) => x.kind === 'acting' && x.artistIds.includes(a.id));
+    const detail = `<div class="rounded-xl border-[3px] border-ink bg-white p-2">
+      <p class="text-sm font-extrabold">${U.esc(t.name)} "${U.esc(c.title)}"</p>
+      <p class="mb-2 text-[11px] font-bold text-ink/60">Thể loại ${U.esc(c.genre)} · Vai ${U.esc(c.role.toLowerCase())}</p>
+      ${UI.infoGrid([
+        ['Cát-xê', U.moneyShort(c.pay), 'bg-butter'],
+        ['Thời gian quay', c.type === 'drama' ? `${c.episodes} tập · ${c.days} ngày` : c.type === 'film' ? U.duration(c.days) : '1 ngày', 'bg-white'],
+        ['Thanh toán', '30% khi nhận · 70% khi xong', 'bg-white'],
+        [c.tour ? 'Cine tour' : 'Fan dự kiến', c.tour ? `${c.tour} ngày sau đóng máy` : `+${G.Fans.fmt(t.fans * 0.6)}–${G.Fans.fmt(t.fans * 1.5)}`, 'bg-lav'],
+      ])}
+      ${overlap ? `<p class="mt-2 rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1 text-[11px] font-bold text-rose">⚠️ ${U.esc(A().name(a))} đang có phim khác. Nhận thêm sẽ mất ${D.MULTI_FILM_REP} danh tiếng và tăng antifan.</p>` : ''}
+    </div>`;
+    G.NPC.dialog('dept', {
+      closable: false,
+      finalLabel: '✓ Nhận vai',
+      finalClass: 'btn-mint',
+      extraButtons: [{ label: '✕ Từ chối', cls: 'flex-1 btn-rose', onClick: () => { A().diary(a, `Công ty từ chối vai trong "${c.title}".`); UI.toast('Đã từ chối lời mời đóng phim.'); done(); } }],
+      steps: [{ text: `Tin vui {boss}! <b>${U.esc(A().name(a))}</b> đã qua buổi thử vai. Đoàn phim muốn ký ngay.`, detail, expr: 'joy' }],
+      onDone: (ok) => {
+        if (!ok) return;
+        const r = G.Works.acceptRole(w);
+        UI.toast((r.ok ? '🎬 ' : '') + r.msg + (r.lines && r.lines.length ? ' ' + r.lines.join(' ') : ''), r.lines && r.lines.length ? 'warn' : 'ok');
+        done();
+      },
+    });
+  };
+
+  /* Kết quả công việc hoàn thành */
+  UI.EVENTS.workDone = function (ev, done) {
+    const w = G.Works.byId(ev.workId);
+    if (!w) { done(); return; }
+    const e = G.Fans.entity(w.ref);
+    const icon = { job: '🤝', album: '💿', show: '🎤', acting: '🎬' }[w.kind] || '★';
+    const body = U.el(`<div>
+      <p class="text-sm font-extrabold">${U.esc(w.title)}</p>
+      <p class="mb-2 text-[11px] font-bold text-ink/60">${e ? U.esc(G.Fans.name(e)) : ''} · ${U.fmtDM(w.start)}–${U.fmtDM(w.end)}</p>
+      <ul class="space-y-1">${ev.lines.map((l) => `<li class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-xs font-bold">${U.esc(l)}</li>`).join('')}</ul>
+      <button class="btn btn-peach mt-3 w-full" data-close>Tuyệt!</button></div>`);
+    UI.modal({ title: `${icon} Hoàn thành`, body, headClass: 'bg-mint', onClose: done });
+  };
+
+  UI.EVENTS.fandomReady = function (ev, done) {
+    const e = G.Fans.entity(ev.ref);
+    if (!e || e.fandom) { done(); return; }
+    G.Secretary.dialog({
+      finalLabel: '💖 Đặt tên fandom',
+      skipLabel: 'Để sau',
+      extraButtons: [{ label: 'Để sau', onClick: done }],
+      steps: [{ text: `{Boss} ơi! ${U.esc(G.Fans.name(e))} vừa vượt mốc ${D.FANDOM_MIN_FANS.toLocaleString('vi-VN')} fan. Mình có thể đặt tên fandom chính thức, chọn màu và mẫu lightstick để bán merch rồi đó!`, expr: 'joy' }],
+      onDone: (ok) => { if (ok) setTimeout(() => G.Apps.fandomCreate(e, done), 60); else done(); },
+    });
+  };
+
+  UI.EVENTS.support = function (ev, done) {
+    const e = G.Fans.entity(ev.ref);
+    if (!e || !e.fandom) { done(); return; }
+    const col = D.FANDOM_COLORS.find((c) => c.key === e.fandom.color);
+    const body = U.el(`<div class="text-center">
+      <div class="mx-auto mb-2 inline-block rounded-xl border-[3px] border-ink px-3 py-1 text-sm font-extrabold" style="background:${col ? col.hex : '#FFF1B8'}">💝 ${U.esc(e.fandom.name)}</div>
+      <p class="text-sm font-semibold leading-relaxed">Fandom vừa tự tổ chức <b>${U.esc(ev.name.toLowerCase())}</b> cho ${U.esc(G.Fans.name(e))}.</p>
+      <p class="mt-2 rounded-lg border-2 border-ink bg-mint px-2 py-1 text-xs font-bold">${U.esc(ev.effect)}</p>
+      <button class="btn btn-peach mt-3 w-full" data-close>Cảm ơn fan!</button></div>`);
+    UI.modal({ title: '💝 Dự án ủng hộ', body, headClass: 'bg-[#FFE0EA]', onClose: done });
+  };
+
+  UI.EVENTS.press = function (ev, done) {
+    G.Apps.openPress(done);
   };
 })();

@@ -116,11 +116,35 @@
           ${row('Tài năng', `<span class="flex flex-wrap gap-1">${talents}</span>`)}
           ${row('Ngôn ngữ', a.languages.join(', '))}
           ${row('Danh tiếng', `<span class="flex items-center gap-2"><span class="stat-bar"><span style="width:${a.reputation}%;background:#FFB38A"></span></span><b class="tabular-nums">${a.reputation}</b></span>`)}
-          ${row('Fan', `<b class="tabular-nums">${a.fans.toLocaleString('vi-VN')}</b> người hâm mộ`)}
+          ${row('Fan', `<b class="tabular-nums">${a.fans.toLocaleString('vi-VN')}</b> người hâm mộ<div class="mt-1">${G.Apps.fanBar(a)}</div>${a.fandom ? `<span class="chip mt-1" style="background:${(D.FANDOM_COLORS.find((c) => c.key === a.fandom.color) || {}).hex}">💖 Fandom ${U.esc(a.fandom.name)}</span>` : ''}`)}
+          ${v2Rows()}
           <h4 class="section-title mb-2 mt-4">Chỉ số</h4>
           <div class="space-y-1.5">${D.STAT_KEYS.map((k) => UI.statBar(k, a.stats[k])).join('')}</div>
           <p class="mt-2 text-[11px] font-semibold text-ink/50">Thanh nhạc 100 mở khóa "Giọng hát thiên thần", Vũ đạo 100 mở khóa "Vũ vương".</p>
         </div>`;
+    }
+
+    /* Thông tin V2: hướng hoạt động, công khai, nhóm/unit/vai trò, quản lý, ký túc xá, công việc */
+    function v2Rows() {
+      const out = [];
+      const CAREER = G.Apps.CAREER;
+      out.push(row('Hướng hoạt động', `${CAREER[a.career] || 'Ca sĩ'}${A().age(a, day) < 18 ? ' · <span class="text-ink/60">Diễn viên nhí khi đóng phim</span>' : ''}`));
+      if (a.status !== 'debuted') out.push(row('Công khai', a.publicized ? '<span class="chip bg-mint">🌱 Đã công khai</span>' : '<span class="text-ink/50">Chưa công khai · đăng bài trên Phở bò để công khai</span>'));
+      if (preview) return out.join('');
+      const g = G.Company.groupOf(a);
+      if (g) {
+        const units = G.Company.unitsOf(a);
+        out.push(row('Nhóm nhạc', `<b>${U.esc(g.name)}</b> <span class="text-ink/50">(${g.members.length} thành viên${g.status === 'debuted' ? '' : ', chưa ra mắt'})</span>${units.length ? `<br/>Unit: <b>${units.map((u) => U.esc(u.name)).join(', ')}</b>` : ''}`));
+        out.push(row('Vai trò', `<span class="flex flex-wrap gap-1">${(g.roles[a.id] || []).map(G.Apps.roleChip).join('') || '<span class="text-ink/50">Chưa phân vai</span>'}</span>`));
+      }
+      const mgr = G.Company.managerOf(a);
+      out.push(row('Quản lý', mgr ? `🧑‍💼 ${U.esc(mgr.name)}` : '<span class="text-ink/50">Chưa có</span>'));
+      const room = G.Company.roomOf(a);
+      const mates = G.Company.roommates(a);
+      out.push(row('Ký túc xá', room === undefined ? '<span class="text-rose">Chưa có phòng</span>' : `Phòng ${room + 1}${mates.length ? ` · ở cùng ${mates.map((x) => U.esc(A().name(x))).join(', ')}` : ''}`));
+      const ws = G.Works.forArtist(a.id).sort((x, y) => x.start - y.start).slice(0, 4);
+      if (ws.length) out.push(row('Công việc', ws.map((w) => `<span class="block">• ${U.esc(w.title)} <span class="text-ink/50">(${U.fmtDM(w.start)}–${U.fmtDM(w.end)})</span></span>`).join('')));
+      return out.join('');
     }
 
     function diaryTab() {

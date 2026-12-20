@@ -36,8 +36,18 @@
         text: `Thực tập sinh phải tập ít nhất <b>${D.MIN_TRAINING_DAYS} ngày</b> mới được ra mắt. Đủ ngày rồi thì bấm <b>Ra mắt</b> trong hồ sơ và ký hợp đồng (tối thiểu 1 năm, phí ${U.moneyShort(D.DEBUT_COST)}). Nghệ sĩ đã ra mắt có fan và mang về doanh thu mỗi ngày.`,
       },
       {
+        title: 'Công khai & fan', expr: 'happy',
+        text: 'Thực tập sinh chỉ bắt đầu có fan sau khi {boss} đăng bài <b>Công khai thực tập sinh</b> trên app <b>Phở bò</b>. Fan tăng chậm thôi: lúc mới, bài đăng có khi chẳng ai thả tim. Fan chia làm <b>fan thường</b>, <b>fan cứng</b> và <b>antifan</b>.',
+        tip: `Đạt ${D.FANDOM_MIN_FANS.toLocaleString('vi-VN')} fan là đặt tên fandom, chọn màu lightstick để bán merch được rồi.`,
+      },
+      {
+        title: 'Ra ngoài kiếm việc', expr: 'normal',
+        text: 'Nút <b>Di chuyển</b> đưa {boss} qua các phòng, hoặc <b>ra ngoài</b> tới Phố Báo Chí, Đại lộ Thời Trang, Khu Thương Mại để đàm phán với nhãn hàng. Nhãn hàng lớn chỉ hợp tác qua <b>lời mời</b>, khi đó Trưởng phòng Quản lý nghệ sĩ sẽ báo cáo.',
+        tip: 'Mỗi sáng 07:00 có Báo sáng. Tin nóng nhất luôn nằm trên cùng, bấm 📰 để đọc lại.',
+      },
+      {
         title: 'Điện thoại của {boss}', expr: 'joy',
-        text: 'Nút <b>📱</b> mở điện thoại: <b>Lịch</b> để xếp lịch theo dòng thời gian, <b>Ngân hàng</b> để vay và gửi tiền, app <b>công ty</b> để so sánh chỉ số. Nút <b>Di chuyển</b> đưa {boss} qua các phòng.',
+        text: 'Nút <b>📱</b> mở điện thoại: <b>Tuyển dụng</b>, <b>Bất động sản</b> (5 cấp, thuê hoặc mua đứt), <b>Ký túc xá</b>, <b>Nhóm nhạc</b>, <b>Âm nhạc</b>, <b>Sân khấu</b>, <b>Diễn xuất</b>, <b>Fandom</b>, cùng Lịch, Ngân hàng và app công ty.',
         tip: 'Cần gì cứ ghé Phòng CEO bấm vào em, hoặc mở ⚙ Cài đặt để nghe lại hướng dẫn nha.',
       },
     ];

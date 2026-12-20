@@ -29,6 +29,10 @@
     const splitSel = editable
       ? `<select class="rounded border-b-2 border-ink bg-[#FFF7DA] px-1 font-bold" data-split aria-label="Tỷ lệ ăn chia">${SPLITS.map(([v, l]) => `<option value="${v}" ${v === c.companyShare ? 'selected' : ''}>${l}</option>`).join('')}</select>`
       : `<b>${Math.round(c.companyShare * 100)}% – ${Math.round(100 - c.companyShare * 100)}%</b>`;
+    const CAREERS = [['singer', 'Ca sĩ'], ['actor', 'Diễn viên'], ['all', 'Đa năng (ca sĩ & diễn viên)']];
+    const careerSel = editable
+      ? `<select class="rounded border-b-2 border-ink bg-[#FFF7DA] px-1 font-bold" data-career aria-label="Hướng hoạt động">${CAREERS.map(([v, l]) => `<option value="${v}" ${v === (c.career || a.career) ? 'selected' : ''}>${l}</option>`).join('')}</select>`
+      : `<b>${(CAREERS.find(([v]) => v === (c.career || a.career)) || CAREERS[0])[1]}</b>`;
     const stage = editable
       ? `<input class="w-36 rounded border-b-2 border-ink bg-[#FFF7DA] px-1 font-bold" data-stage maxlength="20" value="${U.esc(a.stageName)}" placeholder="${U.esc(a.realName)}" aria-label="Nghệ danh" />`
       : `<b>${U.esc(A().name(a))}</b>`;
@@ -48,10 +52,11 @@
         <p>– Họ và tên: <b>${U.esc(a.realName)}</b> &nbsp;·&nbsp; Ngày sinh: ${dob}</p>
         <p>– Quốc tịch: ${U.esc(a.nationality)} &nbsp;·&nbsp; Quê quán: ${U.esc(a.hometown)}</p>
         <p>– Nghệ danh: ${stage} <span class="text-[11px] italic">(để trống sẽ dùng tên thật)</span></p>
+        <p>– Hướng hoạt động: ${careerSel}</p>
         ${minor ? '<p>– Do Bên B chưa đủ 18 tuổi, người giám hộ hợp pháp đã đồng ý và ký xác nhận kèm theo.</p>' : ''}
         <p class="mt-2"><b>Điều 1. Thời hạn.</b> Hợp đồng có thời hạn ${termSel} (tối thiểu 1 năm), từ ${U.fmtDate(day)} đến <b data-enddate>${U.fmtDate(day + c.years * 365)}</b>.</p>
         <p><b>Điều 2. Ăn chia doanh thu.</b> Doanh thu từ hoạt động nghệ thuật chia theo tỷ lệ Bên A – Bên B: ${splitSel}.</p>
-        <p><b>Điều 3. Trách nhiệm Bên A.</b> Đào tạo, chịu chi phí ra mắt${editable && !c.renew ? ` (${U.money(D.DEBUT_COST)})` : ''}, chăm lo sức khỏe và trợ cấp sinh hoạt hằng tháng cho Bên B.</p>
+        <p><b>Điều 3. Trách nhiệm Bên A.</b> ${c.freeAgent ? `Thanh toán phí ký hợp đồng (${U.money(c.fee)})` : `Đào tạo, chịu chi phí ra mắt${editable && !c.renew ? ` (${U.money(D.DEBUT_COST)})` : ''}`}, chăm lo sức khỏe và trợ cấp sinh hoạt hằng tháng cho Bên B.</p>
         <p><b>Điều 4. Trách nhiệm Bên B.</b> Tuân thủ lịch trình, giữ gìn hình ảnh, không ký hợp đồng với đơn vị khác trong thời hạn hợp đồng.</p>
         <p><b>Điều 5.</b> Hợp đồng lập thành 02 bản có giá trị như nhau, mỗi bên giữ 01 bản.</p>
         <div class="mt-4 grid grid-cols-2 gap-3 text-center">
@@ -121,17 +126,18 @@
     return pad;
   }
 
-  C.open = function (a, onDone) {
+  C.open = function (a, onDone, opts = {}) {
     const s = G.state;
+    const free = !!opts.freeAgent;
     const renew = !!a.contract;
-    const can = A().canDebut(a);
+    const can = free ? { ok: true } : A().canDebut(a);
     if (!can.ok) {
       UI.toast(`${A().name(a)} mới thực tập ${A().trainingDays(a)} ngày. Cần thực tập đủ ${D.MIN_TRAINING_DAYS} ngày (còn ${can.left} ngày) mới được ra mắt.`, 'warn');
       return;
     }
-    const draft = { no: s.contractNo + 1, startDay: s.day, years: 1, companyShare: 0.7, ceoName: G.ceoFullName(), renew };
+    const draft = { no: s.contractNo + 1, startDay: s.day, years: free ? 2 : 1, companyShare: free ? 0.6 : 0.7, ceoName: G.ceoFullName(), renew, freeAgent: free, fee: a.signFee, career: a.career };
     const body = document.createElement('div');
-    const m = UI.modal({ title: renew ? '📜 Gia hạn hợp đồng' : '📜 Hợp đồng ra mắt', body, headClass: 'bg-butter', className: 'max-h-[94%]' });
+    const m = UI.modal({ title: free ? '📜 Ký hợp đồng nghệ sĩ' : renew ? '📜 Gia hạn hợp đồng' : '📜 Hợp đồng ra mắt', body, headClass: 'bg-butter', className: 'max-h-[94%]' });
     body.innerHTML = `${paper(a, draft, true)}
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <button class="btn btn-sm" data-clear>Ký lại</button>
@@ -139,7 +145,7 @@
       </div>
       <div class="mt-3 flex gap-2">
         <button class="btn" data-close>Để sau</button>
-        <button class="btn btn-peach flex-1" data-sign disabled>${renew ? 'Ký gia hạn' : `Ký & cho ra mắt (−${U.moneyShort(D.DEBUT_COST)})`}</button>
+        <button class="btn btn-peach flex-1" data-sign disabled>${free ? `Ký hợp đồng (−${U.moneyShort(a.signFee)})` : renew ? 'Ký gia hạn' : `Ký & cho ra mắt (−${U.moneyShort(D.DEBUT_COST)})`}</button>
       </div>`;
     body.querySelector('[data-close]').onclick = () => m.close();
     const pad = signaturePad(body.querySelector('[data-signslot]'));
@@ -156,12 +162,20 @@
       body.querySelector('[data-enddate]').textContent = U.fmtDate(draft.startDay + draft.years * 365);
     };
     body.querySelector('[data-split]').onchange = (e) => { draft.companyShare = Number(e.target.value); };
+    body.querySelector('[data-career]').onchange = (e) => { draft.career = e.target.value; };
 
     signBtn.onclick = () => {
       if (!pad.signed()) return;
-      if (!renew && !G.canAfford(D.DEBUT_COST)) { UI.toast(`Cần ${U.money(D.DEBUT_COST)} để lo chi phí ra mắt.`, 'warn'); return; }
       const stageName = body.querySelector('[data-stage]').value;
-      const boost = A().debut(a, { years: draft.years, companyShare: draft.companyShare, signature: pad.dataURL(), stageName });
+      if (free) {
+        const r = G.Company.signFreeAgent(a, { years: draft.years, companyShare: draft.companyShare, signature: pad.dataURL(), stageName, career: draft.career });
+        if (!r.ok) { UI.toast(r.msg, 'warn'); return; }
+        G.save(); m.close(); G.Office.refresh(); onDone && onDone();
+        UI.toast('🎉 ' + r.msg, 'ok');
+        return;
+      }
+      if (!renew && !G.canAfford(D.DEBUT_COST)) { UI.toast(`Cần ${U.money(D.DEBUT_COST)} để lo chi phí ra mắt.`, 'warn'); return; }
+      const boost = A().debut(a, { years: draft.years, companyShare: draft.companyShare, signature: pad.dataURL(), stageName, career: draft.career });
       G.save();
       m.close();
       G.Office.refresh();

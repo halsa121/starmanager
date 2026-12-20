@@ -42,21 +42,22 @@
 
   /* Khung hội thoại: chân dung thư ký + bong bóng lời thoại.
      step: { title?, text, tip?, expr? }, opts: { index, total, buttons: [{ label, kind, onClick }] } */
-  function sceneHTML(sec, step, opts) {
+  function sceneHTML(npc, step, opts) {
     const dots = opts.total > 1
       ? `<div class="flex justify-center gap-1.5" aria-hidden="true">${Array.from({ length: opts.total }, (_, k) => `<span class="h-2 rounded-full border-2 border-ink ${k === opts.index ? 'w-5 bg-peach' : 'w-2 bg-white'}"></span>`).join('')}</div>`
       : '';
     return `
       <div class="space-y-3">
         <div class="flex items-end gap-3">
-          <div class="relative flex h-[132px] w-[88px] shrink-0 items-end justify-center rounded-xl border-[3px] border-ink bg-butter" data-portrait>
-            <span class="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border-2 border-ink bg-white px-1.5 text-[11px] font-bold">Thư ký ${U.esc(sec.name)}</span>
+          <div class="relative flex h-[132px] w-[88px] shrink-0 items-end justify-center rounded-xl border-[3px] border-ink ${npc.bg || 'bg-butter'}" data-portrait>
+            <span class="absolute -bottom-3 left-1/2 max-w-[120px] -translate-x-1/2 truncate whitespace-nowrap rounded-md border-2 border-ink bg-white px-1.5 text-[11px] font-bold">${U.esc(npc.tag)}</span>
           </div>
           <div class="speech min-w-0 flex-1">
             ${step.title ? `<p class="font-pixel mb-1 text-[20px] leading-none">${fill(step.title)}</p>` : ''}
             <p class="text-[13px] font-semibold leading-relaxed">${fill(step.text)}</p>
           </div>
         </div>
+        ${step.detail ? `<div class="mt-4">${step.detail}</div>` : ''}
         ${step.tip ? `<p class="mt-4 rounded-lg border-2 border-dashed border-ink/40 bg-cream px-3 py-2 text-xs font-bold leading-relaxed text-ink/80">💡 ${fill(step.tip)}</p>` : '<div class="h-1"></div>'}
         ${dots}
         <div class="flex flex-wrap gap-2" data-buttons></div>
@@ -64,15 +65,17 @@
   }
 
   /* Hiện một chuỗi lời thoại. Trả về modal. */
-  Sec.dialog = function ({ title, steps, closable = true, finalLabel = 'Đã hiểu!', skipLabel = 'Bỏ qua', onDone, extraButtons }) {
-    const sec = Sec.get();
+  Sec.npc = () => { const sec = Sec.get(); return { name: sec.name, tag: `Thư ký ${sec.name}`, appearance: sec.appearance, bg: 'bg-butter' }; };
+  Sec.dialog = function ({ title, steps, closable = true, finalLabel = 'Đã hiểu!', skipLabel = 'Bỏ qua', onDone, extraButtons, npc, headClass, finalClass }) {
+    const sec = npc || Sec.npc();
     let i = 0;
     let finished = false;
     const body = document.createElement('div');
     const m = UI.modal({
-      title: title || `💼 Thư ký ${U.esc(sec.name)}`,
+      title: title || `💼 ${U.esc(sec.tag)}`,
       body,
       closable,
+      headClass,
       onClose: () => { if (!finished) { finished = true; onDone && onDone(false); } },
     });
     const done = (completed) => { finished = true; m.close(); onDone && onDone(completed); };
@@ -95,7 +98,7 @@
       if (i > 0) btn('← Quay lại', 'flex-1', () => { i--; render(); });
       else if (steps.length > 1 && closable) btn(skipLabel, 'flex-1', () => done(false));
       if (last && extraButtons) extraButtons.forEach((x) => btn(x.label, x.cls || 'flex-1', () => { finished = true; m.close(); x.onClick(); }));
-      const next = btn(last ? finalLabel : 'Tiếp theo →', 'btn-peach flex-[2]', () => { if (last) done(true); else { i++; render(); } });
+      const next = btn(last ? finalLabel : 'Tiếp theo →', `${last && finalClass ? finalClass : 'btn-peach'} flex-[2]`, () => { if (last) done(true); else { i++; render(); } });
       next.focus({ preventScroll: true });
     };
     render();
@@ -147,10 +150,16 @@
     if (tired.length) tips.push(`${U.esc(tired.map((a) => G.Artists.name(a)).join(', '))} đang đuối sức lắm, {boss} cho nghỉ ngơi vài buổi nha.`);
     if (idle.length) tips.push(`${U.esc(idle.map((a) => G.Artists.name(a)).join(', '))} chưa có lịch tập. {Boss} bấm "Lên lịch nghệ sĩ" để xếp nha.`);
     if (ready.length) tips.push(`${U.esc(ready.map((a) => G.Artists.name(a)).join(', '))} đã thực tập đủ ${D.MIN_TRAINING_DAYS} ngày, có thể cho ra mắt rồi đó {boss}!`);
+    const hidden = s.artists.filter((a) => a.status !== 'debuted' && !a.publicized);
+    if (hidden.length) tips.push(`${U.esc(hidden.map((a) => G.Artists.name(a)).join(', '))} chưa được công khai nên chưa có fan. {Boss} mở app Phở bò đăng bài công khai nha.`);
+    const fd = [...s.artists, ...s.groups].find((e) => G.Fans.canFandom(e));
+    if (fd) tips.push(`${U.esc(G.Fans.name(fd))} đủ fan để lập fandom rồi! Mở app Fandom để đặt tên và chọn lightstick nha {boss}.`);
+    if (!G.Company.hasRoom() && s.officeLevel < 5) tips.push('Văn phòng kín chỗ rồi {boss}. Muốn tuyển thêm thì mở app Bất động sản chuyển tới nơi rộng hơn nha.');
     if (!tips.length) tips.push(U.pick([
       'Mọi việc đang ổn cả {boss}. Em pha cho {boss} ly cà phê nha?',
       'Sổ sách em ghi đầy đủ rồi. {Boss} cứ yên tâm tập trung lo cho các bạn.',
       'Cuối tháng nhớ để dư tiền trả tiền thuê nha {boss}.',
+      'Nghệ sĩ nổi rồi thì ra ngoài gặp các nhãn hàng thử xem {boss}, biết đâu chốt được hợp đồng lớn.',
     ]));
     Sec.dialog({
       finalLabel: 'Cảm ơn em',

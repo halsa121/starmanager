@@ -44,6 +44,7 @@
     const s = G.state;
     const artists = s.artists;
     if (D.SESSION_HOURS.includes(h)) {
+      G.Company.resetTrainerUse();
       artists.forEach((a) => G.Artists.session(a, G.Schedule.todayActivity(a)));
       // Tập chung một phòng thì thân nhau hơn
       for (let i = 0; i < artists.length; i++) for (let j = i + 1; j < artists.length; j++) {
@@ -76,19 +77,30 @@
     s.minute = D.DAY_END;
     s.dayEnded = true;
     s.artists.forEach((a) => G.Artists.evening(a));
+    G.Works.evening();
+    s.groups.forEach((g) => {
+      G.Fans.daily(g);
+      if (g.status === 'debuted') G.addIncome(G.Fans.revenue(g) * G.Works.share(g.members), `Doanh thu fan – nhóm ${g.name}`);
+      if (g.fandom) G.Fans.fandomDaily(g);
+      if (!g.fandom && G.Fans.canFandom(g) && !s.seen['fd_' + g.id]) { s.seen['fd_' + g.id] = true; s.eventQueue.push({ type: 'fandomReady', ref: { type: 'group', id: g.id } }); }
+    });
+    G.Company.dormNight();
 
     // Cuối tháng: thuê văn phòng, lương, trợ cấp, lãi
     const lastDayOfMonth = U.monthOf(s.day + 1) !== U.monthOf(s.day);
     const monthly = [];
     if (lastDayOfMonth) {
       const office = G.office();
+      const dorm = G.Company.dorm();
       const items = [
-        ['Tiền thuê ' + office.name.toLowerCase(), office.rent],
-        ['Lương nhân viên', s.staff.reduce((t, x) => t + (x.salary || 0), 0)],
+        [G.Company.owns(office.level) ? `${office.name} (đã sở hữu, không mất tiền thuê)` : 'Tiền thuê ' + office.name.toLowerCase(), G.Company.rent()],
+        [`Lương nhân viên (${s.staff.length} người)`, s.staff.reduce((t, x) => t + (x.salary || 0), 0)],
         [`Trợ cấp sinh hoạt (${s.artists.length} người)`, s.artists.length * D.ALLOWANCE],
+        [`Vận hành ${dorm.name.toLowerCase()}`, dorm.upkeep],
       ];
       if (s.bank.loan > 0) items.push(['Lãi vay ngân hàng (1,2%)', Math.round(s.bank.loan * D.LOAN_RATE)]);
       items.forEach(([label, amt]) => {
+        if (!amt) return;
         G.spend(amt, label);
         monthly.push({ label, amount: amt });
       });
@@ -126,6 +138,11 @@
     s.warnedToday = {};
     G.Schedule.prune();
     s.artists.forEach((a) => G.Artists.morning(a));
+    G.Company.refreshPool();
+    G.Works.morning();
+    G.Company.managerMorning();
+    // Báo sáng: luôn hiện đầu tiên lúc 07:00
+    if (s.lastPressDay !== s.day) { s.lastPressDay = s.day; s.eventQueue.unshift({ type: 'press' }); }
     T.acc = 0;
     G.save();
     if (G.Office) G.Office.refresh();

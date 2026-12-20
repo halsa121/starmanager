@@ -17,7 +17,8 @@
               <p class="truncate text-[11px] font-bold text-ink/60" id="hudOffice"></p>
             </div>
             <div class="flex shrink-0 gap-2">
-              <button class="icon-btn bg-lav" id="btnPhone" aria-label="Mở điện thoại" title="Điện thoại">📱</button>
+              <button class="icon-btn bg-butter" id="btnPress" aria-label="Đọc báo sáng" title="Báo sáng">📰</button>
+              <button class="icon-btn bg-lav relative" id="btnPhone" aria-label="Mở điện thoại" title="Điện thoại">📱</button>
               <button class="icon-btn" id="btnSettings" aria-label="Cài đặt" title="Cài đặt">⚙</button>
             </div>
           </div>
@@ -66,6 +67,7 @@
     document.getElementById('btnMap').onclick = () => O.openMap();
     document.getElementById('btnSchedule').onclick = () => G.SchedulePanel.open();
     document.getElementById('btnPhone').onclick = () => G.Phone.open();
+    document.getElementById('btnPress').onclick = () => G.Apps.openPress();
     document.getElementById('btnSettings').onclick = () => O.openSettings();
     lastRoomKey = null;
     O.refresh();
@@ -91,18 +93,34 @@
     document.getElementById('hudOffice').textContent = `Cấp ${office.level} · ${office.name}`;
     O.updateClock();
 
-    // Phòng
+    // Phòng hoặc khu phố bên ngoài
+    if (!D.ROOMS[s.currentRoom] && !O.districtOf(s.currentRoom)) s.currentRoom = 'ceo';
     const key = s.currentRoom;
+    const district = O.districtOf(key);
     if (lastRoomKey !== key) {
-      G.Rooms.draw(document.getElementById('roomCanvas'), key);
+      if (district) G.Rooms.drawDistrict(document.getElementById('roomCanvas'), district);
+      else G.Rooms.draw(document.getElementById('roomCanvas'), key);
       lastRoomKey = key;
     }
-    document.getElementById('roomName').textContent = D.ROOMS[key].name;
+    document.getElementById('roomName').textContent = district ? `📍 ${D.DISTRICTS[district].name}` : D.ROOMS[key].name;
     const sprites = document.getElementById('roomSprites');
     sprites.innerHTML = '';
+    if (district) {
+      // Mặt tiền đối tác: bấm để vào đàm phán
+      D.PARTNERS.filter((p) => p.district === district).forEach((p, i) => {
+        const st = G.Rooms.STORES[i];
+        const cd = G.Works.cooldown(p);
+        const b = U.el(`<button class="absolute flex flex-col items-center justify-start" style="left:${st.left}%;width:${st.width}%;top:6%;height:68%" aria-label="Vào ${U.esc(p.name)}">
+          <span class="mt-[26%] max-w-full truncate rounded border-2 border-ink ${p.invitedOnly ? 'bg-butter' : 'bg-white'} px-1 text-[9px] font-extrabold leading-3 shadow-[0_2px_0_#3B2B2B]">${p.invitedOnly ? '★ ' : ''}${U.esc(p.name.replace(/^(Báo|Tạp chí|Local Brand|Thời trang|Hãng|Nhà mốt|Mỹ phẩm|Điện thoại|Mì Gói|Trà Sữa) /, ''))}</span>
+          ${cd ? `<span class="mt-0.5 rounded bg-ink px-1 text-[8px] font-bold text-white">⏳ ${cd} ngày</span>` : ''}
+        </button>`);
+        b.onclick = () => G.Outside.openPartner(p);
+        sprites.appendChild(b);
+      });
+    }
     const here = s.artists.filter((a) => G.Schedule.roomOf(a) === key);
     here.forEach((a, i) => {
-      const slot = G.Rooms.SLOTS[i % G.Rooms.SLOTS.length];
+      const slot = district ? { x: 12 + ((i * 23) % 80), y: 99 } : G.Rooms.SLOTS[i % G.Rooms.SLOTS.length];
       const el = U.el(`<button class="sprite-slot" style="left:${slot.x}%;top:${slot.y}%;transform:translate(-50%,-100%)" aria-label="Hồ sơ ${U.esc(G.Artists.name(a))}"></button>`);
       const c = document.createElement('canvas');
       c.width = 32; c.height = 48;
@@ -114,6 +132,7 @@
       const working = act && h >= D.WORK_START && h < D.WORK_END && h !== 12;
       if (a.stats.stamina <= 20) el.appendChild(U.el(`<span class="sprite-emote bg-[#FFD9DC] text-rose">!</span>`));
       else if (working) el.appendChild(U.el(`<span class="sprite-emote">${D.ACTIVITIES[act].icon}</span>`));
+      if (district) { el.querySelector('canvas').style.width = '48px'; el.querySelector('canvas').style.height = '72px'; }
       el.appendChild(U.el(`<span class="sprite-tag">${U.esc(G.Artists.name(a))}</span>`));
       el.onclick = () => G.Profile.open(a);
       sprites.appendChild(el);
@@ -133,7 +152,7 @@
       sprites.appendChild(el);
     }
     const empty = document.getElementById('roomEmpty');
-    empty.classList.toggle('hidden', here.length > 0 || key === 'ceo');
+    empty.classList.toggle('hidden', here.length > 0 || key === 'ceo' || !!district);
     empty.textContent = key === 'ceo' ? 'Phòng làm việc của bạn. Mọi quyết định lớn bắt đầu từ đây.' : 'Hiện không có ai ở phòng này.';
 
     // Danh sách nghệ sĩ
@@ -163,9 +182,20 @@
   };
 
   /* ---------- Bản đồ di chuyển ---------- */
+  O.districtOf = (key) => (typeof key === 'string' && key.startsWith('out_') && D.DISTRICTS[key.slice(4)] ? key.slice(4) : null);
+  O.goTo = function (key) { G.state.currentRoom = key; G.autosave(); O.refresh(); };
+
   O.openMap = function () {
     const s = G.state;
-    const body = U.el(`<div><p class="mb-3 text-xs font-semibold text-ink/70">Tầng hầm nhỏ nhưng có đủ phòng tập. Chọn phòng để đi tới.</p><div class="grid grid-cols-2 gap-3" id="mapGrid"></div></div>`);
+    const office = G.office();
+    const body = U.el(`<div>
+      <h4 class="section-title mb-1">Trong công ty</h4>
+      <p class="mb-2 text-xs font-semibold text-ink/70">${U.esc(office.name)} · ${U.esc(office.desc || '')}</p>
+      <div class="grid grid-cols-2 gap-3" id="mapGrid"></div>
+      <h4 class="section-title mb-1 mt-4">Ra ngoài</h4>
+      <p class="mb-2 text-xs font-semibold text-ink/70">Gặp đối tác để đàm phán công việc cho nghệ sĩ. Nhãn hàng có ★ chỉ hợp tác qua lời mời.</p>
+      <div class="grid grid-cols-1 gap-3" id="outGrid"></div>
+    </div>`);
     const grid = body.querySelector('#mapGrid');
     D.ROOM_KEYS.forEach((k) => {
       const count = s.artists.filter((a) => G.Schedule.roomOf(a) === k).length;
@@ -178,10 +208,29 @@
         </span>
       </button>`);
       G.Rooms.draw(b.querySelector('canvas'), k);
-      b.onclick = () => { s.currentRoom = k; G.autosave(); m.close(); O.refresh(); };
+      b.onclick = () => { m.close(); O.goTo(k); };
       grid.appendChild(b);
     });
-    const m = UI.modal({ title: '🗺️ Di chuyển trong công ty', body, sheet: true });
+    const out = body.querySelector('#outGrid');
+    D.DISTRICT_KEYS.forEach((k) => {
+      const d = D.DISTRICTS[k];
+      const key = 'out_' + k;
+      const cur = s.currentRoom === key;
+      const count = s.artists.filter((a) => G.Schedule.roomOf(a) === key).length;
+      const names = D.PARTNERS.filter((p) => p.district === k).map((p) => (p.invitedOnly ? '★ ' : '') + p.name).join(' · ');
+      const b = U.el(`<button class="px-card flex overflow-hidden p-0 text-left ${cur ? 'ring-4 ring-[#7C5CFF]' : ''}" aria-current="${cur}">
+        <canvas class="block w-[42%] shrink-0 border-r-[3px] border-ink"></canvas>
+        <span class="block min-w-0 flex-1 px-2 py-1.5" style="background:${d.color}">
+          <span class="block text-xs font-extrabold">📍 ${d.name}</span>
+          <span class="block text-[10px] font-bold leading-snug text-ink/70">${U.esc(names)}</span>
+          ${count ? `<span class="mt-0.5 block text-[10px] font-bold text-ink/60">👤 ${count} nghệ sĩ đang làm việc</span>` : ''}
+        </span>
+      </button>`);
+      G.Rooms.drawDistrict(b.querySelector('canvas'), k);
+      b.onclick = () => { m.close(); O.goTo(key); };
+      out.appendChild(b);
+    });
+    const m = UI.modal({ title: '🗺️ Di chuyển', body, sheet: true });
   };
 
   /* ---------- Cài đặt ---------- */

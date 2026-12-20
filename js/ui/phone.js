@@ -5,15 +5,15 @@
   const A = () => G.Artists;
 
   const Ph = (G.Phone = {});
+  /* Ứng dụng đăng ký thêm: { label, icon, bg, title, headBg, render(el), extra? } */
+  Ph.APPS = {};
+  Ph.ORDER = [];
+  Ph.register = (key, def) => { Ph.APPS[key] = def; if (!Ph.ORDER.includes(key)) Ph.ORDER.push(key); };
   const LOCKED = [
     ['message', 'Tin nhắn', 'bg-mint'],
-    ['social', 'Mạng xã hội', 'bg-peach'],
-    ['recruit', 'Tuyển dụng', 'bg-lav'],
-    ['upgrade', 'Nâng cấp', 'bg-mint'],
-    ['group', 'Nhóm nhạc', 'bg-lav'],
-    ['studio', 'Studio', 'bg-sky2'],
     ['shop', 'Cửa hàng', 'bg-butter'],
   ];
+  let current = 'home';
 
   let m = null, screenEl = null;
 
@@ -60,8 +60,18 @@
 
   Ph.go = function (app) {
     if (!screenEl) return;
-    ({ home, calendar, bank, company }[app] || home)();
+    current = app || 'home';
+    const builtin = { home, calendar, bank, company }[current];
+    if (builtin) { builtin(); return; }
+    const def = Ph.APPS[current];
+    if (!def) { current = 'home'; home(); return; }
+    const el = appShell(def.title || def.label, def.headBg || def.bg, def.extra ? def.extra() : '');
+    def.render(el, screenEl);
   };
+  Ph.refresh = () => { if (m && !m.closed) Ph.go(current); };
+  Ph.isOpen = () => !!(m && !m.closed);
+  Ph.shell = (...args) => appShell(...args);
+  Ph.icon = icon;
 
   /* ---------- Màn hình chính ---------- */
   function home() {
@@ -71,10 +81,10 @@
       ${statusBar(true)}
       <div class="relative z-10 flex min-h-0 flex-1 flex-col px-5 pb-10">
         <div class="mt-4 text-center text-white" style="text-shadow:0 2px 0 rgba(0,0,0,.4)">
-          <p class="font-pixel text-[60px] leading-none">${U.fmtTime(s.minute)}</p>
+          <p class="font-pixel text-[52px] leading-none">${U.fmtTime(s.minute)}</p>
           <p class="mt-1 text-xs font-bold">${U.weekday(s.day)}, ${U.fmtDate(s.day)}</p>
         </div>
-        <div class="mt-6 grid grid-cols-4 gap-x-2 gap-y-4" data-grid></div>
+        <div class="mt-4 grid grid-cols-4 gap-x-2 gap-y-3" data-grid></div>
         <div class="mt-auto rounded-3xl border-2 border-white/40 bg-white/25 p-2 backdrop-blur-sm">
           <div class="grid grid-cols-3 justify-items-center gap-2" data-dock></div>
         </div>
@@ -93,10 +103,17 @@
         const lock = icon('lock', 16);
         lock.classList.add('absolute', '-right-1.5', '-top-1.5');
         ic.appendChild(lock);
-        b.onclick = () => UI.toast(`🔒 "${label}" sẽ mở ở phiên bản 2.`);
+        b.onclick = () => UI.toast(`🔒 "${label}" sẽ mở ở bản cập nhật sau.`);
       } else b.onclick = () => Ph.go(target);
       return b;
     };
+    Ph.ORDER.forEach((k) => {
+      const d = Ph.APPS[k];
+      const b = appBtn(d.icon, d.label, d.bg, false, k);
+      const n = d.badge ? d.badge() : 0;
+      if (n) b.querySelector('.app-icon').appendChild(U.el(`<span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-ink bg-rose px-1 text-[10px] font-extrabold text-white">${n > 9 ? '9+' : n}</span>`));
+      grid.appendChild(b);
+    });
     LOCKED.forEach(([k, l, bg]) => grid.appendChild(appBtn(k, l, bg, true)));
     dock.appendChild(appBtn('calendar', 'Lịch', 'bg-white', false, 'calendar'));
     dock.appendChild(appBtn('bank', 'Ngân hàng', 'bg-mint', false, 'bank'));
@@ -195,9 +212,21 @@
         if (onClick) b.onclick = onClick;
         track.appendChild(b);
       };
-      G.Schedule.forArtist(a.id).forEach((e) => {
+      const list = G.Schedule.forArtist(a.id);
+      list.filter((e) => !e.workId).forEach((e) => {
         const act = D.ACTIVITIES[e.activity];
         bar(e.start, e.end, act.short, `background:${act.color}`, e.end < today ? 'opacity-50' : '', () => scheduleDetail(e));
+      });
+      // Lịch công việc nằm đè lên lịch tập, mảnh hơn
+      list.filter((e) => e.workId).forEach((e) => {
+        const act = D.ACTIVITIES[e.activity];
+        const w = G.Works.byId(e.workId);
+        const s0 = Math.max(e.start, from), e0 = Math.min(e.end, to);
+        if (e0 < s0) return;
+        const soft = e.activity === 'filming' || e.activity === 'cinetour';
+        const b = U.el(`<button class="tl-bar ${e.end < today ? 'opacity-50' : ''}" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:${soft ? 4 : 14}px;height:${soft ? 12 : ROW - 20}px;background:${act.color};outline:2px dashed #3B2B2B;outline-offset:-4px" title="${U.esc(w ? w.title : act.name)}"><span class="truncate">${act.icon} ${U.esc(w ? w.title : act.short)}</span></button>`);
+        b.onclick = () => scheduleDetail(e);
+        track.appendChild(b);
       });
       if (a.hospital) bar(a.hospital.start, a.hospital.until - 1, 'Nằm viện', 'background:#FF9AA2', 'hatch', null);
       if (a.recovery) bar(a.recovery.start, a.recovery.until - 1, 'Hồi phục', 'background:#BFD7EA', 'hatch', null);
@@ -231,17 +260,19 @@
     const a = A().byId(e.artistId);
     const act = D.ACTIVITIES[e.activity];
     const past = e.end < s.day;
+    const w = e.workId ? G.Works.byId(e.workId) : null;
     const body = U.el(`<div class="space-y-2 text-sm font-semibold">
       <div class="rounded-lg border-2 border-ink p-2" style="background:${act.color}">
-        <p class="font-extrabold">${act.name}</p>
-        <p class="text-xs">${U.esc(A().name(a))} · ${D.ROOMS[act.room].name}</p>
+        <p class="font-extrabold">${act.name}${w ? ` · ${U.esc(w.title)}` : ''}</p>
+        <p class="text-xs">${U.esc(A().name(a))} · ${act.room ? D.ROOMS[act.room].name : 'Bên ngoài công ty'}</p>
       </div>
       <p>📅 Bắt đầu: <b>${U.weekday(e.start)}, ${U.fmtDate(e.start)}</b></p>
       <p>🏁 Kết thúc: <b>${U.weekday(e.end)}, ${U.fmtDate(e.end)}</b></p>
       <p>⏱️ Thời lượng: <b>${e.end - e.start + 1} ngày</b> · ${D.SESSION_HOURS.length} buổi/ngày</p>
+      ${w ? '<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1 text-xs font-bold text-ink/70">Lịch công việc đã ký với đối tác, không thể tự hủy. Ngày có công việc thì nghệ sĩ đi làm thay vì tập.</p>' : ''}
       <div class="flex gap-2 pt-2">
         <button class="btn flex-1" data-close>Đóng</button>
-        ${past ? '' : `<button class="btn btn-rose flex-1" data-del>${e.start < s.day ? 'Dừng từ hôm nay' : 'Hủy lịch'}</button>`}
+        ${past || w ? '' : `<button class="btn btn-rose flex-1" data-del>${e.start < s.day ? 'Dừng từ hôm nay' : 'Hủy lịch'}</button>`}
       </div>
     </div>`);
     const md = UI.modal({ title: 'Chi tiết lịch', body });
@@ -329,7 +360,7 @@
     const office = G.office();
     const el = appShell(s.ceo.companyName, 'bg-butter');
     const trainees = s.artists.filter((a) => a.status === 'trainee').length;
-    const totalFans = s.artists.reduce((t, a) => t + a.fans, 0);
+    const totalFans = s.artists.reduce((t, a) => t + a.fans, 0) + s.groups.reduce((t, g) => t + g.fans, 0);
     el.innerHTML = `
       <div class="mx-3 mt-3 px-card bg-white p-3">
         <p class="text-[11px] font-bold text-ink/60">Giám đốc: ${U.esc(G.ceoFullName())}</p>
@@ -337,7 +368,7 @@
         <div class="mt-2 grid grid-cols-3 gap-2 text-center">
           <div class="rounded-lg border-2 border-ink bg-mint p-1"><p class="text-base font-extrabold">${s.artists.length}/${office.capacity}</p><p class="text-[9px] font-bold">Thành viên</p></div>
           <div class="rounded-lg border-2 border-ink bg-peach p-1"><p class="text-base font-extrabold">${trainees}</p><p class="text-[9px] font-bold">Thực tập sinh</p></div>
-          <div class="rounded-lg border-2 border-ink bg-lav p-1"><p class="text-base font-extrabold">${totalFans.toLocaleString('vi-VN')}</p><p class="text-[9px] font-bold">Tổng fan</p></div>
+          <div class="rounded-lg border-2 border-ink bg-lav p-1"><p class="text-base font-extrabold">${G.Fans.fmt(totalFans)}</p><p class="text-[9px] font-bold">Tổng fan</p></div>
         </div>
       </div>
       <div class="mx-3 mt-3 grid grid-cols-2 gap-2">

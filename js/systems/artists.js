@@ -87,10 +87,11 @@
       titles: [],
     };
   }
+  function generateV2(day) { return G.migrateArtist(generate(day)); }
 
   const A = (G.Artists = {});
-  A.generate = generate;
-  A.generateMany = (n, day) => Array.from({ length: n }, () => generate(day));
+  A.generate = generateV2;
+  A.generateMany = (n, day) => Array.from({ length: n }, () => generateV2(day));
 
   A.recruit = function (a, s = G.state) {
     a.joinDay = s.day;
@@ -99,7 +100,9 @@
       a.closeness[o.id] = v;
       o.closeness[a.id] = v;
     });
+    G.migrateArtist(a);
     s.artists.push(a);
+    if (G.Company) G.Company.autoDorm(a, s);
     A.diary(a, `Ngày đầu tiên vào công ty ${s.ceo.companyName}. Hồi hộp quá!`, s);
   };
 
@@ -164,6 +167,17 @@
     }
     a.today.sessions++;
     a.today.activity = actKey;
+    if (act.work) { // Đi làm: hao thể lực, không mất phí đào tạo, vẫn có chút kinh nghiệm
+      const mgr = G.Company && G.Company.managerOf(a);
+      const drain = Math.max(1, Math.round(act.drain * (iron ? 0.6 : 1) * (mgr ? 0.8 : 1)));
+      a.stats.stamina = U.clamp(a.stats.stamina - drain, 0, 100);
+      a.lastWorkDay = G.state.day;
+      a.today.worked = true;
+      const k = act.stat, c0 = a.stats[k];
+      if (c0 < 100 && U.chance(U.clamp(0.3 - c0 / 400, 0.04, 0.3))) { a.stats[k] = c0 + 1; a.today.gains[k] = (a.today.gains[k] || 0) + 1; }
+      A.checkStamina(a);
+      return;
+    }
     if (act.restore) {
       a.stats.stamina = U.clamp(a.stats.stamina + act.restore + (iron ? 2 : 0), 0, 100);
       a.mood = U.clamp(a.mood + 3, 0, 100);
@@ -180,6 +194,8 @@
       let p = U.clamp(0.62 - cur / 170, 0.08, 0.62); // càng giỏi càng khó lên
       if (a.stats.stamina < 30) p *= 0.5;
       if (a.mood < 30) p *= 0.7;
+      const coach = G.Company && G.Company.trainerBoost(key);
+      if (coach) p = Math.min(0.85, p * (1 + coach.boost));
       if (U.chance(p)) {
         const talent = a.talents.some((t) => D.TALENTS[t].stats.includes(key));
         const gain = talent && U.chance(0.5) ? 2 : 1; // tối đa +1, có tài năng phù hợp tối đa +2
@@ -211,6 +227,7 @@
     a.mood = U.clamp(a.mood - 10, 0, 100);
     G.spend(D.HOSPITAL_FEE, `Viện phí – ${A.name(a)}`);
     G.Schedule.cancelAll(a.id);
+    if (G.Works) G.Works.dropArtist(a);
     A.diary(a, `Kiệt sức và ngất xỉu khi đang tập. Phải nhập viện ${D.HOSPITAL_DAYS} ngày.`);
     s.eventQueue.push({ type: 'hospital', artistId: a.id });
     if (G.UI && G.UI.flushEvents) G.UI.flushEvents();
@@ -229,7 +246,7 @@
         G.UI && G.UI.toast(`🏥 ${A.name(a)} đã xuất viện.`);
       } else return;
     }
-    a.stats.stamina = U.clamp(a.stats.stamina + 25 + (a.talents.includes('iron') ? 5 : 0), 0, 100);
+    a.stats.stamina = U.clamp(a.stats.stamina + (G.Company ? G.Company.recovery(a) : 25), 0, 100);
     if (a.recovery && s.day >= a.recovery.until) {
       A.diary(a, `Đã hồi phục sau ${a.recovery.label}.`);
       a.recovery = null;
@@ -268,17 +285,16 @@
     } else if (!a.hospital && U.chance(0.25)) {
       A.diary(a, U.pick(D.DIARY_FLAVOR));
     }
-    // Fan tăng dần
-    const skill = (a.stats.vocal + a.stats.dance + a.stats.acting + a.stats.improv) / 4;
-    const cam = a.talents.includes('camera') ? 1.4 : 1;
+    // Fan tăng chậm: chỉ khi đã công khai hoặc ra mắt
+    G.Fans.daily(a);
     if (a.status === 'debuted') {
-      const grow = Math.round((skill / 8 + a.reputation / 6 + a.stats.visual / 10) * U.rf(0.6, 1.4) * cam * (a.hospital ? 0.3 : 1));
-      a.fans += Math.max(0, grow);
-      if (U.chance(0.08)) a.reputation = U.clamp(a.reputation + 1, 0, 100);
-      const revenue = a.fans * 150 * (a.contract ? a.contract.companyShare : 0.6);
+      const revenue = G.Fans.revenue(a) * (a.contract ? a.contract.companyShare : 0.6);
       G.addIncome(revenue, `Doanh thu fan – ${A.name(a)}`);
-    } else {
-      a.fans += Math.max(0, Math.round(U.rf(0, 1.5) * cam + a.stats.visual / 80));
+    }
+    if (a.fandom) G.Fans.fandomDaily(a);
+    if (!a.fandom && G.Fans.canFandom(a) && !G.state.seen['fd_' + a.id]) {
+      G.state.seen['fd_' + a.id] = true;
+      G.state.eventQueue.push({ type: 'fandomReady', ref: { type: 'artist', id: a.id } });
     }
   };
 
@@ -307,6 +323,7 @@
     if (t.downtime > 0) {
       a.recovery = { start: s.day, until: s.day + t.downtime, label: t.name.toLowerCase() };
       G.Schedule.cancelAll(a.id);
+      if (G.Works) G.Works.dropArtist(a);
       A.diary(a, `Làm ${t.name.toLowerCase()} (Ngoại hình +${gain}). Phải nghỉ hồi phục ${t.downtime} ngày.`);
       return `Ngoại hình +${gain}. Cần ${t.downtime} ngày hồi phục, lịch tập đã được hủy.`;
     }
@@ -326,10 +343,13 @@
   A.debut = function (a, opts) {
     const s = G.state;
     const renew = !!a.contract; // đã từng có hợp đồng (hết hạn) → gia hạn
-    if (!A.canDebut(a).ok) return 0;
+    if (!opts.force && !A.canDebut(a).ok) return 0;
     s.contractNo++;
     if (opts.stageName) a.stageName = opts.stageName.trim();
+    if (opts.career) a.career = opts.career;
     a.status = 'debuted';
+    a.publicized = true;
+    a.lastWorkDay = s.day;
     a.contract = {
       no: s.contractNo,
       startDay: s.day,
@@ -339,6 +359,11 @@
       signature: opts.signature,
       ceoName: G.ceoFullName(),
     };
+    if (opts.noBoost) {
+      A.addCloseness(a, 'ceo', 20);
+      A.diary(a, `Ký hợp đồng ${opts.years} năm với ${s.ceo.companyName}. Một khởi đầu mới!`);
+      return 0;
+    }
     if (renew) {
       a.mood = U.clamp(a.mood + 10, 0, 100);
       A.addCloseness(a, 'ceo', 20);
@@ -346,8 +371,9 @@
       return 0;
     }
     const skill = (a.stats.vocal + a.stats.dance + a.stats.acting + a.stats.improv + a.stats.visual) / 5;
-    const boost = Math.round(300 + skill * 20 * (a.talents.includes('camera') ? 1.3 : 1));
-    a.fans += boost;
+    const boost = Math.round((300 + skill * 20 * (a.talents.includes('camera') ? 1.3 : 1)) * (a.fans > 200 ? 1.3 : 1));
+    G.Fans.gain(a, boost, 0.1);
+    G.Social.news({ title: `${s.ceo.companyName} cho ra mắt ${A.name(a)}`, body: `Tân binh ${A.age(a)} tuổi với ${a.talents.length ? D.TALENTS[a.talents[0]].name.toLowerCase() : 'nhiều tiềm năng'}.`, heat: 22 + skill / 4, tag: 'Tân binh', ref: { type: 'artist', id: a.id } });
     a.reputation = U.clamp(a.reputation + 10, 0, 100);
     a.mood = U.clamp(a.mood + 20 + (opts.companyShare <= 0.5 ? 8 : 0), 0, 100);
     G.spend(D.DEBUT_COST, `Chi phí ra mắt – ${A.name(a)}`);

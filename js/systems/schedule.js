@@ -6,17 +6,24 @@
   const Sc = (G.Schedule = {});
 
   Sc.forArtist = (id) => G.state.schedules.filter((e) => e.artistId === id).sort((a, b) => a.start - b.start);
-  Sc.on = (id, day) => G.state.schedules.find((e) => e.artistId === id && e.start <= day && e.end >= day) || null;
+  /* Lịch trong ngày: lịch công việc được ưu tiên hơn lịch tập; quay phim nhường cho việc khác */
+  const rank = (e) => (!e.workId ? 0 : e.activity === 'filming' || e.activity === 'cinetour' ? 1 : 2);
+  Sc.on = (id, day) => {
+    let best = null;
+    G.state.schedules.forEach((e) => { if (e.artistId === id && e.start <= day && e.end >= day && (!best || rank(e) > rank(best))) best = e; });
+    return best;
+  };
+  Sc.isWork = (e) => !!(e && e.workId);
   Sc.todayActivity = (a) => {
     const e = Sc.on(a.id, G.state.day);
     return e ? e.activity : null;
   };
 
-  /* Cắt bỏ phần trùng với khoảng [start, end] của nghệ sĩ */
+  /* Cắt bỏ phần trùng với khoảng [start, end] của nghệ sĩ (chỉ lịch tập, lịch công việc giữ nguyên) */
   function clearRange(artistId, start, end) {
     const out = [];
     G.state.schedules.forEach((e) => {
-      if (e.artistId !== artistId || e.end < start || e.start > end) { out.push(e); return; }
+      if (e.artistId !== artistId || e.end < start || e.start > end || e.workId) { out.push(e); return; }
       if (e.start < start) out.push({ ...e, id: U.uid('s'), end: start - 1 });
       if (e.end > end) out.push({ ...e, id: U.uid('s'), start: end + 1 });
     });
@@ -36,10 +43,50 @@
     if (blockUntil !== null && start < blockUntil) {
       return { ok: false, msg: `${G.Artists.name(a)} ${a.hospital ? 'đang nằm viện' : 'đang hồi phục'} tới ${U.fmtDate(blockUntil)}.` };
     }
+    if (D.ACTIVITIES[activity].work) return { ok: false, msg: 'Lịch công việc được xếp từ ứng dụng tương ứng.' };
     clearRange(artistId, start, end);
     s.schedules.push({ id: U.uid('s'), artistId, activity, start, end });
+    const busy = Sc.workDays(artistId, start, end);
     G.autosave();
+    if (busy) return { ok: true, msg: `Đã xếp ${D.ACTIVITIES[activity].name.toLowerCase()} cho ${G.Artists.name(a)} (${busy} ngày bận công việc sẽ đi làm thay vì tập).` };
     return { ok: true, msg: `Đã xếp ${D.ACTIVITIES[activity].name.toLowerCase()} cho ${G.Artists.name(a)}.` };
+  };
+
+  /* Lịch công việc: không xóa lịch tập mà chồng lên (ưu tiên hiển thị) */
+  Sc.addWork = function (artistId, activity, start, end, workId) {
+    if (end < start) return;
+    G.state.schedules.push({ id: U.uid('s'), artistId, activity, start, end, workId });
+  };
+  /* Số ngày trong khoảng đã có lịch công việc (bỏ qua quay phim nếu softFilm) */
+  Sc.workDays = function (artistId, start, end, softFilm) {
+    let n = 0;
+    for (let d = start; d <= end; d++) {
+      if (G.state.schedules.some((e) => e.artistId === artistId && e.workId && e.start <= d && e.end >= d && !(softFilm && (e.activity === 'filming' || e.activity === 'cinetour')))) n++;
+    }
+    return n;
+  };
+  /* Ngày rảnh đầu tiên (từ ngày from) có đủ len ngày liền không vướng công việc cho cả nhóm người */
+  Sc.firstFree = function (ids, len, from, softFilm = true) {
+    const s = G.state;
+    for (let d = Math.max(from, s.day); d < s.day + 400; d++) {
+      const blocked = ids.some((id) => {
+        const a = G.Artists.byId(id);
+        if (!a) return true;
+        const until = a.hospital ? a.hospital.until : a.recovery ? a.recovery.until : -1;
+        return d < until || Sc.workDays(id, d, d + len - 1, softFilm) > 0;
+      });
+      if (!blocked) return d;
+    }
+    return null;
+  };
+  Sc.removeWork = function (workId, fromDay) {
+    const s = G.state;
+    s.schedules = s.schedules.filter((e) => {
+      if (e.workId !== workId) return true;
+      if (e.end < fromDay) return true;
+      if (e.start < fromDay) { e.end = fromDay - 1; return true; }
+      return false;
+    });
   };
 
   /* Hủy một lịch: phần đã qua giữ lại làm lịch sử */
@@ -75,7 +122,15 @@
     const h = Math.floor(s.minute / 60);
     if (a.recovery) return 'lounge';
     const act = Sc.todayActivity(a);
-    if (act && h >= D.WORK_START && h < D.WORK_END && !(h === 12)) return D.ACTIVITIES[act].room;
+    if (act && h >= D.WORK_START && h < D.WORK_END && !(h === 12)) {
+      const room = D.ACTIVITIES[act].room;
+      if (room) return room;
+      // Đang làm việc bên ngoài: nếu là việc của đối tác thì đứng ở khu phố đó
+      const e = Sc.on(a.id, s.day);
+      const w = e && e.workId && G.Works && G.Works.byId(e.workId);
+      if (w && w.kind === 'job') { const p = D.PARTNERS.find((x) => x.id === w.partnerId); if (p) return 'out_' + p.district; }
+      return 'outside';
+    }
     return 'lounge';
   };
 })();
