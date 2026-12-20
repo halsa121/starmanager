@@ -69,10 +69,12 @@
   };
   /* Số ngày trong khoảng đã có lịch công việc (bỏ qua quay phim nếu softFilm) */
   Sc.workDays = function (artistId, start, end, softFilm) {
+    const soft = (act) => softFilm && (act === 'filming' || act === 'cinetour');
+    // Lịch công việc đã xếp + lịch đã nhận nhưng chưa xếp (vẫn tính là bận)
+    const spans = G.state.schedules.filter((e) => e.artistId === artistId && e.workId && !soft(e.activity) && e.end >= start && e.start <= end);
+    if (G.Works && G.Works.pending) G.Works.pending(artistId).forEach(({ sl }) => { if (!soft(sl.act) && sl.end >= start && sl.start <= end) spans.push(sl); });
     let n = 0;
-    for (let d = start; d <= end; d++) {
-      if (G.state.schedules.some((e) => e.artistId === artistId && e.workId && e.start <= d && e.end >= d && !(softFilm && (e.activity === 'filming' || e.activity === 'cinetour')))) n++;
-    }
+    for (let d = start; d <= end; d++) if (spans.some((e) => e.start <= d && e.end >= d)) n++;
     return n;
   };
   /* Ngày rảnh đầu tiên (từ ngày from) có đủ len ngày liền không vướng công việc cho cả nhóm người */

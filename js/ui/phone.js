@@ -115,7 +115,10 @@
       grid.appendChild(b);
     });
     LOCKED.forEach(([k, l, bg]) => grid.appendChild(appBtn(k, l, bg, true)));
-    dock.appendChild(appBtn('calendar', 'Lịch', 'bg-white', false, 'calendar'));
+    const calBtn = appBtn('calendar', 'Lịch', 'bg-white', false, 'calendar');
+    const nPend = G.Works.pending().length;
+    if (nPend) calBtn.querySelector('.app-icon').appendChild(U.el(`<span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-ink bg-rose px-1 text-[10px] font-extrabold text-white">${nPend > 9 ? '9+' : nPend}</span>`));
+    dock.appendChild(calBtn);
     dock.appendChild(appBtn('bank', 'Ngân hàng', 'bg-mint', false, 'bank'));
     dock.appendChild(appBtn('company', s.ceo.companyName, 'bg-butter', false, 'company'));
   }
@@ -140,7 +143,7 @@
     const s = G.state;
     const el = appShell('Lịch', 'bg-peach', '<button class="btn btn-sm" data-today>Hôm nay</button>');
     const today = s.day;
-    const maxEnd = s.schedules.reduce((mx, e) => Math.max(mx, e.end), today);
+    const maxEnd = Math.max(s.schedules.reduce((mx, e) => Math.max(mx, e.end), today), ...G.Works.pending().map((p) => p.sl.end));
     const from = Math.max(0, today - 7);
     const to = Math.min(today + 180, Math.max(today + 45, maxEnd + 5));
     const days = to - from + 1;
@@ -148,8 +151,13 @@
 
     const artists = s.artists;
     const opt = (v, l, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${U.esc(l)}</option>`;
+    const pending = G.Works.pending();
     el.innerHTML = `
-      <details class="mx-3 mt-3 px-card bg-white" ${artists.length && !s.schedules.some((e) => e.end >= today) ? 'open' : ''}>
+      ${pending.length ? `<div class="mx-3 mt-3 rounded-xl border-[3px] border-ink bg-[#FFF4D6] p-2">
+        <p class="text-sm font-extrabold">📌 Lịch đã nhận, chưa xếp (${pending.length})</p>
+        <p class="mb-1.5 text-[10px] font-bold text-ink/60">Ngày do đối tác / đoàn phim định sẵn. Chưa xếp vào Lịch thì tới ngày nghệ sĩ sẽ vắng mặt.</p>
+        <div class="space-y-1.5" data-pending></div></div>` : ''}
+      <details class="mx-3 mt-3 px-card bg-white" ${artists.length && !s.schedules.some((e) => e.end >= today) && !pending.length ? 'open' : ''}>
         <summary class="cursor-pointer list-none px-3 py-2 text-sm font-extrabold">＋ Thêm lịch mới</summary>
         <form class="space-y-2 border-t-2 border-dashed border-ink/30 px-3 pb-3 pt-2" data-form novalidate>
           <div><label class="field-label" for="calArtist">Nghệ sĩ</label>
@@ -165,8 +173,8 @@
           <button class="btn btn-peach w-full" type="submit" ${artists.length ? '' : 'disabled'}>Thêm vào lịch</button>
         </form>
       </details>
-      <div class="mx-3 mt-3 flex flex-wrap gap-1">${D.ACTIVITY_KEYS.map((k) => `<span class="chip" style="background:${D.ACTIVITIES[k].color}">${D.ACTIVITIES[k].short}</span>`).join('')}<span class="chip hatch bg-[#FF9AA2]">Nằm viện</span><span class="chip hatch bg-[#BFD7EA]">Hồi phục</span></div>
-      <p class="mx-3 mt-1 text-[10px] font-bold text-ink/50">Vuốt ngang để xem các ngày. Chạm vào thanh lịch để xem chi tiết hoặc hủy.</p>
+      <div class="mx-3 mt-3 flex flex-wrap gap-1">${D.ACTIVITY_KEYS.map((k) => `<span class="chip" style="background:${D.ACTIVITIES[k].color}">${D.ACTIVITIES[k].short}</span>`).join('')}<span class="chip hatch bg-[#FF9AA2]">Nằm viện</span><span class="chip hatch bg-[#BFD7EA]">Hồi phục</span><span class="chip border-dashed bg-white/60">⏳ Chờ xếp</span></div>
+      <p class="mx-3 mt-1 text-[10px] font-bold text-ink/50">Vuốt ngang để xem các ngày. Chạm vào ô trống để thêm lịch cho nghệ sĩ ngày đó, chạm vào thanh lịch để xem chi tiết.</p>
       <div class="relative mx-3 mt-2 overflow-x-auto rounded-xl border-[3px] border-ink bg-white" data-scroll>
         <div class="relative" style="width:${NAMEW + trackW}px">
           <div class="sticky top-0 z-20 flex border-b-2 border-ink bg-cream" style="height:44px">
@@ -229,11 +237,32 @@
         b.onclick = () => scheduleDetail(e);
         track.appendChild(b);
       });
+      // Lịch đã nhận nhưng chưa xếp: thanh mờ viền đứt, chạm để xếp
+      G.Works.pending(a.id).forEach(({ w, sl }) => {
+        const s0 = Math.max(sl.start, from), e0 = Math.min(sl.end, to);
+        if (e0 < s0) return;
+        const act = D.ACTIVITIES[sl.act];
+        const b = U.el(`<button class="tl-bar" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:8px;height:${ROW - 16}px;background:${act.color}66;border-style:dashed;color:#3B2B2B" title="Chưa xếp: ${U.esc(G.Works.slotLabel(w, sl))}"><span class="truncate">⏳ ${U.esc(act.short)} · chưa xếp</span></button>`);
+        b.onclick = (ev) => { ev.stopPropagation(); G.SchedUI.dayModal(a, Math.max(sl.start, today), calendar); };
+        track.appendChild(b);
+      });
+      // Chạm vào ô trống: thêm lịch cho nghệ sĩ ngày đó
+      track.addEventListener('click', (ev) => {
+        if (ev.target.closest('.tl-bar')) return;
+        const x = ev.clientX - track.getBoundingClientRect().left;
+        const day = from + Math.floor(x / COL);
+        if (day < today) { UI.toast('Ngày đã qua, không xếp lịch được nữa.'); return; }
+        if (a.hospital && day < a.hospital.until) { UI.toast(`${A().name(a)} đang nằm viện tới ${U.fmtDate(a.hospital.until)}.`, 'warn'); return; }
+        G.SchedUI.dayModal(a, day, calendar);
+      });
+      track.classList.add('cursor-pointer');
       if (a.hospital) bar(a.hospital.start, a.hospital.until - 1, 'Nằm viện', 'background:#FF9AA2', 'hatch', null);
       if (a.recovery) bar(a.recovery.start, a.recovery.until - 1, 'Hồi phục', 'background:#BFD7EA', 'hatch', null);
       rows.appendChild(row);
     });
 
+    const ph = el.querySelector('[data-pending]');
+    if (ph) pending.forEach(({ w, sl }) => ph.appendChild(G.SchedUI.slotRow(w, sl, calendar)));
     const scroller = el.querySelector('[data-scroll]');
     const toToday = () => { scroller.scrollLeft = Math.max(0, todayX - COL); };
     requestAnimationFrame(toToday);

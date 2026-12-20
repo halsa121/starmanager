@@ -81,6 +81,7 @@
         b.onclick = () => {
           const r = G.Works.negotiate(a, p, t.key);
           UI.toast((r.ok ? '🤝 ' : '😥 ') + r.msg, r.ok ? 'ok' : 'warn');
+          if (r.ok && r.work) G.SchedUI.offer(r.work);
           G.Office.updateClock();
           picked = null;
           if (r.ok) { m.close(); return; }

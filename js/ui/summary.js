@@ -138,22 +138,26 @@
         ['Thù lao', U.moneyShort(ev.pay), 'bg-butter'],
         ['Công ty nhận', U.moneyShort(ev.pay * share), 'bg-mint'],
         ['Thời gian', `${p.job.days} ngày`, 'bg-white'],
-        ['Bắt đầu sớm nhất', U.fmtDM(G.Schedule.firstFree([a.id], p.job.days, G.state.day + 1) ?? G.state.day + 1), 'bg-white'],
+        ['Ngày làm việc', U.fmtDM(G.Schedule.firstFree([a.id], p.job.days, Math.max(G.state.day + 2, ev.from || G.state.day + 2)) ?? G.state.day + 2), 'bg-white'],
         ['Danh tiếng', `+${p.job.rep}`, 'bg-peach'],
         ['Fan dự kiến', `+${G.Fans.fmt(p.job.fans * 0.8)}–${G.Fans.fmt(p.job.fans * 1.3)}`, 'bg-lav'],
       ])}</div>`;
+    const accept = (place) => {
+      const r = G.Works.acceptInvite(ev);
+      if (r.ok && place && r.work) G.SchedUI.placeAll(r.work);
+      UI.toast((r.ok ? '🤝 ' : '') + (r.ok && place ? `Đã nhận lời ${p.name} và xếp vào lịch ngày ${U.fmtDM(r.work.start)}.` : r.msg), r.ok ? 'ok' : 'warn');
+      done();
+    };
     const m = G.NPC.dialog('dept', {
       closable: false,
-      finalLabel: '✓ Chấp nhận',
+      finalLabel: '✓ Nhận & xếp lịch luôn',
       finalClass: 'btn-mint',
-      extraButtons: [{ label: '✕ Từ chối', cls: 'flex-1 btn-rose', onClick: () => { G.Works.declineInvite(ev); UI.toast(`Đã từ chối lời mời của ${p.name}.`); done(); } }],
-      steps: [{ text: `Báo cáo {boss}: <b>${U.esc(p.name)}</b> vừa gửi lời mời riêng cho <b>${U.esc(A().name(a))}</b>. Đây là thông tin chi tiết, {boss} quyết định nhé.`, detail, expr: 'joy' }],
-      onDone: (accepted) => {
-        if (!accepted) return;
-        const r = G.Works.acceptInvite(ev);
-        UI.toast((r.ok ? '🤝 ' : '') + r.msg, r.ok ? 'ok' : 'warn');
-        done();
-      },
+      extraButtons: [
+        { label: 'Nhận, xếp lịch sau', cls: 'flex-1', onClick: () => accept(false) },
+        { label: '✕ Từ chối', cls: 'flex-1 btn-rose', onClick: () => { G.Works.declineInvite(ev); UI.toast(`Đã từ chối lời mời của ${p.name}.`); done(); } },
+      ],
+      steps: [{ text: `Báo cáo {boss}: <b>${U.esc(p.name)}</b> vừa gửi lời mời riêng cho <b>${U.esc(A().name(a))}</b>. Đây là thông tin chi tiết, {boss} quyết định nhé. Nhận rồi thì nhớ xếp vào Lịch, không là bị tính vắng mặt.`, detail, expr: 'joy' }],
+      onDone: (accepted) => { if (!accepted) { done(); return; } accept(true); },
     });
     const slot = m.body.querySelector('[data-av]');
     if (slot) slot.replaceWith(UI.avatar(a.appearance, 36, A().expression(a), 'rounded bg-cream shrink-0'));
@@ -168,27 +172,33 @@
     const overlap = G.Works.active().some((x) => x.kind === 'acting' && x.artistIds.includes(a.id));
     const detail = `<div class="rounded-xl border-[3px] border-ink bg-white p-2">
       <p class="text-sm font-extrabold">${U.esc(t.name)} "${U.esc(c.title)}"</p>
-      <p class="mb-2 text-[11px] font-bold text-ink/60">Thể loại ${U.esc(c.genre)} · Vai ${U.esc(c.role.toLowerCase())}</p>
+      <p class="mb-2 text-[11px] font-bold text-ink/60">Thể loại ${U.esc(c.genre)} · Vai ${U.esc(c.role.toLowerCase().replace(/^vai /, ""))}</p>
       ${UI.infoGrid([
         ['Cát-xê', U.moneyShort(c.pay), 'bg-butter'],
+        ['Khởi quay', U.fmtDM(Math.max(c.shootStart || 0, G.state.day + 2)), 'bg-peach'],
         ['Thời gian quay', c.type === 'drama' ? `${c.episodes} tập · ${c.days} ngày` : c.type === 'film' ? U.duration(c.days) : '1 ngày', 'bg-white'],
         ['Thanh toán', '30% khi nhận · 70% khi xong', 'bg-white'],
         [c.tour ? 'Cine tour' : 'Fan dự kiến', c.tour ? `${c.tour} ngày sau đóng máy` : `+${G.Fans.fmt(t.fans * 0.6)}–${G.Fans.fmt(t.fans * 1.5)}`, 'bg-lav'],
       ])}
       ${overlap ? `<p class="mt-2 rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1 text-[11px] font-bold text-rose">⚠️ ${U.esc(A().name(a))} đang có phim khác. Nhận thêm sẽ mất ${D.MULTI_FILM_REP} danh tiếng và tăng antifan.</p>` : ''}
     </div>`;
+    const accept = (place) => {
+      const r = G.Works.acceptRole(w);
+      if (r.ok && place && r.work) G.SchedUI.placeAll(r.work);
+      const msg = r.ok && place && r.work ? `Đã nhận vai và xếp lịch quay ${U.fmtDM(r.work.start)}–${U.fmtDM(r.work.filmEnd)} vào Lịch.` : r.msg;
+      UI.toast((r.ok ? '🎬 ' : '') + msg + (r.lines && r.lines.length ? ' ' + r.lines.join(' ') : ''), r.lines && r.lines.length ? 'warn' : 'ok');
+      done();
+    };
     G.NPC.dialog('dept', {
       closable: false,
-      finalLabel: '✓ Nhận vai',
+      finalLabel: '✓ Nhận vai & xếp lịch quay',
       finalClass: 'btn-mint',
-      extraButtons: [{ label: '✕ Từ chối', cls: 'flex-1 btn-rose', onClick: () => { A().diary(a, `Công ty từ chối vai trong "${c.title}".`); UI.toast('Đã từ chối lời mời đóng phim.'); done(); } }],
-      steps: [{ text: `Tin vui {boss}! <b>${U.esc(A().name(a))}</b> đã qua buổi thử vai. Đoàn phim muốn ký ngay.`, detail, expr: 'joy' }],
-      onDone: (ok) => {
-        if (!ok) return;
-        const r = G.Works.acceptRole(w);
-        UI.toast((r.ok ? '🎬 ' : '') + r.msg + (r.lines && r.lines.length ? ' ' + r.lines.join(' ') : ''), r.lines && r.lines.length ? 'warn' : 'ok');
-        done();
-      },
+      extraButtons: [
+        { label: 'Nhận, xếp lịch sau', cls: 'flex-1', onClick: () => accept(false) },
+        { label: '✕ Từ chối', cls: 'flex-1 btn-rose', onClick: () => { A().diary(a, `Công ty từ chối vai trong "${c.title}".`); UI.toast('Đã từ chối lời mời đóng phim.'); done(); } },
+      ],
+      steps: [{ text: `Tin vui {boss}! <b>${U.esc(A().name(a))}</b> đã qua buổi thử vai. Đoàn phim muốn ký ngay. Nhận vai rồi thì phải xếp lịch quay vào Lịch, vắng ${D.FILM_ABSENT_LIMIT} buổi là bị thay vai đó.`, detail, expr: 'joy' }],
+      onDone: (ok) => { if (!ok) { done(); return; } accept(true); },
     });
   };
 

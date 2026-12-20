@@ -284,7 +284,7 @@
   };
 
   /* ================= QUA THÁNG ================= */
-  const STOP_LABEL = { hospital: 'có nghệ sĩ nhập viện', contractNotice: 'hợp đồng sắp hết hạn', contractEnd: 'hợp đồng đã hết hạn', scandal: 'có scandal', terminate: 'nghệ sĩ đòi chấm dứt hợp đồng', quitRequest: 'thực tập sinh xin nghỉ', dating: 'phát hiện thực tập sinh hẹn hò', traineeEval: 'cần đánh giá thực tập sinh', weight: 'yêu cầu giảm cân', castingOffer: 'có kết quả thử vai', invite: 'có lời mời lớn' };
+  const STOP_LABEL = { hospital: 'có nghệ sĩ nhập viện', contractNotice: 'hợp đồng sắp hết hạn', contractEnd: 'hợp đồng đã hết hạn', scandal: 'có scandal', terminate: 'nghệ sĩ đòi chấm dứt hợp đồng', quitRequest: 'thực tập sinh xin nghỉ', dating: 'phát hiện thực tập sinh hẹn hò', traineeEval: 'cần đánh giá thực tập sinh', weight: 'yêu cầu giảm cân', castingOffer: 'có kết quả thử vai', invite: 'có lời mời lớn', schedReminder: 'có lịch đã nhận chưa xếp vào Lịch' };
   UI.skipMonth = function () {
     const r = G.Time.skipMonth();
     if (!r) return;

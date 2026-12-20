@@ -169,7 +169,7 @@
   };
 
   /* Qua tháng: tua 30 ngày, tự dừng khi có sự kiện quan trọng */
-  const CRITICAL = ['hospital', 'contractNotice', 'contractEnd', 'scandal', 'terminate', 'quitRequest', 'dating', 'traineeEval', 'weight', 'castingOffer'];
+  const CRITICAL = ['hospital', 'contractNotice', 'contractEnd', 'scandal', 'terminate', 'quitRequest', 'dating', 'traineeEval', 'weight', 'castingOffer', 'schedReminder'];
   T.isCritical = function (ev) {
     if (ev.critical || CRITICAL.includes(ev.type)) return true;
     if (ev.type === 'invite') { const p = G.Works.partner(ev.partnerId); return !!(p && p.tier >= 3); }

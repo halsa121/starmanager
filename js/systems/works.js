@@ -68,15 +68,16 @@
     const pay = Math.round(p.job.pay * t.mult / 100000) * 100000;
     const w = W.bookJob(a, p, pay, false);
     if (!w) return { ok: false, msg: 'Lịch kín quá, không còn ngày trống trong năm nay.' };
-    return { ok: true, work: w, msg: `Chốt hợp đồng ${U.moneyShort(pay)}! ${A().name(a)} đi làm từ ${U.fmtDM(w.start)}.` };
+    return { ok: true, work: w, msg: `Chốt hợp đồng ${U.moneyShort(pay)}! Ngày làm việc ${U.fmtDM(w.start)}. Nhớ xếp vào app Lịch, không sẽ bị tính vắng mặt.` };
   };
 
-  W.bookJob = function (a, p, pay, invited) {
+  W.jobLead = () => { const J = D.JOB_START; return U.chance(J.farChance) ? U.ri(J.far[0], J.far[1]) : U.ri(J.near[0], J.near[1]); };
+  W.bookJob = function (a, p, pay, invited, from) {
     const s = G.state;
-    const start = Sc().firstFree([a.id], p.job.days, s.day + 1);
+    const start = Sc().firstFree([a.id], p.job.days, Math.max(s.day + 2, from || s.day + W.jobLead()));
     if (start === null) return null;
     const w = newWork({ kind: 'job', title: `${p.job.title} – ${p.name}`, ref: { type: 'artist', id: a.id }, artistIds: [a.id], start, end: start + p.job.days - 1, partnerId: p.id, pay, invited });
-    Sc().addWork(a.id, 'job', w.start, w.end, w.id);
+    W.addSlot(w, 'job', w.start, w.end);
     A().diary(a, `Nhận lời ${p.job.title.toLowerCase()} cho ${p.name}${invited ? ' (được mời)' : ''}.`);
     G.autosave();
     return w;
@@ -92,16 +93,16 @@
       const ps = D.PARTNERS.filter((p) => W.meets(a, p).ok && !W.cooldown(p)).sort((x, y) => y.tier - x.tier);
       if (!ps.length) continue;
       const p = ps[0].invitedOnly || U.chance(0.6) ? ps[0] : U.pick(ps);
-      s.eventQueue.push({ type: 'invite', artistId: a.id, partnerId: p.id, pay: Math.round(p.job.pay * U.rf(1.05, 1.25) / 100000) * 100000 });
+      s.eventQueue.push({ type: 'invite', artistId: a.id, partnerId: p.id, pay: Math.round(p.job.pay * U.rf(1.05, 1.25) / 100000) * 100000, from: s.day + W.jobLead() });
       return;
     }
   };
   W.acceptInvite = function (ev) {
     const a = A().byId(ev.artistId), p = W.partner(ev.partnerId);
     if (!a || !p) return { ok: false, msg: 'Lời mời không còn hiệu lực.' };
-    const w = W.bookJob(a, p, ev.pay, true);
+    const w = W.bookJob(a, p, ev.pay, true, ev.from);
     if (!w) return { ok: false, msg: 'Lịch kín, không nhận được.' };
-    return { ok: true, msg: `Đã nhận lời ${p.name}. Bắt đầu ${U.fmtDM(w.start)}.` };
+    return { ok: true, work: w, msg: `Đã nhận lời ${p.name}. Ngày làm việc ${U.fmtDM(w.start)}, nhớ xếp vào app Lịch.` };
   };
   W.declineInvite = function (ev) { G.state.partnerCooldown[ev.partnerId] = G.state.day + 3; };
 
@@ -284,6 +285,8 @@
       const req = U.ri(type === 'film' ? 40 : 20, type === 'film' ? 75 : 60) + (tier === 'lead' ? 8 : 0) - (child ? 12 : 0);
       const lvl = (req - 15) / 70;
       const c = { id: U.uid('c'), type, title, genre: gen.name, genreKey: gk, role, tier, child, gender: tier === 'cameo' ? null : female ? 'Nữ' : 'Nam', req: Math.max(10, req), deadline: s.day + U.ri(10, 20) };
+      const SS = D.SHOOT_START;
+      c.shootStart = c.deadline + (U.chance(SS.farChance) ? U.ri(SS.far[0], SS.far[1]) : U.ri(SS.near[0], SS.near[1]));
       if (type === 'drama') { c.episodes = U.pick(t.episodes); c.days = Math.round(c.episodes / D.EPISODES_PER_MONTH * 30); c.pay = Math.round((t.pay[0] + (t.pay[1] - t.pay[0]) * lvl) * (tier === 'lead' ? 1.6 : child ? 0.6 : 1) / 100000) * 100000 * c.episodes; }
       else if (type === 'film') { c.days = U.pick([90, 120, 180, 240, 365, 540, 730, 1095]); c.tour = U.ri(t.cineTour[0], t.cineTour[1]); c.pay = Math.round((t.pay[0] + (t.pay[1] - t.pay[0]) * lvl * (c.days / 1095 + 0.3)) * (tier === 'lead' ? 1.5 : child ? 0.5 : 1) / 1e6) * 1e6; }
       else { c.days = 1; c.pay = Math.round((t.pay[0] + (t.pay[1] - t.pay[0]) * lvl) / 100000) * 100000; }
@@ -308,7 +311,7 @@
     if (!chk.ok) return { ok: false, msg: chk.why };
     const day = Sc().firstFree([a.id], 1, s.day + 1);
     if (day === null || day > c.deadline) return { ok: false, msg: 'Không còn ngày trống trước hạn thử vai.' };
-    const w = newWork({ kind: 'audition', title: `Thử vai ${c.role.toLowerCase()} "${c.title}"`, ref: { type: 'artist', id: a.id }, artistIds: [a.id], start: day, end: day, castingId: c.id, casting: Object.assign({}, c) });
+    const w = newWork({ kind: 'audition', title: `Thử vai ${c.role.toLowerCase().replace(/^vai /, "")} "${c.title}"`, ref: { type: 'artist', id: a.id }, artistIds: [a.id], start: day, end: day, castingId: c.id, casting: Object.assign({}, c) });
     Sc().addWork(a.id, 'audition', day, day, w.id);
     G.autosave();
     return { ok: true, msg: `${A().name(a)} sẽ đi thử vai ngày ${U.fmtDM(day)}.` };
@@ -326,7 +329,7 @@
       A().diary(a, `Thử vai "${c.title}" thành công! Đang chờ công ty quyết định.`);
     } else {
       a.mood = U.clamp(a.mood - 4, 0, 100);
-      A().diary(a, `Trượt vai ${c.role.toLowerCase()} trong "${c.title}". Phải tập diễn nhiều hơn.`);
+      A().diary(a, `Trượt vai ${c.role.toLowerCase().replace(/^vai /, "")} trong "${c.title}". Phải tập diễn nhiều hơn.`);
       G.UI && G.UI.toast(`🎭 ${A().name(a)} chưa qua buổi thử vai "${c.title}".`);
     }
   }
@@ -336,13 +339,14 @@
     const a = A().byId(auditionW.artistIds[0]);
     const c = auditionW.casting;
     if (!a) return { ok: false, msg: 'Không tìm thấy diễn viên.' };
-    const start = s.day + 1;
+    const start = Math.max(c.shootStart || 0, s.day + 2);
     const filmEnd = start + c.days - 1;
     const overlap = W.active().some((w) => w.kind === 'acting' && w.artistIds.includes(a.id) && (w.phase || 'filming') === 'filming' && w.start <= filmEnd && (w.filmEnd ?? w.end) >= start);
     const upfront = Math.round(c.pay * 0.3);
     const share = W.share([a.id]);
     const w = newWork({ kind: 'acting', actType: c.type, title: `${D.ACTING_TYPES[c.type].name} "${c.title}"`, film: c.title, ref: { type: 'artist', id: a.id }, artistIds: [a.id], start, end: filmEnd, filmEnd, phase: 'filming', role: c.role, tier: c.tier, genre: c.genre, genreKey: c.genreKey || null, pay: c.pay, episodes: c.episodes || 0, tour: c.tour || 0 });
-    Sc().addWork(a.id, 'filming', start, filmEnd, w.id);
+    W.addSlot(w, 'filming', start, filmEnd);
+    w.upfront = Math.round(upfront * share);
     G.addIncome(upfront * share, `Tạm ứng 30% cát-xê "${c.title}" – ${A().name(a)}`);
     const st = s.castings.find((x) => x.id === c.id); if (st) st.taken = true;
     const lines = [];
@@ -351,11 +355,11 @@
       if (G.Drama) G.Drama.scandal(a, 'multifilm');
       lines.push(`⚠️ Nhận nhiều phim cùng lúc: Danh tiếng −${D.MULTI_FILM_REP}, dính chỉ trích "chạy show".`);
     } else {
-      G.Social.news({ title: `${A().name(a)} nhận vai ${c.role.toLowerCase()} trong "${c.title}"`, body: `Dự án ${String(c.genre).toLowerCase()} dự kiến ${c.type === 'drama' ? `dài ${c.episodes} tập` : c.type === 'film' ? 'ra rạp sau khi hoàn tất hậu kỳ' : 'lên sóng sau hậu kỳ'}.`, heat: 18 + (c.tier === 'lead' ? 18 : 6) + (c.type === 'film' ? 10 : 0), tag: 'Điện ảnh', ref: w.ref });
+      G.Social.news({ title: `${A().name(a)} nhận vai ${c.role.toLowerCase().replace(/^vai /, "")} trong "${c.title}"`, body: `Dự án ${String(c.genre).toLowerCase()} dự kiến ${c.type === 'drama' ? `dài ${c.episodes} tập` : c.type === 'film' ? 'ra rạp sau khi hoàn tất hậu kỳ' : 'lên sóng sau hậu kỳ'}.`, heat: 18 + (c.tier === 'lead' ? 18 : 6) + (c.type === 'film' ? 10 : 0), tag: 'Điện ảnh', ref: w.ref });
     }
-    A().diary(a, `Chính thức nhận vai ${c.role.toLowerCase()} trong "${c.title}".`);
+    A().diary(a, `Chính thức nhận vai ${c.role.toLowerCase().replace(/^vai /, "")} trong "${c.title}".`);
     G.autosave();
-    return { ok: true, lines, msg: `Đã nhận vai. Quay từ ${U.fmtDM(start)} tới ${U.fmtDM(filmEnd)}, sau đó vào hậu kỳ.` };
+    return { ok: true, lines, work: w, msg: `Đã nhận vai. Khởi quay ${U.fmtDM(start)}, đóng máy dự kiến ${U.fmtDM(filmEnd)}. Nhớ xếp lịch quay vào app Lịch, vắng ${D.FILM_ABSENT_LIMIT} ngày là bị loại khỏi đoàn phim.` };
   };
 
   /* ---- Phim: quay → hậu kỳ (chờ lên sóng) → họp báo → công chiếu/lên sóng → (cine tour) ---- */
@@ -383,8 +387,8 @@
     w.pressDay = w.actType === 'cameo' ? null : w.releaseDay - U.ri(D.PRESSCON_LEAD[0], D.PRESSCON_LEAD[1]);
     Sc().removeWork(w.id, s.day + 1);
     if (a) {
-      if (w.pressDay) Sc().addWork(a.id, 'presscon', w.pressDay, w.pressDay, w.id);
-      Sc().addWork(a.id, 'premiere', w.releaseDay, w.releaseDay, w.id);
+      if (w.pressDay) W.addSlot(w, 'presscon', w.pressDay, w.pressDay);
+      W.addSlot(w, 'premiere', w.releaseDay, w.releaseDay);
     }
     const share = W.share(w.artistIds);
     const rest = Math.round(w.pay * 0.7 * share);
@@ -406,8 +410,7 @@
       a.reputation = U.clamp(a.reputation - 4, 0, 100);
       F().add(a, -Math.round(a.fanCasual * 0.015), 0, Math.round(a.fans * 0.01) + 20);
       a.mood = U.clamp(a.mood - 12, 0, 100);
-      Sc().removeWork(w.id, s.day);
-      Sc().addWork(a.id, 'premiere', w.releaseDay, w.releaseDay, w.id);
+      s.schedules = s.schedules.filter((e) => !(e.workId === w.id && e.activity === 'presscon'));
       A().diary(a, `Đoàn phim "${film}" không cho mình dự họp báo vì scandal. Buồn và xấu hổ quá.`);
       G.Social.news({ title: `${A().name(a)} vắng mặt tại họp báo "${film}"`, body: 'Đoàn phim được cho là chủ động gạch tên diễn viên đang vướng ồn ào để bảo vệ dự án.', heat: 80, tag: 'Điện ảnh', ref: w.ref, force: true });
       if (G.Drama) G.Drama.gossipPost(U.pick(D.HONGBIEN.barred).replace(/\{name\}/g, A().name(a)).replace(/\{film\}/g, film), a);
@@ -415,6 +418,13 @@
       return null;
     }
     if (!A().available(a)) { w.hype = 1; return null; }
+    if (w.pressAbsent) {
+      w.hype = 0.75;
+      a.reputation = U.clamp(a.reputation - 3, 0, 100);
+      A().diary(a, `Lỡ buổi họp báo "${film}" vì lịch không được xếp. Đoàn phim chắc giận lắm.`);
+      G.Social.news({ title: `${A().name(a)} vắng mặt không lý do tại họp báo "${film}"`, body: 'Ê-kíp phải xin lỗi báo chí vì diễn viên không xuất hiện như đã thông báo.', heat: 62, tag: 'Điện ảnh', ref: w.ref });
+      return null;
+    }
     w.hype = 1.12 + a.stats.improv / 500 + a.stats.visual / 800;
     a.reputation = U.clamp(a.reputation + 1, 0, 100);
     const g = F().gain(a, D.ACTING_TYPES[w.actType].fans * 0.12 * U.rf(0.7, 1.3), 0.08);
@@ -431,7 +441,8 @@
     w.releaseYear = U.dateParts(s.day).y; // tính giải thưởng theo năm lên sóng
     if (!a) { w.status = 'done'; w.phase = 'released'; return null; }
     const t = D.ACTING_TYPES[w.actType];
-    const hype = w.hype || 1;
+    const hype = (w.hype || 1) * (w.premiereAbsent ? 0.85 : 1);
+    if (w.premiereAbsent) a.reputation = U.clamp(a.reputation - 1, 0, 100);
     const q = U.clamp((a.stats.acting * 0.7 + a.stats.visual * 0.3) / 70 * U.rf(0.7, 1.3), 0.3, 1.8);
     const g = F().gain(a, t.fans * q * (w.tier === 'lead' ? 1.6 : 1) * hype * (w.barred ? 0.7 : 1), 0.1);
     const repD = Math.round((w.actType === 'film' ? 5 : w.actType === 'drama' ? 3 : 1) * q * Math.min(1.2, hype));
@@ -445,12 +456,13 @@
     const verb = w.actType === 'film' ? 'ra rạp' : 'lên sóng';
     A().diary(a, `"${film}" đã chính thức ${verb}! ${metric}. Có thêm ${g.toLocaleString('vi-VN')} fan.`);
     G.Social.news({ title: q * hype > 1.25 ? `Diễn xuất của ${A().name(a)} trong "${film}" gây sốt` : `"${film}" chính thức ${verb}, ${A().name(a)} được chú ý`, body: `${metric}. Vai ${String(w.role).toLowerCase()} giúp ${A().name(a)} có thêm nhiều khán giả mới.`, heat: 22 + (w.actType === 'film' ? 22 : w.actType === 'drama' ? 12 : 4) + q * hype * 12, tag: 'Điện ảnh', ref: w.ref });
-    const lines = [`📺 ${metric}`, `⭐ Danh tiếng +${repD}`, `💗 +${g.toLocaleString('vi-VN')} fan${w.barred ? ' (giảm vì vắng họp báo)' : hype > 1 ? ' (nhờ họp báo)' : ''}`];
+    const lines = [`📺 ${metric}`, `⭐ Danh tiếng +${repD}`, `💗 +${g.toLocaleString('vi-VN')} fan${w.barred || w.pressAbsent ? ' (giảm vì vắng họp báo)' : hype > 1 ? ' (nhờ họp báo)' : ''}`];
+    if (w.premiereAbsent) lines.push('😶 Không có mặt ở buổi công chiếu vì lịch chưa xếp: fan hơi hụt hẫng.');
     if (w.tour) {
       w.phase = 'tour';
-      w.end = s.day + w.tour;
-      Sc().addWork(a.id, 'cinetour', s.day + 1, w.end, w.id);
-      lines.push(`✈️ Cine tour ${w.tour} ngày bắt đầu từ ngày mai.`);
+      w.end = s.day + 2 + w.tour;
+      W.addSlot(w, 'cinetour', s.day + 3, w.end);
+      lines.push(`✈️ Cine tour ${w.tour} ngày bắt đầu ${U.fmtDM(s.day + 3)}. Nhớ xếp vào app Lịch.`);
     } else {
       w.phase = 'released';
       w.status = 'done';
@@ -477,6 +489,123 @@
     return null;
   }
 
+  /* ================= LỊCH TRÌNH CẦN XẾP =================
+     Việc nhận từ bên ngoài (quay phim, công việc đối tác, họp báo, công chiếu, cine tour) có ngày cố định
+     nhưng giám đốc phải tự xếp vào Lịch. Tới ngày mà chưa xếp thì tính là vắng mặt. */
+  W.addSlot = function (w, act, start, end) {
+    w.slots = w.slots || [];
+    const sl = { id: U.uid('sl'), act, start, end, placed: false };
+    w.slots.push(sl);
+    return sl;
+  };
+  /* Các lịch chưa xếp (của một nghệ sĩ hoặc tất cả) */
+  W.pending = function (artistId) {
+    const s = G.state;
+    const out = [];
+    W.active().forEach((w) => {
+      if (!w.slots) return;
+      if (artistId && !w.artistIds.includes(artistId)) return;
+      w.slots.forEach((sl) => { if (!sl.placed && !sl.missed && sl.end >= s.day) out.push({ w, sl }); });
+    });
+    return out.sort((x, y) => x.sl.start - y.sl.start);
+  };
+  W.slotLabel = (w, sl) => `${D.SLOT_LABEL[sl.act] || D.ACTIVITIES[sl.act].name}: ${w.film ? `"${w.film}"` : w.title}`;
+  /* Ngày trùng với lịch công việc khác đã xếp */
+  W.slotConflicts = function (w, sl) {
+    const s = G.state;
+    const from = Math.max(sl.start, s.day);
+    const soft = sl.act === 'filming' || sl.act === 'cinetour';
+    const hits = new Set();
+    w.artistIds.forEach((id) => {
+      s.schedules.forEach((e) => {
+        if (e.artistId !== id || !e.workId || e.workId === w.id || e.end < from || e.start > sl.end) return;
+        const eSoft = e.activity === 'filming' || e.activity === 'cinetour';
+        if (soft && eSoft) return; // hai phim chồng nhau đã bị tính "chạy show" lúc nhận vai
+        const ow = W.byId(e.workId);
+        if (ow) hits.add(ow.title);
+      });
+    });
+    return [...hits];
+  };
+  W.placeSlot = function (w, slId) {
+    const s = G.state;
+    const sl = (w.slots || []).find((x) => x.id === slId);
+    if (!sl || w.status !== 'active') return { ok: false, msg: 'Lịch này không còn hiệu lực.' };
+    if (sl.placed) return { ok: false, msg: 'Đã có trong lịch rồi.' };
+    if (sl.end < s.day) return { ok: false, msg: 'Đã quá ngày của lịch này.' };
+    const clash = W.slotConflicts(w, sl);
+    w.artistIds.forEach((id) => Sc().addWork(id, sl.act, Math.max(sl.start, s.day), sl.end, w.id));
+    sl.placed = true;
+    const names = w.artistIds.map((id) => A().byId(id)).filter(Boolean).map((a) => A().name(a)).join(', ');
+    G.autosave();
+    return { ok: true, clash, msg: `Đã xếp ${(D.SLOT_LABEL[sl.act] || '').toLowerCase()} cho ${names}: ${U.fmtDM(Math.max(sl.start, s.day))}${sl.end > sl.start ? `–${U.fmtDM(sl.end)}` : ''}.${clash.length ? ` Trùng ngày với: ${clash.join(', ')} (ngày trùng sẽ ưu tiên việc ngắn).` : ''}` };
+  };
+
+  /* Mỗi sáng: nhắc các lịch sắp tới mà chưa xếp */
+  W.remind = function () {
+    const s = G.state;
+    const items = W.pending().filter(({ sl }) => !sl.reminded && sl.start - s.day <= D.SCHED_REMIND_DAYS);
+    if (!items.length) return;
+    items.forEach(({ sl }) => { sl.reminded = true; });
+    s.eventQueue.push({ type: 'schedReminder', items: items.map(({ w, sl }) => ({ workId: w.id, slotId: sl.id })) });
+  };
+
+  /* Mỗi tối: lịch tới ngày mà chưa xếp thì tính vắng mặt */
+  W.checkAbsence = function () {
+    const s = G.state;
+    W.active().forEach((w) => {
+      if (!w.slots) return;
+      w.slots.forEach((sl) => {
+        if (sl.placed || sl.missed || sl.start > s.day || sl.end < s.day || w.status !== 'active') return;
+        const a = A().byId(w.artistIds[0]);
+        if (!a || a.hospital) return;
+        const name = A().name(a);
+        const lines = [];
+        if (sl.act === 'job') {
+          const p = W.partner(w.partnerId);
+          sl.missed = true;
+          w.status = 'failed';
+          Sc().removeWork(w.id, s.day);
+          a.reputation = U.clamp(a.reputation - 4, 0, 100);
+          F().add(a, -Math.round(a.fanCasual * 0.01), 0, U.ri(5, 20));
+          if (p) s.partnerCooldown[p.id] = s.day + 45;
+          A().diary(a, `Lỡ hẹn với ${p ? p.name : 'đối tác'} vì không ai xếp lịch cho mình. Ngại quá trời.`);
+          G.Social.news({ title: `${name} vắng mặt trong buổi làm việc với ${p ? p.name : 'đối tác'}`, body: 'Phía nhãn hàng cho biết đã chờ cả buổi nhưng nghệ sĩ không xuất hiện, hợp đồng bị hủy.', heat: 48 + (p ? p.tier * 6 : 0), tag: 'Hậu trường', ref: w.ref });
+          lines.push(`❌ ${name} không có mặt: ${w.title}`, '📉 Hợp đồng bị hủy, không có thù lao. Danh tiếng −4.', p ? `🚫 ${p.name} không muốn làm việc lại trong 45 ngày.` : '');
+        } else if (sl.act === 'filming') {
+          w.absent = (w.absent || 0) + 1;
+          a.reputation = U.clamp(a.reputation - 1, 0, 100);
+          if (w.absent >= Math.min(D.FILM_ABSENT_LIMIT, sl.end - sl.start + 1)) {
+            sl.missed = true;
+            w.status = 'cancelled';
+            Sc().removeWork(w.id, s.day);
+            a.reputation = U.clamp(a.reputation - 5, 0, 100);
+            if (w.upfront) G.spend(w.upfront, `Hoàn tạm ứng cát-xê "${w.film}" – ${name}`);
+            A().diary(a, `Bị loại khỏi đoàn phim "${w.film}" vì vắng mặt nhiều ngày. Tiếc quá.`);
+            G.Social.news({ title: `${name} bị thay vai trong "${w.film}" vì liên tục vắng mặt`, body: 'Đoàn phim cho biết đã nhiều lần liên hệ nhưng diễn viên không có mặt ở phim trường.', heat: 70, tag: 'Điện ảnh', ref: w.ref, force: true });
+            if (G.Drama) G.Drama.gossipPost(`🍿 Hóng nè: ${name} bị đoàn phim "${w.film}" thay vai vì vắng mặt mấy ngày liền. Công ty quản lý kiểu gì vậy trời?`, a);
+            lines.push(`🎬 ${name} bị loại khỏi "${w.film}" sau ${w.absent} ngày vắng mặt.`, `💸 Phải hoàn tạm ứng cát-xê${w.upfront ? `: ${U.money(w.upfront)}` : ''}.`, '📉 Danh tiếng −5, báo chí đưa tin.');
+          } else if (w.absent === 1) {
+            lines.push(`🎬 ${name} vắng buổi quay "${w.film}" hôm nay vì lịch quay chưa được xếp.`, `⚠️ Vắng ${D.FILM_ABSENT_LIMIT} ngày là bị loại khỏi đoàn phim. Danh tiếng −1.`);
+          }
+        } else if (sl.act === 'presscon') {
+          sl.missed = true;
+          w.pressAbsent = true;
+          lines.push(`🎙 ${name} không có mặt ở họp báo "${w.film}" vì chưa xếp lịch.`, '📉 Độ nóng của phim giảm, danh tiếng −3.');
+        } else if (sl.act === 'premiere') {
+          sl.missed = true;
+          w.premiereAbsent = true;
+          lines.push(`★ ${name} vắng buổi công chiếu "${w.film}" vì chưa xếp lịch.`, '📉 Fan mới ít hơn một chút, danh tiếng −1.');
+        } else if (sl.act === 'cinetour') {
+          w.tourAbsent = (w.tourAbsent || 0) + 1;
+          if (w.tourAbsent <= 5) a.reputation = U.clamp(a.reputation - 1, 0, 100);
+          if (w.tourAbsent === 1) lines.push(`✈️ ${name} không đi cine tour "${w.film}" vì lịch chưa xếp. Mỗi ngày vắng mất 1 danh tiếng.`);
+        }
+        if (lines.filter(Boolean).length) s.eventQueue.push({ type: 'absent', artistId: a.id, workId: w.id, lines: lines.filter(Boolean) });
+      });
+    });
+  };
+
   /* ================= VÒNG ĐỜI ================= */
   /* Nghệ sĩ nhập viện / hồi phục: rút khỏi mọi công việc từ hôm nay */
   W.dropArtist = function (a) {
@@ -500,6 +629,7 @@
   /* Mỗi tối: đánh dấu hoạt động, hoàn thành công việc tới hạn */
   W.evening = function () {
     const s = G.state;
+    W.checkAbsence();
     W.active().forEach((w) => {
       const busy = w.kind === 'acting' ? (w.phase || 'filming') === 'filming' || w.phase === 'tour' || s.day === w.pressDay || s.day === w.releaseDay : true;
       if (busy && w.start <= s.day && w.end >= s.day && w.kind !== 'audition') { const e = F().entity(w.ref); if (e) F().markActive(e); }
@@ -525,5 +655,6 @@
   W.morning = function () {
     W.rollInvites();
     W.refreshCastings();
+    W.remind();
   };
 })();

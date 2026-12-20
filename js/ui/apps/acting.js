@@ -44,10 +44,10 @@
       G.Works.refreshCastings();
       const mine = s.works.filter((w) => (w.kind === 'audition' || w.kind === 'acting') && w.status === 'active');
       el.innerHTML = `
-        <p class="mx-3 mt-3 text-[11px] font-bold text-ink/60">Diễn viên nhí (dưới 18) và diễn viên trưởng thành (từ 18) có vai riêng. Phim truyền hình: 12 tập = 1 tháng quay. Điện ảnh: 3 tháng đến 3 năm, kèm cine tour sau khi ra rạp. Đóng máy xong phim vào <b>hậu kỳ</b> rồi mới lên sóng, có <b>họp báo</b> trước ngày phát sóng. <b class="text-rose">Nhận nhiều phim cùng lúc sẽ dính chỉ trích "chạy show".</b></p>
+        <p class="mx-3 mt-3 text-[11px] font-bold text-ink/60">Diễn viên nhí (dưới 18) và diễn viên trưởng thành (từ 18) có vai riêng. Phim truyền hình: 12 tập = 1 tháng quay. Điện ảnh: 3 tháng đến 3 năm, kèm cine tour sau khi ra rạp. Nhận vai xong phải <b>xếp lịch quay vào app Lịch</b>, vắng ${D.FILM_ABSENT_LIMIT} buổi là bị thay vai. Đóng máy xong phim vào <b>hậu kỳ</b> rồi mới lên sóng, có <b>họp báo</b> trước ngày phát sóng. <b class="text-rose">Nhận nhiều phim cùng lúc sẽ dính chỉ trích "chạy show".</b></p>
         ${mine.length ? `<h4 class="section-title mx-3 mb-1 mt-3">Đang thực hiện</h4><div class="mx-3 space-y-1">${mine.map((w) => {
           const a = A().byId(w.artistIds[0]);
-          return `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold"><p class="truncate">${w.kind === 'audition' ? '◎' : '🎬'} ${U.esc(w.title)}</p><p class="text-[10px] text-ink/60">${a ? U.esc(A().name(a)) : ''} · ${w.kind === 'audition' ? `Thử vai ngày ${U.fmtDM(w.start)}` : (w.phase || 'filming') === 'filming' ? `Đang quay tới ${U.fmtDM(w.filmEnd ?? w.end)}` : w.phase === 'post' ? `Đang hậu kỳ · ${w.actType === 'film' ? 'ra rạp' : 'lên sóng'} ${U.fmtDM(w.releaseDay)}${w.pressDay ? ` · họp báo ${U.fmtDM(w.pressDay)}` : ''}` : `Cine tour tới ${U.fmtDM(w.end)}`}</p></div>`;
+          return `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold"><p class="truncate">${w.kind === 'audition' ? '◎' : '🎬'} ${U.esc(w.title)}</p><p class="text-[10px] text-ink/60">${a ? U.esc(A().name(a)) : ''} · ${w.kind === 'audition' ? `Thử vai ngày ${U.fmtDM(w.start)}` : (w.phase || 'filming') === 'filming' ? (w.start > s.day ? `Khởi quay ${U.fmtDM(w.start)}` : `Đang quay tới ${U.fmtDM(w.filmEnd ?? w.end)}`) + ((w.slots || []).some((x) => !x.placed && !x.missed) ? ' · <span class="text-rose">⏳ Chưa xếp lịch quay</span>' : '') + (w.absent ? ` · vắng ${w.absent} buổi` : '') : w.phase === 'post' ? `Đang hậu kỳ · ${w.actType === 'film' ? 'ra rạp' : 'lên sóng'} ${U.fmtDM(w.releaseDay)}${w.pressDay ? ` · họp báo ${U.fmtDM(w.pressDay)}` : ''}` : `Cine tour tới ${U.fmtDM(w.end)}`}</p></div>`;
         }).join('')}</div>` : ''}
         <div class="mx-3 mt-3 flex items-center justify-between"><h4 class="section-title">Bảng tuyển vai</h4><span class="text-[10px] font-bold text-ink/50">Cập nhật mỗi tuần</span></div>
         <div class="space-y-2 px-3 pb-3 pt-1" data-list></div>`;
@@ -60,7 +60,7 @@
           <div class="mt-1 flex flex-wrap gap-1 text-[10px]">
             <span class="chip bg-cream">${c.child ? '👶 Diễn viên nhí <18' : '🧑 Từ 18 tuổi'}</span>${c.gender ? `<span class="chip bg-cream">${c.gender}</span>` : ''}
             <span class="chip bg-cream">Diễn xuất ~${c.req}</span><span class="chip bg-butter">💰 ${U.moneyShort(c.pay)}</span></div>
-          <p class="mt-1 text-[10px] font-bold text-ink/60">${lengthText(c)} · Hạn thử vai ${U.fmtDM(c.deadline)}</p>
+          <p class="mt-1 text-[10px] font-bold text-ink/60">${lengthText(c)} · Hạn thử vai ${U.fmtDM(c.deadline)}${c.shootStart ? ` · Khởi quay ${U.fmtDM(c.shootStart)}` : ''}</p>
           <button class="btn btn-sm btn-lav mt-1.5 w-full">Gửi nghệ sĩ đi thử vai</button></div>`);
         card.querySelector('button').onclick = () => pickActor(c);
         list.appendChild(card);
