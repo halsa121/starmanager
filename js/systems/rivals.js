@@ -143,8 +143,8 @@
       if (a.status !== 'debuted') { if (U.chance(0.2)) F().add(a, U.ri(0, 3), 0, 0); return; }
       const ag = Rv.byId(a.agencyId);
       const lv = ag ? ag.level : 1;
-      const base = (1 + a.reputation * 0.3 + a.stats.visual * 0.04) * (a.account ? 1.25 : 1) * (0.7 + lv * 0.15);
-      const casual = Math.round(base * U.rf(0.4, 1.3) + a.fanCasual * 0.0008);
+      const base = (1 + a.reputation * 0.3 + a.stats.visual * 0.04) * (a.account ? 1.25 : 1) * (0.7 + lv * 0.15) * D.FAN_RATE;
+      const casual = Math.round(base * U.rf(0.4, 1.3) + a.fanCasual * 0.0008 * D.FAN_RATE);
       const conv = Math.round(a.fanCasual * 0.0006);
       F().add(a, casual - conv, conv, -Math.ceil(a.anti * 0.01));
       if (U.chance(0.04) && a.reputation < 95) a.reputation++;

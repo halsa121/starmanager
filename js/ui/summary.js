@@ -131,22 +131,27 @@
   UI.EVENTS.invite = function (ev, done, a) {
     const p = G.Works.partner(ev.partnerId);
     if (!p) { done(); return; }
+    const offer = G.Works.inviteOffer(ev);
+    if (!offer) { G.Works.declineInvite(ev); UI.toast(`Lịch của ${A().name(a)} kín quá nên đành lỡ lời mời của ${p.name}.`, 'warn'); done(); return; }
     const share = G.Works.share([a.id]);
     const detail = `<div class="rounded-xl border-[3px] border-ink bg-white p-2">
-      <div class="mb-2 flex items-center gap-2"><span data-av></span><div class="min-w-0"><p class="truncate text-sm font-extrabold">${U.esc(p.job.title)}</p><p class="text-[11px] font-bold text-ink/60">${U.esc(p.name)} · ${D.DISTRICTS[p.district].name}${p.invitedOnly ? ' · <span class="text-[#7C5CFF]">Chỉ nhận lời mời</span>' : ''}</p></div></div>
+      <div class="mb-2 flex items-center gap-2"><span data-av></span><div class="min-w-0"><p class="truncate text-sm font-extrabold">${U.esc(offer.title)}</p><p class="text-[11px] font-bold text-ink/60">${U.esc(p.name)} · ${D.DISTRICTS[p.district].name}${p.invitedOnly ? ' · <span class="text-[#7C5CFF]">Chỉ nhận lời mời</span>' : ''}</p></div></div>
       ${UI.infoGrid([
-        ['Thù lao', U.moneyShort(ev.pay), 'bg-butter'],
-        ['Công ty nhận', U.moneyShort(ev.pay * share), 'bg-mint'],
-        ['Thời gian', `${p.job.days} ngày`, 'bg-white'],
-        ['Ngày làm việc', U.fmtDM(G.Schedule.firstFree([a.id], p.job.days, Math.max(G.state.day + 2, ev.from || G.state.day + 2)) ?? G.state.day + 2), 'bg-white'],
-        ['Danh tiếng', `+${p.job.rep}`, 'bg-peach'],
-        ['Fan dự kiến', `+${G.Fans.fmt(p.job.fans * 0.8)}–${G.Fans.fmt(p.job.fans * 1.3)}`, 'bg-lav'],
-      ])}</div>`;
+        ['Thù lao', U.moneyShort(offer.pay), 'bg-butter'],
+        ['Công ty nhận', U.moneyShort(offer.pay * share), 'bg-mint'],
+        ['Thời gian', `${offer.days} ngày`, 'bg-white'],
+        ['Ngày làm việc', U.fmtDM(offer.start) + (offer.end > offer.start ? `–${U.fmtDM(offer.end)}` : ''), 'bg-white'],
+        ['Danh tiếng', `+${offer.rep}`, 'bg-peach'],
+        ['Fan dự kiến', `+${G.Fans.fmt(offer.fans * 0.8)}–${G.Fans.fmt(offer.fans * 1.3)}`, 'bg-lav'],
+      ])}
+      <p class="mt-2 text-[11px] font-bold text-ink/60">📜 Nhận lời thì ký hợp đồng. Vắng mặt sẽ phải bồi thường ${Math.round((D.DEAL_PENALTY || 0.3) * 100)}% thù lao.</p></div>`;
     const accept = (place) => {
-      const r = G.Works.acceptInvite(ev);
-      if (r.ok && place && r.work) G.SchedUI.placeAll(r.work);
-      UI.toast((r.ok ? '🤝 ' : '') + (r.ok && place ? `Đã nhận lời ${p.name} và xếp vào lịch ngày ${U.fmtDM(r.work.start)}.` : r.msg), r.ok ? 'ok' : 'warn');
-      done();
+      G.Contract.openDeal(offer, (r) => {
+        if (!r) { G.Works.declineInvite(ev); UI.toast(`Không ký hợp đồng, lời mời của ${p.name} bị hủy.`, 'warn'); done(); return; }
+        if (place && r.work) G.SchedUI.placeAll(r.work);
+        UI.toast('📜 ' + (place ? `Đã ký với ${p.name} và xếp vào lịch ngày ${U.fmtDM(r.work.start)}.` : r.msg + ' Nhớ xếp vào Lịch nhé.'), 'ok');
+        done();
+      });
     };
     const m = G.NPC.dialog('dept', {
       closable: false,
@@ -156,7 +161,7 @@
         { label: 'Nhận, xếp lịch sau', cls: 'flex-1', onClick: () => accept(false) },
         { label: '✕ Từ chối', cls: 'flex-1 btn-rose', onClick: () => { G.Works.declineInvite(ev); UI.toast(`Đã từ chối lời mời của ${p.name}.`); done(); } },
       ],
-      steps: [{ text: `Báo cáo {boss}: <b>${U.esc(p.name)}</b> vừa gửi lời mời riêng cho <b>${U.esc(A().name(a))}</b>. Đây là thông tin chi tiết, {boss} quyết định nhé. Nhận rồi thì nhớ xếp vào Lịch, không là bị tính vắng mặt.`, detail, expr: 'joy' }],
+      steps: [{ text: `Báo cáo {boss}: <b>${U.esc(p.name)}</b> mời <b>${U.esc(A().name(a))}</b> tham gia <b>${U.esc(offer.title.charAt(0).toLowerCase() + offer.title.slice(1))}</b>. Nhận thì mình ký hợp đồng rồi xếp vào Lịch, không là bị tính vắng mặt đó ạ.`, detail, expr: 'joy' }],
       onDone: (accepted) => { if (!accepted) { done(); return; } accept(true); },
     });
     const slot = m.body.querySelector('[data-av]');

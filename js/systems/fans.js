@@ -17,7 +17,7 @@
     F.sync(e);
   };
   /* Cộng fan "mới" theo tỷ lệ 88% fan thường, 12% fan cứng */
-  F.gain = (e, n, coreRate = 0.12) => { n = Math.max(0, Math.round(n)); const core = Math.round(n * coreRate); F.add(e, n - core, core, 0); return n; };
+  F.gain = (e, n, coreRate = 0.12) => { n = Math.max(0, Math.round(n * G.D.FAN_GAIN_MULT)); const core = Math.round(n * coreRate); F.add(e, n - core, core, 0); return n; };
 
   F.loyalty = (e) => (e.fandom ? e.fandom.loyalty : 25);
   F.isGroup = (e) => !!e.members;
@@ -60,10 +60,10 @@
     const worked = idle <= 0;
     const groupBoost = F.isGroup(e) ? 1 + Math.min(1.5, e.members.length * 0.12) : 1;
     const own = F.members(e).some((m) => m.account) ? 1.25 : 1; // tài khoản cá nhân: fan lên nhanh hơn
-    let base = (1.2 + e.reputation * 0.35 + visual * 0.05 + skill * 0.04) * pub * cam * groupBoost * own;
+    let base = (1.2 + e.reputation * 0.35 + visual * 0.05 + skill * 0.04) * pub * cam * groupBoost * own * G.D.FAN_RATE;
     if (worked) base *= 1.8;
     const antiRatio = e.anti / (e.fans + e.anti + 1);
-    const wom = e.fanCasual * 0.0012 * (1 - antiRatio) * (worked ? 1.5 : 1); // truyền miệng
+    const wom = e.fanCasual * 0.0012 * G.D.FAN_RATE * (1 - antiRatio) * (worked ? 1.5 : 1); // truyền miệng
     let casual = Math.round((base + wom) * U.rf(0.5, 1.3) * (1 - antiRatio * 0.8));
     if (e.hospital) casual = Math.round(casual * 0.3);
     // Lâu không hoạt động: fan thường rời đi

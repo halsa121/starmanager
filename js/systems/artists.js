@@ -3,8 +3,8 @@
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D;
 
-  function makeName(gender) {
-    if (Math.random() < 0.78) {
+  function makeName(gender, vnOnly) {
+    if (vnOnly || Math.random() < 0.78) {
       const female = gender === 'Nữ';
       const last = U.pick(D.VN_LAST);
       const first = U.pick(female ? D.VN_FIRST_F : D.VN_FIRST_M);
@@ -30,9 +30,10 @@
   }
 
   /* Tạo một ứng viên mới (tuổi 13–23) */
-  function generate(day = 0) {
+  /* opts.vnOnly: chỉ người Việt, chỉ biết tiếng Việt (lứa thực tập sinh đầu tiên) */
+  function generate(day = 0, opts = {}) {
     const gender = Math.random() < 0.55 ? 'Nữ' : 'Nam';
-    const nm = makeName(gender);
+    const nm = makeName(gender, opts.vnOnly);
     const age = U.ri(D.MIN_TRAINEE_AGE, 23);
     const t = U.dateParts(day);
     // Ngày sinh sao cho đủ `age` tuổi vào ngày hiện tại
@@ -66,7 +67,7 @@
       dislikes,
       mbti: U.pick(D.MBTI),
       talents,
-      languages: makeLanguages(nm.native, nm.nationality !== 'Việt Nam'),
+      languages: opts.vnOnly ? ['Tiếng Việt (bản ngữ)'] : makeLanguages(nm.native, nm.nationality !== 'Việt Nam'),
       reputation: U.ri(0, 8),
       fans: U.ri(0, 40),
       stats,
@@ -90,11 +91,11 @@
       account: false,
     };
   }
-  function generateV2(day) { return G.migrateArtist(generate(day)); }
+  function generateV2(day, opts) { return G.migrateArtist(generate(day, opts)); }
 
   const A = (G.Artists = {});
   A.generate = generateV2;
-  A.generateMany = (n, day) => Array.from({ length: n }, () => generateV2(day));
+  A.generateMany = (n, day, opts) => Array.from({ length: n }, () => generateV2(day, opts));
 
   A.recruit = function (a, s = G.state) {
     a.joinDay = s.day;
@@ -184,7 +185,7 @@
       a.lastWorkDay = G.state.day;
       a.today.worked = true;
       const k = act.stat, c0 = a.stats[k];
-      if (c0 < 100 && U.chance(U.clamp(0.3 - c0 / 400, 0.04, 0.3))) { a.stats[k] = c0 + 1; a.today.gains[k] = (a.today.gains[k] || 0) + 1; }
+      if (c0 < 100 && U.chance(U.clamp(0.15 - c0 / 700, 0.02, 0.15))) { a.stats[k] = c0 + 1; a.today.gains[k] = (a.today.gains[k] || 0) + 1; }
       A.checkStamina(a);
       return;
     }
@@ -208,14 +209,14 @@
     const key = act.stat;
     const cur = a.stats[key];
     if (cur < 100) {
-      let p = U.clamp(0.62 - cur / 170, 0.08, 0.62); // càng giỏi càng khó lên
+      let p = U.clamp(D.TRAIN_RATE * (0.62 - cur / 170), 0.03, 0.62); // càng giỏi càng khó lên
       if (a.stats.stamina < 30) p *= 0.5;
       if (a.mood < 30) p *= 0.7;
       const coach = G.Company && G.Company.trainerBoost(key);
       if (coach) p = Math.min(0.85, p * (1 + coach.boost));
       if (U.chance(p)) {
         const talent = a.talents.some((t) => D.TALENTS[t].stats.includes(key));
-        const gain = talent && U.chance(0.5) ? 2 : 1; // tối đa +1, có tài năng phù hợp tối đa +2
+        const gain = talent && U.chance(0.3) ? 2 : 1; // tối đa +1, có tài năng phù hợp đôi khi +2
         a.stats[key] = Math.min(100, cur + gain);
         a.today.gains[key] = (a.today.gains[key] || 0) + (a.stats[key] - cur);
         if (a.stats[key] >= 100 && D.MAX_TITLES[key] && !a.titles.includes(key)) {
@@ -308,10 +309,7 @@
     }
     // Fan tăng chậm: chỉ khi đã công khai hoặc ra mắt
     G.Fans.daily(a);
-    if (a.status === 'debuted') {
-      const revenue = G.Fans.revenue(a) * (a.contract ? a.contract.companyShare : 0.6);
-      G.addIncome(revenue, `Doanh thu fan – ${A.name(a)}`);
-    }
+    // Không còn "doanh thu fan" mỗi tối: chưa bán merch thì fan chưa đem lại tiền trực tiếp
     if (a.fandom) G.Fans.fandomDaily(a);
     if (!a.fandom && G.Fans.canFandom(a) && !G.state.seen['fd_' + a.id]) {
       G.state.seen['fd_' + a.id] = true;

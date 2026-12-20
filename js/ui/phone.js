@@ -301,15 +301,18 @@
       <p>📅 Bắt đầu: <b>${U.weekday(e.start)}, ${U.fmtDate(e.start)}</b></p>
       <p>🏁 Kết thúc: <b>${U.weekday(e.end)}, ${U.fmtDate(e.end)}</b></p>
       <p>⏱️ Thời lượng: <b>${e.end - e.start + 1} ngày</b> · ${D.SESSION_HOURS.length} buổi/ngày</p>
-      ${w ? '<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1 text-xs font-bold text-ink/70">Lịch công việc đã ký với đối tác, không thể tự hủy. Ngày có công việc thì nghệ sĩ đi làm thay vì tập.</p>' : ''}
+      ${w ? `<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1 text-xs font-bold text-ink/70">${w.contract ? `Đã ký hợp đồng số ${String(w.contract.no).padStart(3, '0')}/HĐQB. Vắng mặt sẽ phải bồi thường ${Math.round((D.DEAL_PENALTY || 0.3) * 100)}% thù lao và bị báo chí chỉ trích.` : 'Lịch công việc đã nhận, không thể tự hủy. Vắng mặt sẽ bị báo chí chỉ trích.'} Ngày có công việc thì nghệ sĩ đi làm thay vì tập.</p>` : ''}
       <div class="flex gap-2 pt-2">
         <button class="btn flex-1" data-close>Đóng</button>
+        ${w && w.contract ? '<button class="btn btn-butter flex-1" data-deal>📜 Xem hợp đồng</button>' : ''}
         ${past || w ? '' : `<button class="btn btn-rose flex-1" data-del>${e.start < s.day ? 'Dừng từ hôm nay' : 'Hủy lịch'}</button>`}
       </div>
     </div>`);
     const md = UI.modal({ title: 'Chi tiết lịch', body });
     const del = body.querySelector('[data-del]');
     if (del) del.onclick = () => { G.Schedule.cancel(e.id); md.close(); UI.toast('Đã hủy lịch.'); calendar(); };
+    const dv = body.querySelector('[data-deal]');
+    if (dv) dv.onclick = () => G.Contract.viewDeal(w);
   }
 
   /* ---------- Ngân hàng ---------- */

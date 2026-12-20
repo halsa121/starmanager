@@ -80,7 +80,6 @@
     G.Works.evening();
     s.groups.forEach((g) => {
       G.Fans.daily(g);
-      if (g.status === 'debuted') G.addIncome(G.Fans.revenue(g) * G.Works.share(g.members), `Doanh thu fan – nhóm ${g.name}`);
       if (g.fandom) G.Fans.fandomDaily(g);
       if (!g.fandom && G.Fans.canFandom(g) && !s.seen['fd_' + g.id]) { s.seen['fd_' + g.id] = true; s.eventQueue.push({ type: 'fandomReady', ref: { type: 'group', id: g.id } }); }
     });
@@ -169,7 +168,7 @@
   };
 
   /* Qua tháng: tua 30 ngày, tự dừng khi có sự kiện quan trọng */
-  const CRITICAL = ['hospital', 'contractNotice', 'contractEnd', 'scandal', 'terminate', 'quitRequest', 'dating', 'traineeEval', 'weight', 'castingOffer', 'schedReminder'];
+  const CRITICAL = ['hospital', 'contractNotice', 'contractEnd', 'scandal', 'terminate', 'quitRequest', 'dating', 'traineeEval', 'weight', 'castingOffer', 'schedReminder', 'cineTourInvite'];
   T.isCritical = function (ev) {
     if (ev.critical || CRITICAL.includes(ev.type)) return true;
     if (ev.type === 'invite') { const p = G.Works.partner(ev.partnerId); return !!(p && p.tier >= 3); }

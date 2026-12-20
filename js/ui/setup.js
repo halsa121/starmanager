@@ -131,7 +131,7 @@
   /* ---------- Chọn thực tập sinh ---------- */
   Setup.showRoster = function (ceo) {
     G.pendingCeo = ceo;
-    let candidates = G.Artists.generateMany(6, 0);
+    let candidates = G.Artists.generateMany(6, 0, { vnOnly: true });
     const selected = new Set();
     const MAX = D.OFFICES[0].capacity;
 
@@ -188,7 +188,7 @@
         grid.appendChild(card);
       });
       document.getElementById('btnReroll').onclick = () => {
-        candidates = candidates.map((c) => (selected.has(c.id) ? c : G.Artists.generate(0)));
+        candidates = candidates.map((c) => (selected.has(c.id) ? c : G.Artists.generate(0, { vnOnly: true })));
         render();
       };
       document.getElementById('btnSign').onclick = () => {

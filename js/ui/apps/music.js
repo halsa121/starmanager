@@ -187,13 +187,33 @@
     return list.find((e) => e.id === owner);
   }
   const debutedEnts = () => [...G.state.groups.filter((g) => g.status === 'debuted'), ...G.state.artists.filter((a) => a.status === 'debuted')];
+  /* Doanh số album theo tuần: cột nhỏ cho từng tuần */
+  function salesHtml(w) {
+    const sa = w.sales;
+    const byCopies = sa.price > 0;
+    const vals = sa.weeks.map((x) => (byCopies ? x.copies : x.streams));
+    const max = Math.max(1, ...vals);
+    const bars = sa.plan.map((_, i) => {
+      const x = sa.weeks[i];
+      const v = x ? (byCopies ? x.copies : x.streams) : 0;
+      return `<div class="flex flex-1 flex-col items-center justify-end gap-0.5" title="${x ? `Tuần ${i + 1}: ${byCopies ? `${x.copies.toLocaleString('vi-VN')} đĩa · ` : ''}${G.Fans.fmt(x.streams)} lượt nghe · hạng ${x.rank}` : `Tuần ${i + 1}: chưa công bố`}">
+        <span class="text-[8px] font-extrabold text-ink/60">${x ? (byCopies ? G.Fans.fmt(x.copies) : G.Fans.fmt(x.streams)) : ''}</span>
+        <span class="block w-full rounded-t border-2 border-ink ${x ? '' : 'border-dashed opacity-40'}" style="height:${x ? Math.max(4, Math.round((v / max) * 44)) : 6}px;background:${x ? '#8EC5FF' : '#FFFFFF'}"></span>
+        <span class="text-[8px] font-bold text-ink/50">T${i + 1}</span></div>`;
+    }).join('');
+    const done = sa.weeks.length >= sa.plan.length;
+    return `<div class="mt-1 rounded-md border-2 border-ink/20 bg-cream px-1.5 pb-1 pt-1">
+      <p class="text-[10px] font-extrabold">${done ? '📊 Đã khép lại' : `📦 Đang bán · tuần ${sa.weeks.length}/${sa.plan.length}`} · ${byCopies ? `${sa.copies.toLocaleString('vi-VN')} đĩa · ` : ''}${G.Fans.fmt(sa.streams)} lượt nghe · hạng cao nhất ${sa.peak}</p>
+      <div class="mt-1 flex h-[64px] items-end gap-1">${bars}</div>
+      <p class="text-[9px] font-bold text-ink/50">${byCopies ? 'Cột: số đĩa bán ra mỗi tuần' : 'Cột: lượt nghe mỗi tuần (nhạc số, không bán đĩa)'} · Doanh thu công ty ${U.moneyShort(sa.revenue)}</p></div>`;
+  }
   function worksList(kind, e) {
     const s = G.state;
     const ws = s.works.filter((w) => w.kind === kind && w.ref.id === e.id && w.status !== 'cancelled').slice(-8).reverse();
     if (!ws.length) return '';
     return `<h4 class="section-title mx-3 mb-1 mt-3">Đã & sắp thực hiện</h4><div class="mx-3 space-y-1">${ws.map((w) => `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold">
       <p class="truncate">${U.esc(w.title)}</p>
-      <p class="text-[10px] text-ink/60">${w.status === 'active' ? `⏳ ${kind === 'show' ? 'Diễn' : 'Phát hành'} ${U.fmtDate(kind === 'show' ? w.perfStart : w.end)}` : w.result ? `✓ Hạng ${w.result.rank} · ${w.result.copies ? w.result.copies.toLocaleString('vi-VN') + ' bản · ' : ''}${G.Fans.fmt(w.result.streams)} lượt nghe` : `✓ Hoàn thành ${U.fmtDM(w.end)}`}</p></div>`).join('')}</div>`;
+      ${w.sales ? salesHtml(w) : `<p class="text-[10px] text-ink/60">${w.status === 'active' ? `⏳ ${kind === 'show' ? 'Diễn' : 'Phát hành'} ${U.fmtDate(kind === 'show' ? w.perfStart : w.end)}` : w.result ? `✓ Hạng ${w.result.rank} · ${w.result.copies ? w.result.copies.toLocaleString('vi-VN') + ' bản · ' : ''}${G.Fans.fmt(w.result.streams)} lượt nghe` : `✓ Hoàn thành ${U.fmtDM(w.end)}`}</p>`}</div>`).join('')}</div>`;
   }
 
   /* ================= ÂM NHẠC ================= */

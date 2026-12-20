@@ -188,7 +188,7 @@
     const body = U.el(`<div class="text-center">
       <div class="mx-auto flex h-[200px] w-[136px] items-start justify-center rounded-xl border-[3px] border-ink bg-butter pt-1" data-sp></div>
       <p class="mt-3 text-lg font-extrabold">${renew ? 'Gia hạn thành công!' : `${U.esc(A().name(a))} chính thức ra mắt!`}</p>
-      <p class="mt-1 text-sm font-semibold text-ink/70">${renew ? `Hợp đồng mới có hiệu lực tới ${U.fmtDate(a.contract.endDay)}.` : `Thêm ${boost.toLocaleString('vi-VN')} fan ngay ngày đầu. Doanh thu từ fan sẽ về tài khoản mỗi tối.`}</p>
+      <p class="mt-1 text-sm font-semibold text-ink/70">${renew ? `Hợp đồng mới có hiệu lực tới ${U.fmtDate(a.contract.endDay)}.` : `Thêm ${boost.toLocaleString('vi-VN')} fan ngay ngày đầu. Muốn có tiền từ fan thì lập fandom để bán lightstick & merch, hoặc phát hành album.`}</p>
       <div class="speech mx-auto mt-3 max-w-[280px] text-left">${U.esc(A().line(a, 'debut'))}</div>
       <button class="btn btn-peach mt-4 w-full" data-close>Tuyệt vời!</button>
     </div>`);
@@ -197,6 +197,95 @@
     body.querySelector('[data-sp]').appendChild(c);
     G.Anim.register(c, () => ({ ap: a.appearance, expr: 'joy' }));
     UI.modal({ title: renew ? '📜 Gia hạn hợp đồng' : '🎉 Ra mắt!', body });
+  };
+
+  /* ---------------- Hợp đồng thương vụ với đối tác ---------------- */
+  function dealPaper(o, signedA, signedB) {
+    const s = G.state;
+    const a = A().byId(o.artistId);
+    const p = G.Works.partner(o.partnerId);
+    const share = G.Works.share([o.artistId]);
+    const no = `${String(o.no).padStart(3, '0')}/${U.dateParts(o.day).y}/HĐDV-${abbr(p.name)}`;
+    const days = o.end > o.start ? `từ ${U.fmtDate(o.start)} đến ${U.fmtDate(o.end)} (${o.days} ngày)` : `ngày ${U.fmtDate(o.start)}`;
+    return `
+      <div class="contract-paper rounded-md border-2 border-[#C9B89A] px-4 py-4 shadow-inner">
+        <div class="text-center">
+          <p class="text-[12px] font-bold uppercase">Cộng hòa Xã hội Chủ nghĩa Việt Nam</p>
+          <p class="text-[11px] font-bold">Độc lập – Tự do – Hạnh phúc</p>
+          <p class="-mt-1 text-[11px]">―――――――――</p>
+          <p class="mt-2 text-[16px] font-bold uppercase tracking-wide">Hợp đồng hợp tác quảng bá</p>
+          <p class="text-[12px] italic">Số: ${no}</p>
+        </div>
+        <p class="mt-3 italic">Hôm nay, ${dateLine(o.day)}, chúng tôi gồm:</p>
+        <p class="mt-2 font-bold uppercase">Bên A: ${U.esc(p.name)}</p>
+        <p>– Người đại diện: <b>${U.esc(o.rep_name)}</b> &nbsp;·&nbsp; Chức vụ: Giám đốc thương hiệu</p>
+        <p>– Địa chỉ: ${U.esc(D.DISTRICTS[p.district].name)}</p>
+        <p class="mt-2 font-bold uppercase">Bên B: Công ty ${U.esc(s.ceo.companyName)}</p>
+        <p>– Người đại diện: <b>${U.esc(G.ceoFullName())}</b> &nbsp;·&nbsp; Chức vụ: Giám đốc</p>
+        <p>– Nghệ sĩ thực hiện: <b>${U.esc(a ? A().name(a) : '')}</b>${a && a.stageName ? ` (tên thật ${U.esc(a.realName)})` : ''}</p>
+        <p class="mt-2"><b>Điều 1. Nội dung công việc.</b> Bên B cử nghệ sĩ thực hiện: <b>${U.esc(o.title)}</b> cho Bên A.</p>
+        <p><b>Điều 2. Thời gian.</b> ${days}. Lịch làm việc do Bên A sắp xếp, Bên B có trách nhiệm bố trí nghệ sĩ có mặt đúng giờ.</p>
+        <p><b>Điều 3. Thù lao.</b> <b>${U.money(o.pay)}</b>, thanh toán sau khi hoàn thành công việc. Bên B hưởng ${Math.round(share * 100)}% theo hợp đồng với nghệ sĩ.</p>
+        <p><b>Điều 4. Vi phạm.</b> Nếu nghệ sĩ không có mặt, Bên A được đơn phương chấm dứt hợp đồng và Bên B bồi thường <b>${Math.round(D.DEAL_PENALTY * 100)}% thù lao</b> (${U.money(Math.round(o.pay * D.DEAL_PENALTY / 100000) * 100000)}).</p>
+        <p><b>Điều 5. Hình ảnh.</b> Bên A được sử dụng hình ảnh nghệ sĩ cho mục đích quảng bá trong 12 tháng.</p>
+        <p><b>Điều 6.</b> Hợp đồng lập thành 02 bản có giá trị như nhau, mỗi bên giữ 01 bản.</p>
+        <div class="mt-4 grid grid-cols-2 gap-3 text-center">
+          <div>
+            <p class="font-bold uppercase">Đại diện Bên A</p>
+            <p class="text-[11px] italic">(Ký, đóng dấu)</p>
+            <div class="relative mt-1 flex h-[80px] items-center justify-center">
+              ${signedA ? `<span class="font-sign text-[24px] leading-none text-[#1F3A8A]" style="transform:rotate(-5deg)">${U.esc(o.rep_name.split(' ').slice(-2).join(' '))}</span>
+              <span class="absolute bottom-0 right-1 flex h-12 w-12 rotate-[-12deg] items-center justify-center rounded-full border-2 border-[#C0394A] text-center text-[7px] font-bold uppercase leading-tight text-[#C0394A] opacity-80">${U.esc(p.name.slice(0, 18))}</span>` : ''}
+            </div>
+            <p class="mt-1 font-bold">${U.esc(o.rep_name)}</p>
+          </div>
+          <div>
+            <p class="font-bold uppercase">Đại diện Bên B</p>
+            <p class="text-[11px] italic">(Ký, ghi rõ họ tên)</p>
+            <div class="mt-1" data-signslot>${signedB || ''}</div>
+            <p class="mt-1 font-bold">${U.esc(G.ceoFullName())}</p>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /* Ký hợp đồng thương vụ. onDone(result | null): null khi không ký */
+  C.openDeal = function (offer, onDone) {
+    const p = G.Works.partner(offer.partnerId);
+    const body = document.createElement('div');
+    let finished = false;
+    const finish = (r) => { if (finished) return; finished = true; onDone && onDone(r); };
+    const m = UI.modal({ title: '📜 Hợp đồng thương vụ', body, headClass: 'bg-butter', className: 'max-h-[94%]', onClose: () => finish(null) });
+    body.innerHTML = `${dealPaper(offer, true, '')}
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <button class="btn btn-sm" data-clear>Ký lại</button>
+        <span class="flex-1 text-[11px] font-bold text-ink/60" data-status>${U.esc(p.name)} đã ký và đóng dấu. Hãy ký vào ô của Bên B.</span>
+      </div>
+      <div class="mt-3 flex gap-2">
+        <button class="btn" data-no>Không ký</button>
+        <button class="btn btn-peach flex-1" data-sign disabled>✍️ Ký hợp đồng</button>
+      </div>`;
+    const pad = signaturePad(body.querySelector('[data-signslot]'));
+    const signBtn = body.querySelector('[data-sign]');
+    const status = body.querySelector('[data-status]');
+    pad.onchange = () => { signBtn.disabled = !pad.signed(); status.textContent = pad.signed() ? '✓ Đã có chữ ký của bạn.' : `${p.name} đã ký và đóng dấu. Hãy ký vào ô của Bên B.`; };
+    body.querySelector('[data-clear]').onclick = () => pad.clear();
+    body.querySelector('[data-no]').onclick = () => m.close();
+    signBtn.onclick = () => {
+      if (!pad.signed()) return;
+      const r = G.Works.signDeal(offer, pad.dataURL());
+      if (!r.ok) { UI.toast(r.msg, 'warn'); return; }
+      finish(r);
+      m.close();
+    };
+  };
+  C.viewDeal = function (w) {
+    if (!w.contract) return;
+    const a = A().byId(w.artistIds[0]);
+    const offer = { artistId: w.artistIds[0], partnerId: w.partnerId, title: w.dealTitle || w.title, days: w.end - w.start + 1, start: w.start, end: w.end, pay: w.pay, rep_name: w.contract.repName, no: w.contract.no, day: w.contract.day };
+    const sig = w.contract.signature ? `<img src="${w.contract.signature}" alt="Chữ ký Bên B" class="mx-auto h-[80px] w-full object-contain" style="image-rendering:auto" />` : '<p class="flex h-[80px] items-center justify-center font-sign text-[24px] text-[#1F3A8A]">(đã ký)</p>';
+    const body = U.el(`<div>${dealPaper(offer, true, sig)}</div>`);
+    UI.modal({ title: `📜 Hợp đồng – ${U.esc(a ? A().name(a) : '')}`, body });
   };
 
   C.view = function (a) {

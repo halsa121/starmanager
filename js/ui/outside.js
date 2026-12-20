@@ -14,6 +14,7 @@
     const m = UI.modal({ title: `🏢 ${U.esc(p.name)}`, body, sheet: true, headClass: p.invitedOnly ? 'bg-butter' : '', onClose: () => G.Office.refresh() });
     if (!p.invitedOnly) m.el.querySelector('.modal-head').style.background = D.DISTRICTS[p.district].color;
     let picked = null;
+    let dealKey = 'main';
 
     const render = () => {
       const s = G.state;
@@ -27,12 +28,8 @@
               <p class="text-sm font-extrabold">${U.esc(p.job.title)}</p></div>
             <span class="chip ${p.invitedOnly ? 'bg-butter' : 'bg-mint'} shrink-0">${p.invitedOnly ? 'Chỉ nhận lời mời' : 'Đàm phán được'}</span>
           </div>
-          <div class="mt-2">${UI.infoGrid([
-            ['Thù lao tham khảo', U.moneyShort(p.job.pay), 'bg-butter'],
-            ['Thời gian', `${p.job.days} ngày`, 'bg-white'],
-            ['Danh tiếng', `+${p.job.rep}`, 'bg-peach'],
-            ['Fan', `~+${G.Fans.fmt(p.job.fans)}`, 'bg-lav'],
-          ])}</div>
+          <p class="mt-2 text-[10px] font-extrabold uppercase text-ink/60">Các thương vụ</p>
+          <div class="mt-1 space-y-1">${G.Works.deals(p).map((d) => `<button class="chip-select flex w-full items-center justify-between gap-2 px-2 py-1 text-left text-[11px]" data-deal="${d.key}" aria-pressed="${dealKey === d.key}"><span class="min-w-0"><span class="block font-extrabold">${U.esc(d.title)}</span><span class="block text-[10px] font-bold text-ink/55">${d.days} ngày · Danh tiếng +${d.rep} · ~+${G.Fans.fmt(d.fans)} fan</span></span><span class="shrink-0 font-pixel text-[18px] leading-none">${U.moneyShort(d.pay)}</span></button>`).join('')}</div>
           <p class="mt-2 text-[11px] font-bold text-ink/70">Yêu cầu nghiêm ngặt: ${req.join(' · ')} · Đã công khai hoặc ra mắt</p>
         </div>
         ${p.invitedOnly ? `<p class="mt-2 rounded-lg border-2 border-dashed border-ink/40 bg-cream px-3 py-2 text-xs font-bold leading-relaxed">✉️ ${U.esc(p.name)} không nhận đàm phán. Nghệ sĩ nào đủ điều kiện sẽ có cơ hội nhận lời mời vào buổi sáng, do Trưởng phòng Quản lý nghệ sĩ báo cáo.</p>` : ''}
@@ -40,6 +37,7 @@
         <h4 class="section-title mb-1 mt-3">Chọn nghệ sĩ</h4>
         <div class="space-y-2" data-list>${list.length ? '' : '<p class="text-xs font-semibold text-ink/60">Chưa có nghệ sĩ.</p>'}</div>
         <div data-neg></div>`;
+      body.querySelectorAll('[data-deal]').forEach((b) => (b.onclick = () => { dealKey = b.dataset.deal; render(); }));
       const wrap = body.querySelector('[data-list]');
       list.forEach((a) => {
         const chk = G.Works.meets(a, p);
@@ -67,24 +65,38 @@
 
     function negotiation(host, a) {
       if (!a) return;
+      const dl = G.Works.deal(p, dealKey);
       host.innerHTML = `<div class="mt-3 rounded-xl border-[3px] border-ink bg-butter p-2">
         <p class="text-xs font-extrabold">🤝 Đàm phán cho ${U.esc(A().name(a))}</p>
+        <p class="text-[11px] font-extrabold text-[#7C5CFF]">Thương vụ: ${U.esc(dl.title)} · ${dl.days} ngày</p>
         <p class="text-[11px] font-bold text-ink/60">Đòi giá càng cao càng dễ bị từ chối. Bị từ chối phải chờ ${D.PARTNER_COOLDOWN} ngày.</p>
         <div class="mt-2 space-y-1.5" data-tiers></div></div>`;
       const tiers = host.querySelector('[data-tiers]');
       D.NEGOTIATE.forEach((t) => {
         const c = G.Works.negChance(a, p, t);
-        const pay = Math.round(p.job.pay * t.mult / 100000) * 100000;
+        const pay = Math.round(dl.pay * t.mult / 100000) * 100000;
         const b = U.el(`<button class="btn w-full justify-between bg-white text-left">
           <span><span class="block text-sm font-extrabold">${t.label}</span><span class="block text-[11px] font-bold text-ink/60">Khả năng chốt: ${chanceLabel(c)} (${Math.round(c * 100)}%)</span></span>
           <span class="font-pixel text-[22px] leading-none">${U.moneyShort(pay)}</span></button>`);
         b.onclick = () => {
-          const r = G.Works.negotiate(a, p, t.key);
+          const r = G.Works.negotiate(a, p, t.key, dealKey);
           UI.toast((r.ok ? '🤝 ' : '😥 ') + r.msg, r.ok ? 'ok' : 'warn');
-          if (r.ok && r.work) G.SchedUI.offer(r.work);
           G.Office.updateClock();
           picked = null;
-          if (r.ok) { m.close(); return; }
+          if (r.ok && r.offer) {
+            m.close();
+            G.Contract.openDeal(r.offer, (res) => {
+              if (!res) {
+                G.state.partnerCooldown[p.id] = G.state.day + 3;
+                UI.toast(`Chưa ký hợp đồng nên thương vụ với ${p.name} bị hủy.`, 'warn');
+                return;
+              }
+              UI.toast('📜 ' + res.msg, 'ok');
+              G.SchedUI.offer(res.work);
+              G.Office.refresh();
+            });
+            return;
+          }
           render();
         };
         tiers.appendChild(b);

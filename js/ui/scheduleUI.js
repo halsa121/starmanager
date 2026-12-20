@@ -83,6 +83,58 @@
     }
   };
 
+  /* Nhà sản xuất mời đi cine tour: chọn buổi tham gia */
+  UI.EVENTS.cineTourInvite = function (ev, done, a) {
+    const w = W().byId(ev.workId);
+    const s = G.state;
+    const stops = w && w.status === 'active' && w.tourStops ? w.tourStops.filter((x) => x.status === 'invited' && x.day >= s.day) : [];
+    if (!stops.length) { done(); return; }
+    const pick = new Set();
+    const busy = (day) => s.schedules.filter((e) => e.artistId === a.id && e.workId && e.workId !== w.id && e.start <= day && e.end >= day).map((e) => { const ow = W().byId(e.workId); return ow ? ow.title : 'việc khác'; });
+    const detail = `<div class="rounded-xl border-[3px] border-ink bg-white p-2">
+      <p class="text-[11px] font-bold text-ink/60">Chọn buổi sẽ tham gia. Buổi đã chọn mà không có mặt sẽ bị tính vắng mặt và lên báo; buổi không chọn thì không sao.</p>
+      <div class="mt-2 space-y-1" data-stops></div>
+      <div class="mt-2 flex gap-1.5"><button class="btn btn-sm flex-1" data-all>Chọn hết</button><button class="btn btn-sm flex-1" data-none>Bỏ chọn</button></div>
+      <p class="mt-1 text-[11px] font-extrabold" data-count></p></div>`;
+    const finish = (ids, place) => {
+      const r = W().chooseTour(w, ids, place);
+      UI.toast(r.n ? `✈️ Nhận ${r.n} buổi cine tour "${w.film}"${place ? `, đã xếp ${r.placed} buổi vào Lịch` : '. Nhớ xếp vào Lịch nhé'}.` : `Đã báo nhà sản xuất: ${A().name(a)} không đi cine tour lần này.`, 'ok');
+      G.Office && G.Office.refresh();
+      done();
+    };
+    const m = G.NPC.dialog('dept', {
+      closable: false,
+      finalLabel: '✓ Đi & xếp lịch',
+      finalClass: 'btn-mint',
+      extraButtons: [
+        { label: 'Xếp sau', cls: 'flex-1', onClick: () => finish([...pick], false) },
+        { label: 'Không đi', cls: 'flex-1 btn-rose', onClick: () => finish([], false) },
+      ],
+      steps: [{ text: U.pick(D.NPC_TEXT.tourInvite).replace(/\{film\}/g, U.esc(w.film)).replace(/\{name\}/g, `<b>${U.esc(A().name(a))}</b>`), detail, expr: 'joy' }],
+      onDone: (ok) => finish(ok ? [...pick] : [], ok),
+    });
+    const host = m.body.querySelector('[data-stops]');
+    if (!host) return;
+    const count = m.body.querySelector('[data-count]');
+    const draw = () => {
+      host.innerHTML = '';
+      stops.forEach((st) => {
+        const clash = busy(st.day);
+        const on = pick.has(st.id);
+        const row = U.el(`<label class="flex cursor-pointer items-center gap-2 rounded-lg border-2 ${on ? 'border-ink bg-mint' : 'border-ink/30 bg-cream'} px-2 py-1">
+          <input type="checkbox" class="h-4 w-4 shrink-0 accent-[#7C5CFF]" ${on ? 'checked' : ''} />
+          <span class="min-w-0 flex-1"><span class="block text-[12px] font-extrabold">${U.esc(st.city)} · ${U.fmtDM(st.day)} (${U.weekday(st.day)})</span>
+          <span class="block text-[10px] font-bold text-ink/60">${U.esc(st.kind)}${clash.length ? ` · <span class="text-rose">trùng ${U.esc(clash.join(', '))}</span>` : ''}</span></span></label>`);
+        row.querySelector('input').onchange = (e) => { if (e.target.checked) pick.add(st.id); else pick.delete(st.id); draw(); };
+        host.appendChild(row);
+      });
+      count.textContent = pick.size ? `Đã chọn ${pick.size}/${stops.length} buổi.` : 'Chưa chọn buổi nào.';
+    };
+    m.body.querySelector('[data-all]').onclick = () => { stops.forEach((st) => pick.add(st.id)); draw(); };
+    m.body.querySelector('[data-none]').onclick = () => { pick.clear(); draw(); };
+    draw();
+  };
+
   /* Báo vắng mặt vì chưa xếp lịch */
   UI.EVENTS.absent = function (ev, done, a) {
     const w = W().byId(ev.workId);
