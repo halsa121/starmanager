@@ -31,6 +31,19 @@
     if (e.status !== 'debuted') miss.push('Chưa ra mắt');
     if (e.fans < t.fans) miss.push(`Fan ${F().fmt(e.fans)}/${F().fmt(t.fans)}`);
     if ((e.reputation || 0) < t.rep) miss.push(`Danh tiếng ${e.reputation || 0}/${t.rep}`);
+    const s = G.state;
+    const albums = s.works.filter((w) => w.kind === 'album' && w.status === 'done' && w.ref.id === e.id).length;
+    if (albums < (t.albums || 0)) miss.push(`Album đã phát hành ${albums}/${t.albums}`);
+    const idx = D.TOUR_KEYS.indexOf(key);
+    const tours = s.works.filter((w) => w.kind === 'tour' && w.ref.id === e.id && w.status === 'done');
+    if (idx > 0 && !tours.some((w) => D.TOUR_KEYS.indexOf(w.type) >= idx - 1)) miss.push(`Hoàn thành ${D.TOURS[D.TOUR_KEYS[idx - 1]].name} trước`);
+    const last = tours.reduce((m, w) => Math.max(m, w.end), -999);
+    const rest = (D.TOUR_REST || 0) - (s.day - last);
+    if (rest > 0) miss.push(`Vừa kết thúc tour, nghỉ thêm ${rest} ngày`);
+    if (G.Drama && F().members(e).some((m) => G.Drama.active(m).length) || G.Drama && G.Drama.active(e).length) miss.push('Đang dính scandal');
+    const ms = F().members(e);
+    const sta = ms.reduce((x, m) => x + m.stats.stamina, 0) / Math.max(1, ms.length);
+    if (sta < (D.TOUR_MIN_STAMINA || 0)) miss.push(`Thể lực trung bình ${Math.round(sta)}/${D.TOUR_MIN_STAMINA}`);
     return miss;
   };
   T.active = (e) => W().active().find((w) => w.kind === 'tour' && w.ref.id === e.id) || null;
@@ -147,6 +160,9 @@
     if (!A().available(a)) return 'Đang không khả dụng';
     if (type === 'fixed' && a.status !== 'debuted') return 'Khách mời cố định chỉ dành cho nghệ sĩ đã ra mắt';
     const R = D.REALITY[type];
+    if (a.stats.improv < (R.minImprov || 0)) return `Cần Ứng biến ${R.minImprov} (hiện ${a.stats.improv})`;
+    const lastGuest = W().forArtist ? G.state.works.filter((w) => w.kind === 'reality' && w.artistIds.includes(a.id) && w.type === 'guest').reduce((m, w) => Math.max(m, w.end), -999) : -999;
+    if (type === 'guest' && G.state.day - lastGuest < (R.gap || 0)) return `Vừa quay show, ${R.gap - (G.state.day - lastGuest)} ngày nữa nhà đài mới mời tiếp`;
     if (a.fans < (R.minFans || 0)) return `Cần ít nhất ${F().fmt(R.minFans)} fan`;
     if (a.reputation < (R.minRep || 0)) return `Cần danh tiếng ${R.minRep} (hiện ${a.reputation})`;
     if (G.Drama && G.Drama.active(a).length) return 'Đang dính scandal, nhà đài ngại mời';
@@ -158,12 +174,20 @@
     const s = G.state;
     a.realityOffers = a.realityOffers && a.realityOffers.week === Math.floor(s.day / 7) ? a.realityOffers : null;
     if (!a.realityOffers) {
-      const shows = U.pickN(D.REALITY_SHOWS, 3);
       const famous = U.clamp(Math.log10(a.fans + 10) / 6, 0.1, 1);
+      // Nhà đài chỉ mời người đủ tiếng: ít fan thì tuần này có thể không có lời mời nào
+      const OF = D.REALITY_OFFERS;
+      const tier = OF.findIndex((x) => a.fans < x.fans);
+      const [lo, hi] = (tier < 0 ? OF[OF.length - 1] : OF[tier]).n;
+      let n = U.ri(lo, hi);
+      if (a.stats.improv >= 60) n += U.chance(0.4) ? 1 : 0;
+      if (G.Drama && G.Drama.active(a).length) n = 0;
+      const shows = U.pickN(D.REALITY_SHOWS, Math.min(3, n));
+      const fixedOk = a.status === 'debuted' && a.fans >= D.REALITY.fixed.minFans && a.reputation >= (D.REALITY.fixed.minRep || 0) && U.chance(0.45);
       a.realityOffers = {
         week: Math.floor(s.day / 7),
         list: shows.map((sh, i) => {
-          const type = i === 0 && a.status === 'debuted' ? 'fixed' : 'guest';
+          const type = i === 0 && fixedOk ? 'fixed' : 'guest';
           const R = D.REALITY[type];
           return type === 'fixed'
             ? { show: sh.name, genre: sh.genre, type, weeks: U.ri(R.weeks[0], R.weeks[1]), perEp: Math.round(lerp(R.perEp[0], R.perEp[1], famous) / 1e6) * 1e6 }
@@ -263,9 +287,17 @@
       if (F().isGroup(e) || e.status !== 'trainee') return 'Chỉ dành cho thực tập sinh';
       if (!A().available(e)) return 'Đang không khả dụng';
       if (W().forArtist(e.id).length) return 'Đang có công việc khác';
+      const SR = D.SURVIVAL_REQ.trainee;
+      const days = G.state.day - (e.joinDay ?? G.state.day);
+      if (days < SR.days) return `Cần tập luyện ít nhất ${SR.days} ngày (mới ${Math.max(0, days)} ngày)`;
+      const sk = (e.stats.vocal + e.stats.dance) / 2;
+      if (sk < SR.skill) return `Hát + Nhảy trung bình ${Math.round(sk)}/${SR.skill}`;
       return null;
     }
     if (e.status !== 'debuted') return 'Chỉ dành cho ca sĩ / nhóm đã ra mắt';
+    const SI = D.SURVIVAL_REQ.idol;
+    if (e.fans < SI.fans) return `Cần ${F().fmt(SI.fans)} fan (hiện ${F().fmt(e.fans)})`;
+    if ((e.reputation || 0) < SI.rep) return `Cần danh tiếng ${SI.rep} (hiện ${e.reputation || 0})`;
     const ms = F().members(e);
     if (!ms.every((m) => A().available(m))) return 'Có thành viên đang không khả dụng';
     return null;
@@ -470,6 +502,7 @@
       G.Roommate.daily();
       G.RandomEv.daily();
       G.Media.daily();
+      if (G.Inbox) G.Inbox.daily();
     },
     monthly() { G.Height.monthly(); },
   };

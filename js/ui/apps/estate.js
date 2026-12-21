@@ -86,7 +86,7 @@
           <p class="mt-1 text-[11px] font-bold">🛏️ ${d.rooms} phòng × ${d.beds} giường · Hồi thể lực mỗi sáng ${25 + d.bonus} (+${d.bonus}) · Vận hành ${U.moneyShort(d.upkeep)}/tháng</p>
           ${next ? `<button class="btn btn-sm btn-butter mt-2 w-full" data-up>⬆ Nâng cấp lên ${U.esc(next.name)} (${U.moneyShort(next.cost)}) · Hồi +${next.bonus}</button>` : '<p class="mt-1 text-[11px] font-bold text-[#2F8F5B]">✓ Ký túc xá tốt nhất</p>'}
         </div>
-        <p class="mx-3 mt-2 text-[10px] font-bold text-ink/50">Chọn một người rồi chạm vào phòng để chuyển. Phòng chỉ xếp cùng giới tính. Ở chung lâu sẽ thân nhau hơn. Không có phòng: mỗi sáng hồi ít hơn ${D.NO_DORM_PENALTY} thể lực.</p>
+        
         ${homeless.length ? `<div class="mx-3 mt-2 rounded-lg border-2 border-rose bg-[#FFE6E8] p-2"><p class="text-[11px] font-extrabold text-rose">Chưa có phòng (${homeless.length})</p><div class="mt-1 flex flex-wrap gap-1" data-homeless></div></div>` : ''}
         <div class="grid grid-cols-2 gap-2 p-3" data-rooms></div>`;
       const up = el.querySelector('[data-up]');

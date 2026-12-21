@@ -567,3 +567,64 @@
     return { def, ctx };
   };
 })();
+
+/* ===================================================================
+   LÝ DO QUEN BIẾT: vì sao nghệ sĩ công ty khác quen nghệ sĩ của bạn
+   a.meetWhy[otherId] = chuỗi mô tả (ghi lại khi lần đầu gặp)
+   =================================================================== */
+(function () {
+  const G = window.G, U = G.U, D = G.D;
+  const A = () => G.Artists;
+  const Aq = (G.Acq = {});
+  Aq.set = function (a, o, text) {
+    if (!a || !o || !text) return;
+    a.meetWhy = a.meetWhy || {};
+    if (!a.meetWhy[o.id]) a.meetWhy[o.id] = text;
+    if (!o.rival) { o.meetWhy = o.meetWhy || {}; if (!o.meetWhy[a.id]) o.meetWhy[a.id] = text; }
+  };
+  /* Lý do theo công việc đang làm hôm nay */
+  Aq.fromWork = function (a, act) {
+    const s = G.state;
+    const w = G.Works.forArtist(a.id).find((x) => x.start <= s.day && x.end >= s.day);
+    if (w) {
+      if (w.kind === 'job') { const p = G.Works.partner(w.partnerId); return p ? `Cùng làm việc cho ${p.name}` : 'Gặp nhau khi đi làm quảng cáo'; }
+      if (w.kind === 'acting') return `Đóng chung đoàn phim "${w.film || w.title}"`;
+      if (w.kind === 'audition') return `Gặp nhau ở buổi thử vai "${(w.casting && w.casting.title) || 'phim mới'}"`;
+      if (w.kind === 'show') return 'Gặp ở hậu trường một sân khấu âm nhạc';
+      if (w.kind === 'reality') return `Quay chung show thực tế "${w.show}"`;
+      if (w.kind === 'survival') return `Cùng thi "${w.show}"`;
+      if (w.kind === 'tour') return 'Diễn chung một lễ hội trong lúc đi tour';
+      if (w.kind === 'award') return 'Ngồi cùng bàn ở lễ trao giải cuối năm';
+    }
+    if (act === 'presscon') return 'Ngồi cạnh nhau ở một buổi họp báo';
+    if (act === 'filming') return 'Gặp nhau ở trường quay';
+    if (act === 'cinetour') return 'Đi chung chuyến giao lưu khán giả ở rạp';
+    return '';
+  };
+  const hash = (str) => { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const FALLBACK = [
+    'Học chung lớp năng khiếu hồi nhỏ',
+    'Từng đi chung một lớp luyện thanh bên ngoài',
+    'Quen qua một người bạn chung trong nghề',
+    'Từng thi chung một cuộc thi hát cấp trường',
+    'Gặp nhau ở một phòng tập nhảy thuê theo giờ',
+    'Cùng tham gia một buổi từ thiện năm ngoái',
+    'Hay chạm mặt ở đài truyền hình',
+    'Từng cùng đi casting quảng cáo hồi chưa nổi',
+  ];
+  /* Lý do hiển thị: người thân > đã ghi lại > cùng công ty cũ > đồng hương > bạn học > ngẫu nhiên cố định */
+  Aq.reason = function (a, o) {
+    if (!a || !o) return '';
+    if (G.Family && G.Family.tag(a, o)) return `${G.Family.label(a, o)} của ${A().name(a)}`;
+    const w = (a.meetWhy && a.meetWhy[o.id]) || (o.meetWhy && o.meetWhy[a.id]);
+    if (w) return w;
+    const s = G.state;
+    const ag = G.Rivals && G.Rivals.of(o);
+    if (ag && a.prevAgency === ag.name) return `Từng là thực tập sinh cùng công ty ${ag.name}`;
+    if (o.prevAgency && o.prevAgency === s.ceo.companyName) return `Từng là đồng nghiệp ở ${s.ceo.companyName}`;
+    if (a.hometown && a.hometown === o.hometown) return `Đồng hương ${a.hometown}, quen nhau từ trước khi vào nghề`;
+    const h = hash(a.id + o.id);
+    if (a.nationality === o.nationality && Math.abs(A().age(a) - A().age(o)) <= 1 && h % 3 === 0) return 'Bạn học cùng trường cấp ba';
+    return FALLBACK[h % FALLBACK.length];
+  };
+})();

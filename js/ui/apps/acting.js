@@ -19,7 +19,7 @@
     const s = G.state;
     const body = document.createElement('div');
     const m = UI.modal({ title: `🎭 Thử vai "${U.esc(c.title)}"`, body });
-    body.innerHTML = `<p class="mb-2 text-xs font-semibold text-ink/70">Buổi thử vai mất 1 ngày, có thể đỗ hoặc trượt. Một người được thử nhiều vai, đỗ rồi vẫn có quyền từ chối.</p>${(() => { const n = G.Works.castingNeed && G.Works.castingNeed(c); return n ? `<p class="mb-2 rounded-lg border-2 border-ink/40 bg-cream px-2 py-1 text-[11px] font-bold">📋 Đoàn phim chỉ gọi người có: ${G.Fans.fmt(n.fans)} fan · danh tiếng ${n.rep} · diễn xuất ${n.acting} trở lên</p>` : ''; })()}<div class="space-y-1.5" data-l></div>`;
+    body.innerHTML = `<div class="space-y-1.5" data-l></div>`;
     const l = body.querySelector('[data-l]');
     s.artists.forEach((a) => {
       const chk = G.Works.canAudition(a, c);
@@ -44,7 +44,7 @@
       G.Works.refreshCastings();
       const mine = s.works.filter((w) => (w.kind === 'audition' || w.kind === 'acting') && w.status === 'active');
       el.innerHTML = `
-        <p class="mx-3 mt-3 text-[11px] font-bold text-ink/60">Diễn viên nhí (dưới 18) và diễn viên trưởng thành (từ 18) có vai riêng. Phim truyền hình: 12 tập = 1 tháng quay. Điện ảnh: 3 tháng đến 3 năm, kèm cine tour sau khi ra rạp. Nhận vai xong phải <b>xếp lịch quay vào app Lịch</b>, vắng ${D.FILM_ABSENT_LIMIT} buổi là bị thay vai. Đóng máy xong phim vào <b>hậu kỳ</b> rồi mới lên sóng, có <b>họp báo</b> trước ngày phát sóng. <b class="text-rose">Nhận nhiều phim cùng lúc sẽ dính chỉ trích "chạy show".</b></p>
+        
         ${mine.length ? `<h4 class="section-title mx-3 mb-1 mt-3">Đang thực hiện</h4><div class="mx-3 space-y-1">${mine.map((w) => {
           const a = A().byId(w.artistIds[0]);
           return `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold"><p class="truncate">${w.kind === 'audition' ? '◎' : '🎬'} ${U.esc(w.title)}</p><p class="text-[10px] text-ink/60">${a ? U.esc(A().name(a)) : ''} · ${w.kind === 'audition' ? `Thử vai ngày ${U.fmtDM(w.start)}` : (w.phase || 'filming') === 'filming' ? (w.start > s.day ? `Khởi quay ${U.fmtDM(w.start)}` : `Đang quay tới ${U.fmtDM(w.filmEnd ?? w.end)}`) + ((w.slots || []).some((x) => !x.placed && !x.missed) ? ' · <span class="text-rose">⏳ Chưa xếp lịch quay</span>' : '') + (w.absent ? ` · vắng ${w.absent} buổi` : '') : w.phase === 'post' ? `Đang hậu kỳ · ${w.actType === 'film' ? 'ra rạp' : 'lên sóng'} ${U.fmtDM(w.releaseDay)}${w.pressDay ? ` · họp báo ${U.fmtDM(w.pressDay)}` : ''}` : `Cine tour tới ${U.fmtDM(w.end)}`}</p></div>`;

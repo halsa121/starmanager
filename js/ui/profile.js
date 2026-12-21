@@ -194,7 +194,8 @@
           <span data-avatar="${o.id}" data-size="40" class="rounded-md bg-cream"></span>
           <div class="min-w-0 flex-1"><p class="truncate text-sm font-extrabold">${U.esc(A().name(o))}${sub ? ` <span class="text-[10px] font-bold text-ink/50">${U.esc(sub)}</span>` : ''}</p>
           <div class="flex flex-wrap items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bond === 'married' ? 'Vợ chồng 💍' : bond === 'dating' && (a.caughtWith || o.caughtWith || a.status === 'debuted') ? 'Đang hẹn hò 💕' : bond === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts))}</span>${G.V4UI ? G.V4UI.familyChip(a, o) : ''}</div>
-          ${lang ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ · tối đa 2 tim (cho đi học ngoại ngữ ở app Lịch)</p>'}</div>
+          ${o.rival && G.Acq ? `<p class="text-[10px] font-bold text-ink/55">🤝 ${U.esc(G.Acq.reason(a, o))}</p>` : ''}
+          ${lang ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ · tối đa 2 tim</p>'}</div>
           ${G.Family && G.Family.tag(a, o) && !['exspouse'].includes(G.Family.tag(a, o)) ? `<button class="btn btn-sm shrink-0 px-2 text-[11px]" data-visit="${o.id}" title="Về thăm nhà cùng nhau (2 triệu, mỗi tháng một lần)">🏠 Thăm nhà</button>` : ''}
           ${o.rival ? '<span class="text-ink/40">›</span>' : ''}
         </div>`);
@@ -211,8 +212,7 @@
         outside.forEach((o) => relRow(o, `· ${(G.Rivals.of(o) || { name: 'Tự do' }).name}`));
       }
       if (s.artists.length < 2) items.push('<p class="py-2 text-center text-xs font-semibold text-ink/60">Chưa có đồng nghiệp nào khác trong công ty.</p>');
-      return `<div class="space-y-2 px-4 py-3">${items.join('')}
-        <p class="pt-1 text-[11px] font-semibold text-ink/50">1 tim: Người quen · 2–3: Hơi thân · 4–5: Thân thiết · 6: Tri kỷ / Người yêu</p></div>`;
+      return `<div class="space-y-2 px-4 py-3">${items.join('')}</div>`;
     }
 
     function render() {

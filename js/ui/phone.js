@@ -9,10 +9,7 @@
   Ph.APPS = {};
   Ph.ORDER = [];
   Ph.register = (key, def) => { Ph.APPS[key] = def; if (!Ph.ORDER.includes(key)) Ph.ORDER.push(key); };
-  const LOCKED = [
-    ['message', 'Tin nhắn', 'bg-mint'],
-    ['shop', 'Cửa hàng', 'bg-butter'],
-  ];
+  const LOCKED = []; // mọi ứng dụng đều đã mở
   let current = 'home';
 
   let m = null, screenEl = null;
@@ -134,6 +131,7 @@
       </div>
       <div class="relative z-10 min-h-0 flex-1 overflow-y-auto pb-8" data-app></div>`;
     screenEl.querySelector('[data-back]').onclick = () => Ph.go('home');
+    if (G.Guide) { const def = Ph.APPS[current]; screenEl.querySelector('[data-back]').after(G.Guide.button((def && def.guide) || G.Guide.APP_MAP[current] || 'start')); }
     return screenEl.querySelector('[data-app]');
   }
 
@@ -155,7 +153,7 @@
     el.innerHTML = `
       ${pending.length ? `<div class="mx-3 mt-3 rounded-xl border-[3px] border-ink bg-[#FFF4D6] p-2">
         <p class="text-sm font-extrabold">📌 Lịch đã nhận, chưa xếp (${pending.length})</p>
-        <p class="mb-1.5 text-[10px] font-bold text-ink/60">Ngày do đối tác / đoàn phim định sẵn. Chưa xếp vào Lịch thì tới ngày nghệ sĩ sẽ vắng mặt.</p>
+        
         <div class="space-y-1.5" data-pending></div></div>` : ''}
       <details class="mx-3 mt-3 px-card bg-white" ${artists.length && !s.schedules.some((e) => e.end >= today) && !pending.length ? 'open' : ''}>
         <summary class="cursor-pointer list-none px-3 py-2 text-sm font-extrabold">＋ Thêm lịch mới</summary>
@@ -174,7 +172,7 @@
         </form>
       </details>
       <div class="mx-3 mt-3 flex flex-wrap gap-1">${D.ACTIVITY_KEYS.map((k) => `<span class="chip" style="background:${D.ACTIVITIES[k].color}">${D.ACTIVITIES[k].short}</span>`).join('')}<span class="chip hatch bg-[#FF9AA2]">Nằm viện</span><span class="chip hatch bg-[#BFD7EA]">Hồi phục</span><span class="chip border-dashed bg-white/60">⏳ Chờ xếp</span></div>
-      <p class="mx-3 mt-1 text-[10px] font-bold text-ink/50">Vuốt ngang để xem các ngày. Chạm vào ô trống để thêm lịch cho nghệ sĩ ngày đó, chạm vào thanh lịch để xem chi tiết.</p>
+      
       <div class="relative mx-3 mt-2 overflow-x-auto rounded-xl border-[3px] border-ink bg-white" data-scroll>
         <div class="relative" style="width:${NAMEW + trackW}px">
           <div class="sticky top-0 z-20 flex border-b-2 border-ink bg-cream" style="height:44px">

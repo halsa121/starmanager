@@ -55,7 +55,7 @@
       return card(w.title, type, w.role, st, 'bg-peach', when, '');
     });
     done.forEach((p) => rows.push(card(p.title, p.type, p.role, 'Đã phát hành', 'bg-mint', `📅 ${U.fmtDate(p.release)}${p.group ? ` · cùng nhóm ${U.esc(p.group)}` : ''}`, p.result)));
-    return `<div class="space-y-1.5">${rows.join('')}</div><p class="mt-2 text-[10px] font-semibold text-ink/50">Phim đóng máy sẽ vào hậu kỳ trước khi lên sóng: cameo 1–2 tháng, phim bộ 2–6 tháng, điện ảnh 3–12 tháng. Kết quả và fan mới chỉ đến khi phim chính thức phát sóng.</p>`;
+    return `<div class="space-y-1.5">${rows.join('')}</div>`;
   };
 
   /* ================= SỰ KIỆN NHÂN SỰ ================= */
@@ -395,7 +395,7 @@
         <p class="text-[11px] font-bold text-ink/70">Cấp ${ag.level} · ${roster.length} nghệ sĩ · ${F().fmt(G.Rivals.fans(ag))} fan · Thành lập ${U.fmtDate(ag.founded)}</p>
         <p class="text-[11px] font-bold text-ink/70">📱 Tài khoản Phở bò công ty: ${F().fmt(ag.followers)} người theo dõi</p></div>
       <div class="space-y-1.5" data-l></div>
-      <p class="text-[10px] font-bold text-ink/50">Thực tập sinh của công ty khác không công khai, chỉ biết khi họ ra mắt. Bấm vào nghệ sĩ để xem hồ sơ.</p></div>`);
+      </div>`);
     const l = body.querySelector('[data-l]');
     roster.forEach((r) => {
       const knows = s.artists.filter((a) => a.closeness[r.id] !== undefined);
@@ -437,6 +437,7 @@
       return `<div class="px-card-flat flex items-center gap-2 bg-white p-1.5"><span data-avatar="${a.id}" data-size="32" class="rounded-md bg-cream"></span><div class="min-w-0 flex-1">
         <p class="truncate text-xs font-extrabold">${U.esc(A().name(a))}</p>
         <div class="flex flex-wrap items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bd === 'married' ? 'Vợ chồng 💍' : bd === 'dating' ? 'Đang hẹn hò 💕' : bd === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts))}</span>${G.V4UI ? G.V4UI.familyChip(a, r) : ''}</div>
+        ${G.Acq ? `<p class="text-[10px] font-bold text-ink/55">🤝 ${U.esc(G.Acq.reason(a, r))}</p>` : ''}
         ${Dr().commonLang(a, r) ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ</p>'}</div></div>`;
     }).join('') : '<p class="text-xs font-semibold text-ink/60">Chưa có nghệ sĩ nào của bạn quen người này. Đi làm ở ngoài nhiều sẽ dễ gặp nhau hơn.</p>';
     const postHtml = posts.length ? posts.map((p) => `<div class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1.5"><p class="text-[10px] font-bold text-ink/50">${U.fmtDM(p.day)} · ❤️ ${F().fmt(G.Social.live(p).likes)}</p><p class="text-[12px] font-semibold">${U.esc(p.text)}</p></div>`).join('') : `<p class="text-xs font-semibold text-ink/60">${r.account ? 'Chưa đăng bài nào gần đây.' : 'Không dùng tài khoản Phở bò riêng.'}</p>`;

@@ -135,7 +135,7 @@
           <span data-av="${e.id}"></span>
           <span class="min-w-0 flex-1"><span class="block truncate text-[12px] font-extrabold">${U.esc(F().name(e))}${F().isGroup(e) ? ` (${people(e)} người)` : ''}</span>
           <span class="block text-[10px] font-bold text-ink/60">${cats.map((c) => U.esc(c.cat)).join(' · ')}</span></span></label>`).join('') || '<p class="text-xs font-semibold text-ink/60">Công ty không có đề cử ở lễ này.</p>'}</div>
-        ${noms.length ? `<p class="mt-2 text-[11px] font-bold text-ink/60">Phí làm tóc, trang điểm, trang phục: ${U.moneyShort(d.fee)}/người · thể lực −10 ngày dự lễ. ${d.popular ? 'Giải bình chọn: vắng mặt thường khó thắng.' : 'Có mặt được cộng điểm thiện cảm với ban giám khảo.'}</p>
+        ${noms.length ? `
         <button class="btn btn-peach mt-2 w-full" data-save>💄 Chốt danh sách${cost ? ` · ${U.money(cost)}` : ''}</button>` : ''}`;
       host.querySelectorAll('[data-av]').forEach((sl) => { const n = noms.find((x) => x.e.id === sl.dataset.av); if (n) sl.replaceWith(G.Apps.entAvatar(n.e, 30)); });
       host.querySelectorAll('input[data-id]').forEach((i) => (i.onchange = () => { if (i.checked) picked.add(i.dataset.id); else picked.delete(i.dataset.id); render(); }));
@@ -254,11 +254,8 @@
       if (!aw) {
         el.innerHTML = `<div class="space-y-2 p-3">
           <div class="rounded-xl border-[3px] border-ink bg-white p-3"><p class="text-sm font-extrabold">📅 Mùa giải ${y}</p>
-          <p class="mt-1 text-[12px] font-semibold text-ink/70">Đề cử công bố ngày <b>${D.AWARD_NOM_DAY.d}/${D.AWARD_NOM_DAY.m}</b>. Các lễ diễn ra trong tháng 12: ${D.AWARDS.slice().sort((a, b) => a.day - b.day).map((d) => `${d.short} (${d.day}/12)`).join(', ')}.</p>
-          <p class="mt-1 text-[11px] font-bold text-ink/50">Album, phim phát hành từ 01/12 năm trước tới trước ngày công bố đề cử đều được xét.</p></div>
+          <p class="mt-1 text-[12px] font-semibold text-ink/70">Đề cử công bố ngày <b>${D.AWARD_NOM_DAY.d}/${D.AWARD_NOM_DAY.m}</b>. Các lễ diễn ra trong tháng 12: ${D.AWARDS.slice().sort((a, b) => a.day - b.day).map((d) => `${d.short} (${d.day}/12)`).join(', ')}.</p></div>
           <div class="grid grid-cols-2 gap-2">${D.AWARDS.map((d) => `<div class="rounded-xl border-2 border-ink p-2" style="background:${d.color}33"><p class="text-[12px] font-extrabold">${d.kind === 'music' ? '🎵' : '🎬'} ${U.esc(d.short)}</p><p class="text-[10px] font-bold text-ink/60">${U.esc(d.desc)}</p></div>`).join('')}</div>
-          <div class="space-y-1.5">${D.AWARDS.map((d) => `<details class="rounded-xl border-2 border-ink/40 bg-white p-2"><summary class="cursor-pointer text-[12px] font-extrabold">📋 Điều kiện đề cử · ${U.esc(d.short)}</summary>${d.cats.map((c) => `<p class="mt-1 text-[11px] font-bold">${c.grand ? '👑' : '•'} ${U.esc(c.name)}: <span class="text-ink/60">${U.esc(G.Awards.reqText(c.by))}</span></p>`).join('')}</details>`).join('')}
-          <p class="text-[10px] font-bold text-ink/50">Đạt điều kiện mới được xét, sau đó còn phải vượt các ngôi sao gạo cội trong ngành để vào top 5 đề cử.</p></div>
           ${histHtml(hist)}</div>`;
         return;
       }
@@ -281,8 +278,7 @@
       const cats = box.querySelector('[data-cats]');
       (aw.noms[awTab] || []).forEach((c, k) => {
         const r = res && res[k];
-        const by = (d.cats.find((x) => x.key === c.cat) || {}).by;
-        cats.appendChild(U.el(`<div class="rounded-xl border-2 border-ink bg-white p-2"><p class="text-[12px] font-extrabold">${c.grand ? '👑 ' : '🏅 '}${U.esc(c.name)}</p>${by ? `<p class="text-[10px] font-bold text-ink/45">Điều kiện đề cử: ${U.esc(G.Awards.reqText(by))}</p>` : ''}
+        cats.appendChild(U.el(`<div class="rounded-xl border-2 border-ink bg-white p-2"><p class="text-[12px] font-extrabold">${c.grand ? '👑 ' : '🏅 '}${U.esc(c.name)}</p>
           <ul class="mt-0.5">${c.list.map((n) => `<li class="flex items-center gap-1 text-[11px] font-bold ${r && r.winner === n ? 'text-[#C2410C]' : ''}">${r && r.winner.id === n.id && r.winner.name === n.name ? '🏆' : '•'} <span class="min-w-0 flex-1 truncate">${U.esc(n.name)}${n.work ? ` <span class="text-ink/45">– ${U.esc(n.work)}</span>` : ''}</span>${n.mine ? chip('Của bạn', 'bg-peach') : ''}</li>`).join('')}</ul></div>`));
       });
       box.insertAdjacentHTML('beforeend', histHtml(hist));
@@ -453,7 +449,7 @@
   }
   function realityTab(host) {
     const list = G.state.artists.filter((a) => a.status === 'debuted' || a.publicized);
-    host.insertAdjacentHTML('beforeend', '<p class="text-[11px] font-bold text-ink/60">Thực tế dựa nhiều vào <b>Ứng biến</b>: duyên thì được khen và có thêm fan thường, kém thì dễ bị chê. Khách mời cố định quay mỗi tuần một ngày, thu nhập đều nhưng giữ lịch.</p>');
+    host.insertAdjacentHTML('beforeend', '');
     const a = artistPicker(host, list, 'Cần có nghệ sĩ đã công khai hoặc ra mắt.');
     if (!a) return;
     G.Broadcast.offers(a).forEach((o) => {
@@ -465,7 +461,7 @@
       card.querySelector('button').onclick = () => { const r = G.Broadcast.reality(a, o); UI.toast((r.ok ? '📺 ' : '') + r.msg, r.ok ? 'ok' : 'warn'); G.Office.refresh(); Ph.refresh(); };
       host.appendChild(card);
     });
-    host.insertAdjacentHTML('beforeend', '<p class="text-[10px] font-bold text-ink/45">Lời mời đổi mới mỗi tuần.</p>');
+    host.insertAdjacentHTML('beforeend', '');
   }
   function survivalTab(host) {
     const s = G.state;
@@ -502,7 +498,7 @@
   function liveTab(host) {
     const s = G.state;
     const list = s.artists.filter((a) => a.status === 'debuted' || a.publicized);
-    host.insertAdjacentHTML('beforeend', '<p class="text-[11px] font-bold text-ink/60">Livestream lúc 20:00, dài 1–2 giờ, ít hao sức và không chiếm lịch tập. Tăng <b>fan cứng</b> và độ gắn bó của fandom. Ứng biến cao dễ có khoảnh khắc hài hước lan truyền; ứng biến quá thấp thì đôi khi lỡ lời.</p>');
+    host.insertAdjacentHTML('beforeend', '');
     const a = artistPicker(host, list, 'Cần có nghệ sĩ đã công khai hoặc ra mắt.');
     if (!a) return;
     const form = U.el(`<form class="space-y-2 rounded-xl border-2 border-dashed border-ink/40 p-2" novalidate>
@@ -538,7 +534,7 @@
       const e = sel ? ents.find((x) => x.id === sel.value) : null;
       if (!e) return;
       const box = U.el(`<div class="mx-3 mb-3 mt-3 space-y-2"><h4 class="section-title">🌍 Concert lớn & World Tour</h4>
-        <p class="text-[10px] font-bold text-ink/60">Thành viên nói được tiếng nơi diễn (mức khá trở lên): +20% vé và fan quốc tế ở điểm đó. Đêm diễn hao thể lực nặng.</p>
+        
         <div class="flex gap-1">${D.TOUR_SCALE.map((x) => `<button class="chip-select flex-1 px-1 text-[11px]" data-sc="${x.key}" aria-pressed="${tourScale === x.key}" title="${U.esc(x.desc)}">${x.name}</button>`).join('')}</div><div class="space-y-2" data-tl></div></div>`);
       box.querySelectorAll('[data-sc]').forEach((b) => (b.onclick = () => { tourScale = b.dataset.sc; Ph.refresh(); }));
       const tl = box.querySelector('[data-tl]');
@@ -587,7 +583,7 @@
         ${row('nutrition', g.nutrition)}
         ${row('sports', false, `<p class="text-[10px] font-extrabold text-[#2F8F5B]">Tháng này: ${g.sessions || 0}/${D.HEIGHT_SPORT_FULL} buổi</p>`)}
         ${row('sleep', g.sleep)}
-        <p class="text-[10px] font-bold text-ink/50">Ba kế hoạch dùng chung được. Chiều cao đo vào cuối tháng; cân nặng cũng thay đổi theo nên chỉ số cơ thể (ẩn) tự tính lại.</p>
+        
         ${ok ? '<button class="btn btn-sky w-full" data-sched>📅 Xếp lịch thể thao trên Lịch</button>' : ''}</div>`;
       body.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; G.Height.toggle(a, b.dataset.k, on); UI.toast(on ? `✅ Bật ${D.HEIGHT_PLANS[b.dataset.k].name.toLowerCase()}.` : 'Đã tắt.', 'ok'); render(); }));
       const sch = body.querySelector('[data-sched]');
@@ -661,9 +657,7 @@
     if (a.projectGroup && a.projectGroup.until > s.day) out.push(row('Nhóm dự án', `⭐ Thành viên nhóm dự án "${U.esc(a.projectGroup.show)}" tới ${U.fmtDate(a.projectGroup.until)}`));
     if (a.critic) out.push(row('Fan lên tiếng', `<span class="text-rose">📢 ${U.esc(D.CRITIC_REASON[a.critic.type] || '')}</span>`));
     const fs = G.Media.fansitesOf(a);
-    const fmiss = G.Media.fansiteMiss(a);
-    const nextTxt = fmiss.length && fmiss[0] !== 'Đã đủ 5 trạm' ? `<span class="block text-[11px] text-ink/50">${fs.length ? 'Trạm tiếp theo' : 'Fan sẽ lập fansite khi đủ'}: ${fmiss.map(U.esc).join(' · ')}</span>` : !fmiss.length && fs.length < 5 ? '<span class="block text-[11px] text-[#2F8F5B]">Đã đủ điều kiện, fan có thể lập trạm mới bất cứ lúc nào</span>' : '';
-    out.push(row('Fansite', fs.map((f) => `<span class="block">${f.big ? '💗' : '📸'} ${U.esc(f.name)}${f.status === 'rest' ? ' <span class="text-ink/50">(tạm nghỉ)</span>' : f.status === 'closed' ? ' <span class="text-rose">(đã đóng)</span>' : ''}</span>`).join('') + nextTxt));
+    if (fs.length) out.push(row('Fansite', fs.map((f) => `<span class="block">${f.big ? '💗' : '📸'} ${U.esc(f.name)}${f.status === 'rest' ? ' <span class="text-ink/50">(tạm nghỉ)</span>' : f.status === 'closed' ? ' <span class="text-rose">(đã đóng)</span>' : ''}</span>`).join('')));
     return out.join('');
   };
 

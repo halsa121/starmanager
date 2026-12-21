@@ -140,7 +140,7 @@
     let typed = false;
     const body = U.el(`<div class="space-y-2">
       <div class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1.5 text-[12px] font-semibold ${Cm.isAnti(c) ? 'text-rose' : ''}"><b class="${c.peer ? 'text-[#7C5CFF]' : 'text-ink'}">${U.esc(c.h)}</b> ${U.esc(c.t)}</div>
-      ${Cm.isAnti(c) ? '<p class="text-[11px] font-bold text-ink/60">Bình luận tiêu cực: trả lời khéo thì được khen, nói gắt dễ thành lùm xùm. Bỏ qua cũng là một lựa chọn.</p>' : ''}
+      
       <p class="field-label">Trả lời với tư cách ${U.esc(Cm.replier(p))}${Cm.voice(p) === 'co' ? ' (trang chính thức)' : ''}</p>
       <div class="space-y-1.5" data-tones></div>
       <div class="flex items-end justify-between"><label class="field-label" for="replyText">Nội dung (có thể sửa)</label>
@@ -187,7 +187,7 @@
     host.innerHTML = `
       ${hidden.length ? `<div class="mb-3 rounded-xl border-[3px] border-ink bg-mint p-2">
         <p class="text-xs font-extrabold">🌱 Thực tập sinh chưa công khai (${hidden.length})</p>
-        <p class="text-[11px] font-bold text-ink/60">Chỉ sau khi đăng bài "Công khai thực tập sinh", bạn ấy mới bắt đầu có fan và nhận được việc.</p>
+        
         <div class="mt-1 flex flex-wrap gap-1">${hidden.map((a) => `<button class="chip-select px-2 py-0.5 text-[11px]" data-pub="${a.id}">${U.esc(A().name(a))}</button>`).join('')}</div></div>` : ''}
       <div class="mb-2 flex items-center gap-2 rounded-xl border-2 border-ink/30 bg-white px-2 py-1.5" data-coinfo></div>
       <label class="field-label" for="phoAuthor">Bài viết về</label>
@@ -197,7 +197,7 @@
       <div class="mt-2 flex items-end justify-between"><label class="field-label" for="phoText">Nội dung (để trống thì admin tự viết)</label>
         <button class="chip-select px-2 py-0.5 text-[11px]" data-suggest>🎲 Gợi ý</button></div>
       <textarea class="field h-20 resize-none py-1.5 text-xs" id="phoText" maxlength="240" placeholder="Ví dụ: Hôm nay ${U.esc(F().name(e))} tập tới tối muộn…"></textarea>
-      <p class="mt-1 text-[10px] font-bold text-ink/50">Mỗi nghệ sĩ/nhóm có 1 bài mỗi ngày. Lúc chưa nổi, bài đăng có thể không có lượt thích nào.</p>
+      
       <p class="field-error hidden" data-err></p>
       <button class="btn btn-peach mt-2 w-full" data-post>Đăng lên Phở bò</button>`;
     host.querySelectorAll('[data-pub]').forEach((b) => (b.onclick = () => { phoAuthor = b.dataset.pub; phoType = 'publicize'; Ph.refresh(); }));
@@ -345,7 +345,7 @@
 
   Ph.register('fandom', { label: 'Fandom', icon: 'fandom', bg: 'bg-[#FFE0EA]', title: 'Fan & Fandom', render(el) {
     const ents = Apps.entities().filter((e) => F().exposure(e) > 0);
-    el.innerHTML = `<p class="mx-3 mt-3 text-[11px] font-bold text-ink/60">Fan tăng chậm theo danh tiếng, độ chăm chỉ và tương tác. Fan cứng mua album, vé concert và lightstick. Antifan làm chậm mọi thứ.</p><div class="space-y-3 p-3" data-list></div>`;
+    el.innerHTML = `<div class="space-y-3 p-3" data-list></div>`;
     const list = el.querySelector('[data-list]');
     if (!ents.length) list.innerHTML = '<p class="text-xs font-semibold text-ink/60">Chưa ai được công khai. Hãy đăng bài công khai trên Phở bò.</p>';
     ents.forEach((e) => {

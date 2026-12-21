@@ -399,7 +399,7 @@
   D.RANDOM_EVENT_CHANCE = 0.16;
   D.SENIOR_STARS = ['Hoàng Thiên Ca', 'Mây Lam', 'Lê Hồng Nhung', 'Trần Quốc Vinh', 'Thùy Anh', 'Hải Đăng'];
   D.LAST_MINUTE_SHOWS = ['Gala Âm Nhạc Cuối Tuần', 'Đại nhạc hội Mùa Hè Xanh', 'Lễ hội Ánh Sáng Phố Biển', 'Chương trình truyền hình trực tiếp "Đêm Sao"'];
-  D.LAST_MINUTE_ADS = ['nước tăng lực Sức Bật', 'mì ly Hảo Hảo Vị', 'trà sữa Mây Hồng', 'điện thoại Tia Chớp X'];
+  D.LAST_MINUTE_ADS = ['nước tăng lực Sức Bật', 'mì ly Vị Ngon', 'trà sữa Mây Hồng', 'điện thoại Tia Chớp X'];
   D.SPONSORS = ['Âm Thanh Việt Pro', 'Studio Gear Sài Gòn', 'Micro Hoàng Gia', 'Loa Kiểm Âm Đông Á'];
 })();
 
@@ -432,7 +432,22 @@
   });
   (D.NEGOTIATE || []).forEach((n) => { n.chance = { low: 0.85, std: 0.6, high: 0.28 }[n.key] ?? n.chance; });
   D.INVITE_CHANCE = 0.025;
-  if (D.REALITY) { D.REALITY.guest.minFans = 2000; D.REALITY.guest.minRep = 10; D.REALITY.fixed.minFans = 20000; D.REALITY.fixed.minRep = 35; }
+  if (D.REALITY) {
+    Object.assign(D.REALITY.guest, { minFans: 3000, minRep: 15, minImprov: 25, gap: 14 });
+    Object.assign(D.REALITY.fixed, { minFans: 25000, minRep: 40, minImprov: 45 });
+  }
+  // Số lời mời show thực tế mỗi tuần theo lượng fan
+  D.REALITY_OFFERS = [{ fans: 3000, n: [0, 0] }, { fans: 10000, n: [0, 1] }, { fans: 40000, n: [0, 2] }, { fans: 150000, n: [1, 2] }, { fans: Infinity, n: [1, 3] }];
+  D.SURVIVAL_REQ = { trainee: { days: 60, skill: 35 }, idol: { fans: 8000, rep: 20 } };
+  // Tour khó hơn: thêm yêu cầu album, phải đi tour cấp thấp trước, nghỉ giữa hai tour, thể lực
+  if (D.TOURS) {
+    Object.assign(D.TOURS.domestic, { fans: 35000, rep: 35, albums: 1 });
+    Object.assign(D.TOURS.sea, { fans: 90000, rep: 55, albums: 2 });
+    Object.assign(D.TOURS.eastasia, { fans: 200000, rep: 70, albums: 3 });
+    Object.assign(D.TOURS.west, { fans: 400000, rep: 85, albums: 4 });
+  }
+  D.TOUR_REST = 120;
+  D.TOUR_MIN_STAMINA = 60;
 
   /* Điều kiện để nghệ sĩ công ty được xét đề cử (ngoài việc phải có tác phẩm trong năm)
      e: nghệ sĩ/nhóm; x: số liệu trong năm { albumQ, sales, streams, viral, stages, actQ, box, debutIn } */

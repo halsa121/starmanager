@@ -216,7 +216,7 @@
     if (c.peer) {
       // Trả lời nghệ sĩ công ty khác: hai bên thân thêm
       const r = c.rid && G.Rivals ? G.Rivals.artist(c.rid) : null;
-      if (r) ms.forEach((m) => A().addCloseness(m, r.id, U.ri(6, 14)));
+      if (r) ms.forEach((m) => { if (G.Acq && m.closeness[r.id] === undefined) G.Acq.set(m, r, 'Làm quen qua bình luận qua lại trên Phở bò'); A().addCloseness(m, r.id, U.ri(6, 14)); });
       const g = F().gain(e, reach * 0.8, 0.1);
       c.r.push({ h: c.h, t: U.pick(Cm.voice(p) === 'co' ? [`Cảm ơn trang nha, nhắn ${name} hẹn gặp ở đài!`, `Gửi lời chào tới ${name} giùm mình nha`, 'Lần sau diễn chung nha'] : ['Haha dễ thương ghê, hẹn gặp ở đài nha', 'Rảnh đi ăn với mình nha', 'Cố lên nha, mình ủng hộ đó', 'Lần sau diễn chung nha']), peer: true });
       lines.push(`🤝 Thân thiết hơn với ${c.h.replace(/\s*✔$/, '')}`, `💗 +${g} fan nhờ màn tương tác dễ thương`);

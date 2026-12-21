@@ -157,7 +157,7 @@
   };
 
   /* Gặp nghệ sĩ công ty khác khi đi làm: quen biết, có thể thân, có thể ghét */
-  Rv.meet = function (a, chance = 0.25) {
+  Rv.meet = function (a, chance = 0.25, act) {
     const s = G.state;
     if (!s.rivalArtists.length || !U.chance(chance)) return null;
     const known = s.rivalArtists.filter((r) => a.closeness[r.id] !== undefined);
@@ -166,7 +166,11 @@
     const r = known.length && (U.chance(0.55) || !open.length) ? U.pick(known) : U.pick(open);
     const first = a.closeness[r.id] === undefined;
     A().addCloseness(a, r.id, U.ri(3, 9));
-    if (first) A().diary(a, `Làm quen với ${A().name(r)} bên ${Rv.of(r) ? Rv.of(r).name : 'công ty khác'}.`);
+    if (first) {
+      const why = G.Acq ? G.Acq.fromWork(a, act) : '';
+      if (why) G.Acq.set(a, r, why);
+      A().diary(a, `Làm quen với ${A().name(r)} bên ${Rv.of(r) ? Rv.of(r).name : 'công ty khác'}${why ? ` (${why.charAt(0).toLowerCase() + why.slice(1)})` : ''}.`);
+    }
     if (G.Drama) G.Drama.maybeDislike(a, r, 0.03);
     return r;
   };

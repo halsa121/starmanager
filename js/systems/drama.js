@@ -215,7 +215,7 @@
       if (a.today && a.today.worked) a.workDays = (a.workDays || 0) + 1;
       // Đi làm bên ngoài: gặp gỡ nghệ sĩ công ty khác
       const act = G.Schedule.todayActivity(a);
-      if (act && D.ACTIVITIES[act].work && act !== 'record' && !a.hospital && G.Rivals) G.Rivals.meet(a, act === 'filming' || act === 'presscon' || act === 'audition' ? 0.3 : 0.18);
+      if (act && D.ACTIVITIES[act].work && act !== 'record' && !a.hospital && G.Rivals) G.Rivals.meet(a, act === 'filming' || act === 'presscon' || act === 'audition' ? 0.3 : 0.18, act);
       // Tài khoản cá nhân: tự đăng bài, fan tăng nhanh hơn, dễ lỡ lời
       if (a.account && (a.publicized || a.status === 'debuted') && !a.hospital) {
         if (!G.Social.postedToday(a) && U.chance(0.25)) G.Social.post(a, a.status === 'debuted' && U.chance(0.2) ? 'thanks' : 'daily', '', { auto: true });

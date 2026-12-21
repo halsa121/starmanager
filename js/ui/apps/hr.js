@@ -131,7 +131,7 @@
       const takenG = (id) => Co().managers().some((x) => x !== m && x.assign.groupId === id);
       body.innerHTML = `<div class="grid grid-cols-2 gap-1"><button class="chip-select" data-m="solo" aria-pressed="${mode === 'solo'}">Solo / Diễn viên (≤${D.MANAGER_SOLO_MAX})</button><button class="chip-select" data-m="group" aria-pressed="${mode === 'group'}">1 nhóm nhạc</button></div>
         <div class="mt-2 space-y-1.5" data-l></div>
-        <p class="mt-2 text-[11px] font-bold text-ink/60">Quản lý tự cho nghỉ khi thể lực thấp, tự xếp lịch tập cho ngày trống và giảm hao sức khi đi làm.</p>
+        
         <button class="btn btn-peach mt-2 w-full" data-save>Lưu phân công</button>`;
       body.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m; render(); }));
       const l = body.querySelector('[data-l]');

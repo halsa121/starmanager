@@ -12,7 +12,8 @@
       <div class="flex h-full flex-col gap-3 overflow-y-auto bg-cream px-3 pb-4 pt-3 no-scrollbar">
         <header class="px-card bg-white px-3 pb-3 pt-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0">
+            <button class="icon-btn shrink-0 bg-sky2 font-serif text-[18px] font-extrabold italic" id="btnGuide" aria-label="Sổ tay: hướng dẫn và điều kiện" title="Hướng dẫn & điều kiện">i</button>
+            <div class="min-w-0 flex-1">
               <p class="truncate text-base font-extrabold leading-tight" id="hudCompany"></p>
               <p class="truncate text-[11px] font-bold text-ink/60" id="hudOffice"></p>
             </div>
@@ -75,6 +76,7 @@
     document.getElementById('btnPhone').onclick = () => G.Phone.open();
     document.getElementById('btnPress').onclick = () => G.Apps.openPress();
     document.getElementById('btnSettings').onclick = () => O.openSettings();
+    document.getElementById('btnGuide').onclick = () => G.Guide.open('start');
     document.getElementById('btnRoomChat').onclick = () => G.RoomTalk.openLog();
     lastRoomKey = null;
     O.refresh();
