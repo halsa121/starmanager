@@ -246,6 +246,7 @@
         b.onclick = (ev) => { ev.stopPropagation(); G.SchedUI.dayModal(a, Math.max(sl.start, today), calendar); };
         track.appendChild(b);
       });
+      if (G.V4UI) G.V4UI.calMarks(a, track, from, to, COL, calendar);
       // Chạm vào ô trống: thêm lịch cho nghệ sĩ ngày đó
       track.addEventListener('click', (ev) => {
         if (ev.target.closest('.tl-bar')) return;

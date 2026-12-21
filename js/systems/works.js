@@ -42,6 +42,14 @@
     if (a.reputation < p.req.rep) miss.push(`Danh tiếng ${a.reputation}/${p.req.rep}`);
     if (a.fans < p.req.fans) miss.push(`Fan ${F().fmt(a.fans)}/${F().fmt(p.req.fans)}`);
     Object.entries(p.req.stat).forEach(([k, v]) => { if (a.stats[k] < v) miss.push(`${D.STATS[k].name} ${a.stats[k]}/${v}`); });
+    const H = D.HARD;
+    if (H) {
+      if (p.tier >= H.debutTier && a.status !== 'debuted' && !miss.some((m) => /ra mắt/.test(m))) miss.push('Chỉ làm việc với nghệ sĩ đã ra mắt');
+      if (p.tier >= H.scandalTier && G.Drama && G.Drama.active(a).length) miss.push('Đang dính scandal');
+      const pend = W.active().filter((w) => w.kind === 'job' && w.artistIds.includes(a.id)).length;
+      if (pend >= H.maxPendingJobs) miss.push(`Đang có ${pend} hợp đồng chưa xong (tối đa ${H.maxPendingJobs})`);
+      if (a.mood < H.lowMood) miss.push(`Tâm trạng quá tệ (${Math.round(a.mood)})`);
+    }
     return { ok: miss.length === 0, miss };
   };
   W.cooldown = (p) => Math.max(0, (G.state.partnerCooldown[p.id] || 0) - G.state.day);
@@ -58,6 +66,7 @@
     if (bad.length) d -= bad.some((m) => m.partnerId === p.id) ? 0.3 : 0.12;
     if (Mm.unapologized(a) == null && bad.length) d += 0.05; // đã xin lỗi công khai: đỡ hơn
     if (Mm.recent(a, 120, 'job').some((m) => m.partnerId === p.id)) d += 0.06;
+    if (G.state.prestige != null) d += (G.state.prestige - 50) / 800; // uy tín công ty (fan chỉ trích thì giảm)
     return d;
   };
   /* Loại thương vụ của đối tác (việc chính + các thương vụ khác) */
@@ -129,7 +138,7 @@
       // Vừa bỏ lịch thì nhãn hàng ngại mời; vừa hợp tác tốt thì dễ được mời lại
       const bad = G.Memo.recent(a, 45, ['absent', 'fired']).length;
       const good = G.Memo.recent(a, 45, 'job').length;
-      if (!U.chance((D.INVITE_CHANCE + Math.min(0.06, a.reputation / 1500)) * (bad ? 0.3 : 1) * (good ? 1.3 : 1))) continue;
+      if (!U.chance((D.INVITE_CHANCE + Math.min(0.03, a.reputation / 3000)) * (bad ? 0.3 : 1) * (good ? 1.3 : 1))) continue;
       const ps = D.PARTNERS.filter((p) => W.meets(a, p).ok && !W.cooldown(p) && !G.Memo.recent(a, 90, ['absent']).some((m) => m.partnerId === p.id)).sort((x, y) => y.tier - x.tier);
       if (!ps.length) continue;
       const p = ps[0].invitedOnly || U.chance(0.6) ? ps[0] : U.pick(ps);
@@ -211,7 +220,9 @@
     const sw = o.crew.song === 'self' ? selfSkill(ids) * 0.85 : D.CREW_TIERS[o.crew.song].skill;
     const ar = o.crew.arr === 'self' ? selfSkill(ids) * 0.8 : D.CREW_TIERS[o.crew.arr].skill;
     const mv = o.mvs ? D.CREW_TIERS[o.crew.mv].skill : perf;
-    const quality = Math.round(U.clamp(sw * 0.35 + ar * 0.2 + perf * 0.3 + mv * 0.15 + U.ri(-7, 7), 10, 100));
+    const gear = s.studioGear || 0; // thiết bị phòng thu được tài trợ
+    s.studioGear = 0;
+    const quality = Math.round(U.clamp(sw * 0.35 + ar * 0.2 + perf * 0.3 + mv * 0.15 + U.ri(-7, 7) + gear, 10, 100));
     G.spend(q.total, `Sản xuất ${t.name} – ${F().name(e)}`);
     const title = (o.name || '').trim().slice(0, 30) || U.pick(['Mùa Hè Rực Rỡ', 'Đêm Không Ngủ', 'Gửi Em Ngàn Sao', 'Tim Đập Nhanh', 'Bước Ra Ánh Sáng', 'Lặng Thầm', 'Hello Tomorrow', 'Pastel']);
     const recEnd = start + t.days - 1;
@@ -260,6 +271,7 @@
     const rank = W.albumRank(s1, w.quality);
     w.sales = { start: s.day, share, price: t.price, plan, weeks: [], copies: 0, streams: 0, revenue: 0, peak: rank };
     G.Memo.add(e, 'release', { title: w.title });
+    if (G.Media) G.Media.review('album', e, w.name || w.title, w.quality);
     w.result = { copies: 0, streams: 0, revenue: 0, rank };
     F().members(e).forEach((m) => { m.mood = U.clamp(m.mood + 10, 0, 100); A().diary(m, `${w.title} đã phát hành! Ra mắt ở hạng ${rank} bảng xếp hạng.`); });
     G.Social.news({ title: rank <= 3 ? `${w.title} của ${F().name(e)} ra mắt ở hạng ${rank} bảng xếp hạng!` : `${F().name(e)} phát hành ${w.title}`, body: `${t.price ? 'Đĩa đã lên kệ, doanh số tuần đầu sẽ được công bố sau 7 ngày. ' : ''}Bài chủ đề đang được nghe nhiều trên các nền tảng.`, heat: 20 + Math.min(45, Math.log10(c1 + s1 / 50 + 1) * 9) + (rank <= 10 ? 10 : 0), tag: 'Âm nhạc', ref: w.ref });
@@ -398,10 +410,27 @@
     if (!c.child && age < 18) return { ok: false, why: 'Vai dành cho diễn viên từ 18 tuổi' };
     if (c.gender && a.gender !== c.gender) return { ok: false, why: `Vai ${c.gender.toLowerCase()}` };
     if (!canPublic(a)) return { ok: false, why: 'Chưa công khai' };
+    const need = W.castingNeed(c);
+    if (need) {
+      const miss = [];
+      if (a.fans < need.fans) miss.push(`Fan ${F().fmt(a.fans)}/${F().fmt(need.fans)}`);
+      if (a.reputation < need.rep) miss.push(`Danh tiếng ${a.reputation}/${need.rep}`);
+      if (a.stats.acting < need.acting) miss.push(`Diễn xuất ${a.stats.acting}/${need.acting}`);
+      if (miss.length) return { ok: false, why: miss.join(' · ') };
+    }
     if (!A().available(a)) return { ok: false, why: 'Không khả dụng' };
     if (W.active().some((w) => w.castingId === c.id && w.artistIds.includes(a.id))) return { ok: false, why: 'Đã đăng ký thử vai' };
     if (c.deadline < s.day + 1) return { ok: false, why: 'Hết hạn' };
     return { ok: true };
+  };
+  /* Điều kiện tối thiểu để đoàn phim gọi thử vai */
+  W.castingNeed = function (c) {
+    const H = D.HARD && D.HARD.casting;
+    if (!H) return null;
+    const b = H[c.tier] || H.sub;
+    const n = { fans: b.fans, rep: b.rep, acting: b.acting };
+    if (c.type === 'film' && !c.child) { n.fans += H.film.fans; n.rep += H.film.rep; }
+    return n;
   };
   W.audition = function (a, c) {
     const s = G.state;
@@ -420,7 +449,7 @@
     const c = w.casting;
     if (!a) return;
     const bonus = a.career === 'actor' ? 0.1 : a.career === 'all' ? 0.04 : 0;
-    const p = U.clamp(0.3 + (a.stats.acting - c.req) / 45 + a.reputation / 250 + a.stats.visual / 500 + bonus + (a.talents.includes('method') ? 0.08 : 0), 0.05, 0.93);
+    const p = U.clamp((D.HARD ? D.HARD.auditionBase : 0.3) + (a.stats.acting - c.req) / 45 + a.reputation / 250 + a.stats.visual / 500 + bonus + (a.talents.includes('method') ? 0.08 : 0), 0.05, 0.93);
     w.passed = U.chance(p);
     if (w.passed) {
       G.state.eventQueue.push({ type: 'castingOffer', artistId: a.id, workId: w.id });
@@ -550,7 +579,8 @@
     if (w.actType === 'drama') metric = `Rating trung bình ${(U.clamp(q * hype * U.rf(1.5, 5), 0.4, 14)).toFixed(1).replace('.', ',')}%`;
     else if (w.actType === 'film') metric = `Doanh thu phòng vé ~${Math.max(1, Math.round(U.rf(8, 90) * q * hype))} tỷ đồng`;
     else metric = `${G.Fans.fmt(Math.round(U.rf(0.3, 3) * 1e6 * q * hype))} lượt xem trên mạng`;
-    w.result = { metric, fans: g, rep: repD, quality: Math.round(q * 50) };
+    w.result = { metric, fans: g, rep: repD, quality: Math.round(q * 50), box: w.actType === 'film' ? Number((metric.match(/~(\d+)/) || [])[1] || 0) : 0 };
+    if (G.Media && w.actType !== 'cameo') G.Media.review('film', a, film, Math.round(q * 50));
     G.Memo.add(a, 'film', { title: film });
     const verb = w.actType === 'film' ? 'ra rạp' : 'lên sóng';
     A().diary(a, `"${film}" đã chính thức ${verb}! ${metric}. Có thêm ${g.toLocaleString('vi-VN')} fan.`);
@@ -821,6 +851,11 @@
         const wasFilming = (w.phase || 'filming') === 'filming';
         const lines = actingTick(w);
         if (lines) s.eventQueue.push({ type: 'workDone', workId: w.id, lines, title: wasFilming ? '🎬 Đóng máy' : '📺 Phim lên sóng' });
+        return;
+      }
+      if (G.Broadcast && G.Broadcast.KINDS.includes(w.kind)) {
+        const lines = G.Broadcast.tick(w);
+        if (lines) s.eventQueue.push({ type: 'workDone', workId: w.id, lines, title: G.Broadcast.label(w) });
         return;
       }
       if (w.end > s.day) return;

@@ -13,13 +13,13 @@
     if (c.type === 'film') return `Quay ${U.duration(c.days)} · hậu kỳ 3–12 tháng · cine tour ${c.tour} ngày`;
     return 'Quay 1 ngày';
   }
-  const estChance = (a, c) => U.clamp(0.3 + (a.stats.acting - c.req) / 45 + a.reputation / 250 + a.stats.visual / 500 + (a.career === 'actor' ? 0.1 : a.career === 'all' ? 0.04 : 0) + (a.talents.includes('method') ? 0.08 : 0), 0.05, 0.93);
+  const estChance = (a, c) => U.clamp((D.HARD ? D.HARD.auditionBase : 0.3) + (a.stats.acting - c.req) / 45 + a.reputation / 250 + a.stats.visual / 500 + (a.career === 'actor' ? 0.1 : a.career === 'all' ? 0.04 : 0) + (a.talents.includes('method') ? 0.08 : 0), 0.05, 0.93);
 
   function pickActor(c) {
     const s = G.state;
     const body = document.createElement('div');
     const m = UI.modal({ title: `🎭 Thử vai "${U.esc(c.title)}"`, body });
-    body.innerHTML = `<p class="mb-2 text-xs font-semibold text-ink/70">Buổi thử vai mất 1 ngày, có thể đỗ hoặc trượt. Một người được thử nhiều vai, đỗ rồi vẫn có quyền từ chối.</p><div class="space-y-1.5" data-l></div>`;
+    body.innerHTML = `<p class="mb-2 text-xs font-semibold text-ink/70">Buổi thử vai mất 1 ngày, có thể đỗ hoặc trượt. Một người được thử nhiều vai, đỗ rồi vẫn có quyền từ chối.</p>${(() => { const n = G.Works.castingNeed && G.Works.castingNeed(c); return n ? `<p class="mb-2 rounded-lg border-2 border-ink/40 bg-cream px-2 py-1 text-[11px] font-bold">📋 Đoàn phim chỉ gọi người có: ${G.Fans.fmt(n.fans)} fan · danh tiếng ${n.rep} · diễn xuất ${n.acting} trở lên</p>` : ''; })()}<div class="space-y-1.5" data-l></div>`;
     const l = body.querySelector('[data-l]');
     s.artists.forEach((a) => {
       const chk = G.Works.canAudition(a, c);

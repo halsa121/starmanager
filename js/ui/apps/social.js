@@ -59,12 +59,13 @@
       host.querySelector('[data-go]').onclick = () => { phoTab = 'new'; phoType = 'publicize'; Ph.refresh(); };
       return;
     }
-    const filt = U.el(`<div class="mb-2 flex gap-1">${[['all', 'Tất cả'], ['mine', 'Công ty mình'], ['others', 'Công ty khác & tin đồn']].map(([k, l]) => `<button class="chip-select px-2 py-0.5 text-[11px]" data-f="${k}" aria-pressed="${phoFilter === k}">${l}</button>`).join('')}</div>`);
+    const filt = U.el(`<div class="mb-2 flex gap-1 overflow-x-auto">${[['all', 'Tất cả'], ['mine', 'Công ty mình'], ['press', 'Báo & fansite'], ['others', 'Công ty khác']].map(([k, l]) => `<button class="chip-select shrink-0 px-2 py-0.5 text-[11px]" data-f="${k}" aria-pressed="${phoFilter === k}">${l}</button>`).join('')}</div>`);
     filt.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { phoFilter = b.dataset.f; Ph.refresh(); }));
     host.appendChild(filt);
     s.posts.forEach((p) => {
       if (phoFilter === 'mine' && !isMine(p)) return;
-      if (phoFilter === 'others' && isMine(p)) return;
+      if (phoFilter === 'others' && (isMine(p) || p.ref.type === 'page')) return;
+      if (phoFilter === 'press' && p.ref.type !== 'page') return;
       const e = F().entity(p.ref);
       if (!e) return;
       if (p.ref.type === 'rival' && !G.Rivals.isPublic(e)) return; // thực tập sinh công ty khác: không lộ diện
@@ -80,7 +81,7 @@
       const card = U.el(`<article class="mb-3 overflow-hidden rounded-2xl border-[3px] border-ink bg-white">
         <div class="flex items-center gap-2 px-2.5 pt-2">
           <span data-av></span>
-          ${head || `<div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${p.ref.type === 'rival' ? `<button class="font-extrabold underline decoration-dotted underline-offset-2" data-rivalp="${p.ref.id}">${U.esc(F().name(e))}</button>` : U.esc(F().name(e))} ${e.fandom || e.kind === 'agency' ? '<span class="text-[#5F86BF]" title="Đã xác minh">✔</span>' : ''}${p.ref.type === 'rival' && G.Rivals.of(e) ? ` <span class="text-[10px] font-bold text-ink/50">· ${U.esc(G.Rivals.of(e).name)}</span>` : ''}</p>
+          ${head || `<div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${p.ref.type === 'rival' ? `<button class="font-extrabold underline decoration-dotted underline-offset-2" data-rivalp="${p.ref.id}">${U.esc(F().name(e))}</button>` : U.esc(F().name(e))} ${e.fandom || e.kind === 'agency' || e.media || (e.fansite && e.big) ? '<span class="text-[#5F86BF]" title="Đã xác minh">✔</span>' : ''}${e.media && e.tag ? ` <span class="rounded border border-ink/40 px-1 text-[9px] font-bold text-ink/60">${U.esc(e.tag)}</span>` : ''}${e.fansite ? ` <span class="rounded border border-ink/40 px-1 text-[9px] font-bold ${e.status === 'active' ? 'text-ink/60' : 'text-rose'}">${e.big ? 'Fan lớn' : 'Fansite'}${e.status === 'rest' ? ' · tạm nghỉ' : e.status === 'closed' ? ' · đã đóng' : ''}</span>` : ''}${p.ref.type === 'rival' && G.Rivals.of(e) ? ` <span class="text-[10px] font-bold text-ink/50">· ${U.esc(G.Rivals.of(e).name)}</span>` : ''}</p>
             <p class="text-[10px] font-bold text-ink/50">@${U.esc(F().name(e).toLowerCase().replace(/\s+/g, ''))} · ${ago(p)} · ${typ.icon} ${typ.name}${p.auto ? ' · tài khoản riêng' : ''}</p></div>`}
         </div>
         <p class="px-2.5 py-1.5 text-[13px] font-semibold leading-snug">${U.esc(p.text)}</p>

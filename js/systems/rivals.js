@@ -93,7 +93,7 @@
   function pushPost(p) {
     const s = G.state;
     s.posts.unshift(p);
-    if (s.posts.length > 80) s.posts.length = 80;
+    if (s.posts.length > 120) s.posts.length = 120;
   }
   function engagement(fans) {
     const likes = Math.round((fans * U.rf(0.01, 0.03) + U.ri(0, 30)));

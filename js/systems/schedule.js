@@ -44,6 +44,7 @@
       return { ok: false, msg: `${G.Artists.name(a)} ${a.hospital ? 'đang nằm viện' : 'đang hồi phục'} tới ${U.fmtDate(blockUntil)}.` };
     }
     if (D.ACTIVITIES[activity].work) return { ok: false, msg: 'Lịch công việc được xếp từ ứng dụng tương ứng.' };
+    if (D.ACTIVITIES[activity].minor && G.Artists.age(a) >= 18) return { ok: false, msg: `${G.Artists.name(a)} đã đủ 18 tuổi, không còn áp dụng kế hoạch tăng chiều cao.` };
     clearRange(artistId, start, end);
     s.schedules.push({ id: U.uid('s'), artistId, activity, start, end });
     const busy = Sc.workDays(artistId, start, end);

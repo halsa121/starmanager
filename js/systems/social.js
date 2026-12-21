@@ -198,6 +198,7 @@
       e.publicized = true;
       G.Artists.diary(e, 'Công ty đăng bài công khai mình trên Phở bò. Chính thức có tên tuổi rồi!');
       G.Memo.add(e, 'publicize');
+      if (G.Family) G.Family.reveal(e);
       So.newsT('publicize', e, {}, { heat: 12 + e.stats.visual / 6, tag: 'Tân binh', ref: G.Fans.ref(e) });
     }
     const pt = D.POST_TYPES[type];
@@ -227,7 +228,7 @@
     if (peer) p.cmts.unshift(peer);
     if (opts.auto) { p.auto = true; if (U.chance(0.4)) G.Comments.autoReply(p); }
     s.posts.unshift(p);
-    if (s.posts.length > 80) s.posts.length = 80;
+    if (s.posts.length > 120) s.posts.length = 120;
     G.Fans.gain(e, likes * 0.04 + shares * 0.4, 0.05);
     G.Fans.markActive(e);
     G.Fans.members(e).forEach((m) => { m.mood = U.clamp(m.mood + (likes > 0 ? 3 : -1), 0, 100); });

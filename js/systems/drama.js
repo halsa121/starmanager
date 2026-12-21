@@ -51,7 +51,7 @@
     a.bonds = a.bonds || {}; b.bonds = b.bonds || {};
     if (v) { a.bonds[b.id] = v; b.bonds[a.id] = v; } else { delete a.bonds[b.id]; delete b.bonds[a.id]; }
   };
-  Dr.partnerOf = (a) => { const id = Object.keys(a.bonds || {}).find((k) => a.bonds[k] === 'dating'); return id ? Dr.any(id) : null; };
+  Dr.partnerOf = (a) => { const id = Object.keys(a.bonds || {}).find((k) => a.bonds[k] === 'dating' || a.bonds[k] === 'married'); return id ? Dr.any(id) : null; };
   const CLASH = ['Nóng tính', 'Thẳng thắn', 'Cầu toàn', 'Tham vọng'];
   const EASY = ['Hơi lười', 'Tinh nghịch', 'Mơ mộng', 'Hài hước'];
   Dr.clash = (a, b) => (a.personality.some((p) => CLASH.includes(p)) && b.personality.some((p) => EASY.includes(p) || CLASH.includes(p))) || (a.mbti[2] !== b.mbti[2] && a.mbti[3] !== b.mbti[3]);
@@ -119,13 +119,13 @@
       G.Comments.threads(e, cmts);
     }
     s.posts.unshift({ id: U.uid('p'), ref: { type: 'page', id: 'hongbien' }, type: 'gossip', text, day: s.day, minute: s.minute, target: { likes, shares: Math.round(likes * 0.2), comments: Math.round(likes * 0.15) }, speed: 3, cmts: U.shuffle(cmts), about: e ? F().ref(e) : null });
-    if (s.posts.length > 80) s.posts.length = 80;
+    if (s.posts.length > 120) s.posts.length = 120;
   };
   Dr.fansitePost = function (a, film) {
     const s = G.state;
     const likes = Math.round((a.fanCore * 0.6 + a.fanCasual * 0.03) * U.rf(0.8, 1.3) + 30);
     s.posts.unshift({ id: U.uid('p'), ref: { type: 'page', id: 'fansite' }, type: 'fansite', text: U.pick(D.FANSITE.preview).replace(/\{name\}/g, A().name(a)).replace(/\{film\}/g, film), day: s.day, minute: s.minute, target: { likes, shares: Math.round(likes * 0.15), comments: Math.round(likes * 0.05) }, speed: 2, cmts: U.pickN(D.COMMENTS.mid, 2).map((c) => G.Comments.make(G.Social.fill(c, a))), about: { type: 'artist', id: a.id } });
-    if (s.posts.length > 80) s.posts.length = 80;
+    if (s.posts.length > 120) s.posts.length = 120;
   };
 
   Dr.prCost = (sc, opt) => (opt.perSev ? opt.cost * sc.sev : opt.cost);
@@ -244,7 +244,7 @@
     const bond = Dr.bond(a, b);
     const adults = A().age(a) >= 18 && A().age(b) >= 18;
     // Bắt đầu hẹn hò khi đã 6 tim (cả hai từ 18 tuổi, chưa có người yêu, không bị cấm)
-    if (!bond && pts >= 500 && adults && !Dr.partnerOf(a) && !Dr.partnerOf(b) && !(a.datingBan > s.day) && U.chance(0.03)) {
+    if (!bond && pts >= 500 && adults && !(G.Family && G.Family.blood(a, b)) && !Dr.partnerOf(a) && !Dr.partnerOf(b) && !(a.datingBan > s.day) && U.chance(0.03)) {
       Dr.setBond(a, b, 'dating');
       A().diary(a, `Chính thức hẹn hò với ${A().name(b)}. Bí mật nha!`);
       if (!b.rival) A().diary(b, `Chính thức hẹn hò với ${A().name(a)}. Bí mật nha!`);

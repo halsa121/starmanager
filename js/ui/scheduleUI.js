@@ -154,7 +154,7 @@
   };
 
   /* Bấm vào ngày trống trên Lịch: thêm lịch cho nghệ sĩ ngày đó */
-  SU.dayModal = function (a, day, after) {
+  SU.dayModal = function (a, day, after, preset) {
     const s = G.state;
     const pend = W().pending(a.id).filter(({ sl }) => sl.start <= day && sl.end >= day);
     const soon = W().pending(a.id).filter(({ sl }) => !pend.some((p) => p.sl === sl));
@@ -164,7 +164,7 @@
       ${pend.length ? '<div><p class="field-label">Lịch đã nhận rơi vào ngày này</p><div class="space-y-1.5" data-pend></div></div>' : ''}
       <form class="space-y-2 rounded-xl border-2 border-dashed border-ink/40 p-2" data-form novalidate>
         <p class="field-label">Thêm lịch tập / lớp học</p>
-        <select class="field py-1.5" name="act" aria-label="Hoạt động">${D.ACTIVITY_KEYS.map((k) => opt(k, D.ACTIVITIES[k].name)).join('')}<optgroup label="Lớp ngoại ngữ (2 tháng)">${D.LANG_CLASS_CHOICES.map((l) => opt('lang:' + l, 'Học ' + l.toLowerCase())).join('')}</optgroup></select>
+        <select class="field py-1.5" name="act" aria-label="Hoạt động">${D.ACTIVITY_KEYS.filter((k) => !D.ACTIVITIES[k].minor || (G.Height && G.Height.eligible(a))).map((k) => opt(k, D.ACTIVITIES[k].name)).join('')}<optgroup label="Lớp ngoại ngữ (2 tháng)">${D.LANG_CLASS_CHOICES.map((l) => opt('lang:' + l, 'Học ' + l.toLowerCase())).join('')}</optgroup></select>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="field-label" for="dmStart">Từ ngày</label><input class="field px-2 py-1.5 text-xs" type="date" id="dmStart" name="start" min="${U.isoOf(s.day)}" value="${U.isoOf(day)}" /></div>
           <div><label class="field-label" for="dmEnd">Đến ngày</label><input class="field px-2 py-1.5 text-xs" type="date" id="dmEnd" name="end" min="${U.isoOf(day)}" value="${U.isoOf(day + 6)}" /></div>
@@ -184,6 +184,8 @@
     if (sh) soon.forEach(({ w, sl }) => sh.appendChild(SU.slotRow(w, sl, refresh)));
     const form = body.querySelector('[data-form]');
     const err = form.querySelector('[data-err]');
+    if (preset && form.act.querySelector(`option[value="${preset}"]`)) form.act.value = preset;
+    if (G.V4UI && (a.status === 'debuted' || a.publicized || (G.Height && G.Height.eligible(a)))) form.after(G.V4UI.daySpecial(a, day, (silent) => { m.close(); if (!silent && after) after(); }));
     form.querySelectorAll('[data-len]').forEach((b) => (b.onclick = () => { const st = U.dayFromIso(form.start.value) ?? day; form.end.value = U.isoOf(st + Number(b.dataset.len)); }));
     form.start.addEventListener('change', () => { if (form.end.value < form.start.value) form.end.value = form.start.value; form.end.min = form.start.value; });
     form.act.addEventListener('change', () => { form.end.disabled = form.act.value.startsWith('lang:'); });

@@ -29,7 +29,7 @@
     if (ref.type === 'group') return G.Company.group(ref.id);
     if (ref.type === 'rival') return G.Rivals ? G.Rivals.artist(ref.id) : null;
     if (ref.type === 'agency') return G.Rivals ? G.Rivals.byId(ref.id) : null;
-    if (ref.type === 'page') return PAGES[ref.id] ? PAGES[ref.id]() : null;
+    if (ref.type === 'page') return PAGES[ref.id] ? PAGES[ref.id]() : G.Media ? G.Media.page(ref.id) : null;
     return G.Artists.byId(ref.id);
   };
   F.ref = (e) => ({ type: F.isGroup(e) ? 'group' : 'artist', id: e.id });

@@ -134,7 +134,7 @@
       const CAREER = G.Apps.CAREER;
       out.push(row('Hướng hoạt động', `${CAREER[a.career] || 'Ca sĩ'}${A().age(a, day) < 18 ? ' · <span class="text-ink/60">Diễn viên nhí khi đóng phim</span>' : ''}`));
       if (a.status !== 'debuted') out.push(row('Công khai', a.publicized ? '<span class="chip bg-mint">🌱 Đã công khai</span>' : '<span class="text-ink/50">Chưa công khai · đăng bài trên Phở bò để công khai</span>'));
-      if (preview) return out.join('');
+      if (preview) return out.join('') + (G.V4UI ? G.V4UI.familyRow(a, row) : '');
       const g = G.Company.groupOf(a);
       if (g) {
         const units = G.Company.unitsOf(a);
@@ -161,6 +161,7 @@
       if (a.datingBan > day) out.push(row('Hẹn hò', `<span class="text-rose">Bị cấm hẹn hò tới ${U.fmtDate(a.datingBan)}</span>`));
       const lp = Object.entries(a.langProgress || {}).filter(([, v]) => v > 0);
       if (lp.length) out.push(row('Học ngoại ngữ', lp.map(([k, v]) => `${k}: ${Math.round(v / D.LANG_CLASS_SESSIONS * 100)}%`).join(' · ')));
+      if (G.V4UI) out.push(G.V4UI.infoRows(a, row));
       return out.join('');
     }
 
@@ -192,13 +193,19 @@
         items.push(`<div class="px-card-flat flex items-center gap-3 bg-white p-2 ${o.rival ? 'cursor-pointer' : ''}" ${o.rival ? `data-rival="${o.id}" role="button" tabindex="0" aria-label="Xem hồ sơ ${U.esc(A().name(o))}"` : ''}>
           <span data-avatar="${o.id}" data-size="40" class="rounded-md bg-cream"></span>
           <div class="min-w-0 flex-1"><p class="truncate text-sm font-extrabold">${U.esc(A().name(o))}${sub ? ` <span class="text-[10px] font-bold text-ink/50">${U.esc(sub)}</span>` : ''}</p>
-          <div class="flex items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bond === 'dating' && (a.caughtWith || o.caughtWith || a.status === 'debuted') ? 'Đang hẹn hò 💕' : bond === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts))}</span></div>
+          <div class="flex flex-wrap items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bond === 'married' ? 'Vợ chồng 💍' : bond === 'dating' && (a.caughtWith || o.caughtWith || a.status === 'debuted') ? 'Đang hẹn hò 💕' : bond === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts))}</span>${G.V4UI ? G.V4UI.familyChip(a, o) : ''}</div>
           ${lang ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ · tối đa 2 tim (cho đi học ngoại ngữ ở app Lịch)</p>'}</div>
+          ${G.Family && G.Family.tag(a, o) && !['exspouse'].includes(G.Family.tag(a, o)) ? `<button class="btn btn-sm shrink-0 px-2 text-[11px]" data-visit="${o.id}" title="Về thăm nhà cùng nhau (2 triệu, mỗi tháng một lần)">🏠 Thăm nhà</button>` : ''}
           ${o.rival ? '<span class="text-ink/40">›</span>' : ''}
         </div>`);
       };
       s.artists.filter((o) => o.id !== a.id).forEach((o) => relRow(o, ''));
-      const outside = Object.keys(a.closeness).map((id) => G.Rivals.artist(id)).filter((o) => o && (G.Rivals.isPublic(o) || o.prevAgency === s.ceo.companyName)).sort((x, y) => (a.closeness[y.id] || 0) - (a.closeness[x.id] || 0)).slice(0, 8);
+      const famOut = G.Family ? G.Family.list(a).map((x) => x.o).filter((o) => o.rival) : [];
+      if (famOut.length) {
+        items.push('<h4 class="section-title pt-2">Người thân ở công ty khác</h4>');
+        famOut.forEach((o) => relRow(o, `· ${(G.Rivals.of(o) || { name: 'Tự do' }).name}`));
+      }
+      const outside = Object.keys(a.closeness).map((id) => G.Rivals.artist(id)).filter((o) => o && !famOut.includes(o) && (G.Rivals.isPublic(o) || o.prevAgency === s.ceo.companyName)).sort((x, y) => (a.closeness[y.id] || 0) - (a.closeness[x.id] || 0)).slice(0, 8);
       if (outside.length) {
         items.push('<h4 class="section-title pt-2">Bạn bè ngoài công ty</h4>');
         outside.forEach((o) => relRow(o, `· ${(G.Rivals.of(o) || { name: 'Tự do' }).name}`));
@@ -244,6 +251,18 @@
         nf.querySelector('[data-cancelname]').onclick = () => { editingName = false; render(); };
       }
       body.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => handle(b.dataset.act)));
+      const hb = body.querySelector('[data-height]');
+      if (hb) hb.onclick = () => G.V4UI.heightModal(a, render);
+      body.querySelectorAll('[data-visit]').forEach((b) => (b.onclick = (ev) => {
+        ev.stopPropagation();
+        const o = A().anyById(b.dataset.visit);
+        const r = o && G.V4UI.familyVisit(a, o);
+        if (!r) return;
+        if (!r.ok) { UI.toast(r.msg, 'warn'); return; }
+        UI.toast(r.msg, 'ok');
+        setJoy();
+        say(r.line);
+      }));
     }
 
     function handle(act) {

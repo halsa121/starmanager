@@ -86,6 +86,7 @@
     G.Company.dormNight();
     if (G.Rivals) G.Rivals.daily();
     if (G.Drama) G.Drama.evening();
+    if (G.V4) G.V4.evening();
 
     // Cuối tháng: thuê văn phòng, lương, trợ cấp, lãi
     const lastDayOfMonth = U.monthOf(s.day + 1) !== U.monthOf(s.day);
@@ -107,6 +108,7 @@
       });
       if (G.Rivals) G.Rivals.monthly();
       if (G.Drama) G.Drama.monthly();
+      if (G.V4) G.V4.monthly();
       if (s.bank.savings > 0) {
         const interest = Math.round(s.bank.savings * D.SAVING_RATE);
         s.bank.savings += interest;
@@ -146,6 +148,7 @@
     G.Works.morning();
     G.Company.managerMorning();
     if (G.Drama) G.Drama.morning();
+    if (G.V4) G.V4.morning();
     // Báo tháng: phát hành sáng ngày 1 mỗi tháng, tổng hợp tin nóng của tháng trước
     if (s.lastPressDay !== s.day && G.Social.isIssueDay(s.day)) { s.lastPressDay = s.day; s.eventQueue.unshift({ type: 'press' }); }
     T.acc = 0;
@@ -168,7 +171,7 @@
   };
 
   /* Qua tháng: tua 30 ngày, tự dừng khi có sự kiện quan trọng */
-  const CRITICAL = ['hospital', 'contractNotice', 'contractEnd', 'scandal', 'terminate', 'quitRequest', 'dating', 'traineeEval', 'weight', 'castingOffer', 'schedReminder', 'cineTourInvite'];
+  const CRITICAL = ['hospital', 'contractNotice', 'contractEnd', 'scandal', 'terminate', 'quitRequest', 'dating', 'traineeEval', 'weight', 'castingOffer', 'schedReminder', 'cineTourInvite', 'marriage', 'awardShow', 'awardNoms'];
   T.isCritical = function (ev) {
     if (ev.critical || CRITICAL.includes(ev.type)) return true;
     if (ev.type === 'invite') { const p = G.Works.partner(ev.partnerId); return !!(p && p.tier >= 3); }
@@ -193,7 +196,8 @@
         // Gom sự kiện: báo sáng bỏ qua, kết quả công việc ghi vào báo cáo, lời mời nhỏ tự từ chối
         const keep = [];
         s.eventQueue.forEach((ev) => {
-          if (ev.type === 'press') return;
+          if (ev.type === 'press' || ev.type === 'roommate' || ev.type === 'randomEv') return;
+          if (ev.type === 'criticism') { const a = G.Artists.byId(ev.artistId); if (a) report.done.push({ title: `📢 Fan ${G.Artists.name(a)} chỉ trích công ty`, lines: [G.D.CRITIC_REASON[ev.kind] || 'Fan không hài lòng.'] }); return; }
           if (ev.type === 'workDone') { const w = G.Works.byId(ev.workId); report.done.push({ title: (ev.title ? ev.title + ': ' : '') + (w ? w.title : 'Công việc'), lines: ev.lines }); return; }
           if (ev.type === 'support') { report.done.push({ title: '💝 ' + ev.name, lines: [ev.effect] }); return; }
           if (ev.type === 'invite' && !T.isCritical(ev)) { G.Works.declineInvite(ev); const p = G.Works.partner(ev.partnerId); report.declined.push(p ? p.name : 'Đối tác'); return; }

@@ -196,6 +196,14 @@
       if (e && e.lang && G.Drama) G.Drama.langSession(a, e.lang);
       return;
     }
+    if (act.growth) { // Thể thao tăng chiều cao: bơi, bóng rổ, giãn cơ
+      if (act.fee) G.spend(act.fee, `Thể thao tăng chiều cao – ${A.name(a)}`, true);
+      a.stats.stamina = U.clamp(a.stats.stamina - act.drain, 0, 100);
+      if (G.Height) G.Height.session(a);
+      A.checkStamina(a);
+      return;
+    }
+    if (a.skipTrainDay === G.state.day && !act.work) { a.stats.stamina = U.clamp(a.stats.stamina + 2, 0, 100); return; } // được nghỉ tập hôm nay
     if (act.restore) {
       a.stats.stamina = U.clamp(a.stats.stamina + act.restore + (iron ? 2 : 0), 0, 100);
       a.mood = U.clamp(a.mood + 3, 0, 100);
@@ -264,7 +272,7 @@
         G.UI && G.UI.toast(`🏥 ${A.name(a)} đã xuất viện.`);
       } else return;
     }
-    a.stats.stamina = U.clamp(a.stats.stamina + (G.Company ? G.Company.recovery(a) : 25), 0, 100);
+    a.stats.stamina = U.clamp(a.stats.stamina + (G.Company ? G.Company.recovery(a) : 25) + (G.Height ? G.Height.recoveryBonus(a) : 0), 0, 100);
     if (a.recovery && s.day >= a.recovery.until) {
       A.diary(a, `Đã hồi phục sau ${a.recovery.label}.`);
       a.recovery = null;
@@ -391,9 +399,11 @@
       return 0;
     }
     const skill = (a.stats.vocal + a.stats.dance + a.stats.acting + a.stats.improv + a.stats.visual) / 5;
-    const boost = Math.round((300 + skill * 20 * (a.talents.includes('camera') ? 1.3 : 1)) * (a.fans > 200 ? 1.3 : 1));
+    const boost = Math.round((300 + skill * 20 * (a.talents.includes('camera') ? 1.3 : 1)) * (a.fans > 200 ? 1.3 : 1) * (a.debutHype || 1));
+    a.debutDay = s.day;
     G.Fans.gain(a, boost, 0.1);
     G.Memo.add(a, 'debut');
+    if (G.Family) G.Family.reveal(a);
     G.Social.newsT('debut', a, {}, { heat: 22 + skill / 4, tag: 'Tân binh', ref: { type: 'artist', id: a.id } });
     a.reputation = U.clamp(a.reputation + 10, 0, 100);
     a.mood = U.clamp(a.mood + 20 + (opts.companyShare <= 0.5 ? 8 : 0), 0, 100);

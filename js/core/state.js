@@ -56,6 +56,11 @@
     s.exArtists = s.exArtists || [];
     s.scandals = s.scandals || [];
     s.roomChats = s.roomChats || [];
+    // V4
+    s.fansites = s.fansites || [];
+    s.lives = s.lives || [];
+    s.weddings = s.weddings || [];
+    s.prestige = s.prestige ?? 50;
     (s.artists || []).forEach((a) => G.migrateArtist(a));
     if (G.Sprites && G.Sprites.fixAppearance) {
       [s.artists, s.rivalArtists, s.exArtists, s.staff, s.candidates].forEach((list) => (Array.isArray(list) ? list : []).forEach((p) => p && G.Sprites.fixAppearance(p.appearance, p.gender)));

@@ -347,5 +347,5 @@
     ctx.fillStyle = '#1E1830'; ctx.fillRect(0, Ht - 10, Wd, 10);
   }
 
-  G.Icons = { drawIcon, drawWallpaper };
+  G.Icons = { drawIcon, drawWallpaper, ICONS };
 })();
