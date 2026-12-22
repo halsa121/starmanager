@@ -234,6 +234,7 @@
       kind: 'album', type: o.type, title: `${t.name} "${title}"`, name: title, ref: F().ref(e), artistIds: allIds, start, end: start + q.days - 1,
       recEnd, titles: o.titles, mvs: o.mvs, quality, cost: q.total, guest: o.guest, partnerRef: o.partnerRef || null, self: o.crew.song === 'self',
     });
+    if (o.photo) w.photo = o.photo; // ảnh bìa
     allIds.forEach((id) => { Sc().addWork(id, 'record', start, recEnd, w.id); if (o.mvs) Sc().addWork(id, 'mvshoot', recEnd + 1, w.end, w.id); });
     F().members(e).forEach((m) => A().diary(m, `Bắt đầu thu âm ${t.name} "${title}". Phát hành ngày ${U.fmtDate(w.end)}.`));
     G.autosave();

@@ -89,7 +89,6 @@
           ${g.status !== 'debuted' ? `<button class="btn btn-sm btn-butter col-span-2" data-debut>🎤 Ra mắt nhóm (${U.moneyShort(D.GROUP_DEBUT_COST)})</button>` : ''}
           <button class="btn btn-sm btn-sky" data-auto>✨ Phân vai tự động</button>
           <button class="btn btn-sm btn-mint" data-unit ${Co().canUnit(g) ? '' : 'disabled'}>＋ Lập unit</button>
-          <button class="btn btn-sm btn-lav col-span-2" data-photo>📸 Chụp ảnh nhóm</button>
           <button class="btn btn-sm btn-rose col-span-2" data-disband>Giải tán nhóm</button>
         </div>
         ${Co().canUnit(g) ? '' : ''}
@@ -116,7 +115,6 @@
       const deb = body.querySelector('[data-debut]');
       if (deb) deb.onclick = () => { const r = Co().debutGroup(g); UI.toast((r.ok ? '🎉 ' : '') + r.msg, r.ok ? 'ok' : 'warn'); render(); G.Office.updateClock(); };
       body.querySelector('[data-auto]').onclick = () => { Co().autoRoles(g); G.autosave(); render(); };
-      body.querySelector('[data-photo]').onclick = () => G.PhotoUI.open({ people: ms, ent: g });
       body.querySelector('[data-unit]').onclick = () => unitForm(g, render);
       body.querySelectorAll('[data-delu]').forEach((b) => (b.onclick = () => { Co().removeUnit(g, b.dataset.delu); render(); }));
       body.querySelector('[data-disband]').onclick = async () => {
@@ -215,16 +213,44 @@
     if (!ws.length) return '';
     return `<h4 class="section-title mx-3 mb-1 mt-3">Đã & sắp thực hiện</h4><div class="mx-3 space-y-1">${ws.map((w) => `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold">
       <p class="truncate">${U.esc(w.title)}</p>
+      ${kind === 'album' && (w.photo || w.status === 'active') ? `<div class="my-1 flex items-center gap-2" data-cover="${w.id}"></div>` : ''}
       ${w.sales ? salesHtml(w) : `<p class="text-[10px] text-ink/60">${w.status === 'active' ? `⏳ ${kind === 'show' ? 'Diễn' : 'Phát hành'} ${U.fmtDate(kind === 'show' ? w.perfStart : w.end)}` : w.result ? `✓ Hạng ${w.result.rank} · ${w.result.copies ? w.result.copies.toLocaleString('vi-VN') + ' bản · ' : ''}${G.Fans.fmt(w.result.streams)} lượt nghe` : `✓ Hoàn thành ${U.fmtDM(w.end)}`}</p>`}</div>`).join('')}</div>`;
   }
 
+  /* Tạo hình sân khấu cho từng người và chụp ảnh bìa (dùng khi chuẩn bị album) */
+  function conceptBox(host, people, photo, setPhoto) {
+    host.innerHTML = `<div class="flex flex-wrap gap-1.5" data-ps></div>
+      ${photo ? '<div class="mt-2 overflow-hidden rounded-lg border-2 border-ink" data-shot></div>' : ''}
+      <div class="mt-2 flex gap-1.5"><button class="btn btn-sm btn-sky flex-1" data-shoot>📸 ${photo ? 'Chụp lại ảnh bìa' : 'Chụp ảnh bìa'}</button>${photo ? '<button class="btn btn-sm" data-drop>✕ Bỏ ảnh</button>' : ''}</div>`;
+    people.forEach((a) => {
+      const b = U.el(`<button class="chip-select flex w-[72px] flex-col items-center gap-0.5 px-1 pb-1 pt-0.5 text-center text-[11px] leading-tight" aria-label="Tạo hình cho ${U.esc(A().name(a))}"><canvas width="32" height="48" class="pixelated" style="width:48px;height:72px"></canvas><span class="w-full truncate">${U.esc(A().name(a))}</span><span class="text-[10px] text-ink/60">👗 Tạo hình</span></button>`);
+      G.Sprites.drawTo(b.querySelector('canvas'), G.Style.dressed(a, 'stage'), 'happy', 0, false);
+      b.onclick = () => G.StyleUI.open(a, (ok) => { if (ok) Ph.refresh(); }, ['stage']);
+      host.querySelector('[data-ps]').appendChild(b);
+    });
+    if (photo) { host.querySelector('[data-shot]').appendChild(G.PhotoUI.still(photo)); host.querySelector('[data-drop]').onclick = () => setPhoto(null); }
+    host.querySelector('[data-shoot]').onclick = () => G.PhotoUI.open({ people, photo, onUse: setPhoto });
+  }
+  /* Ảnh bìa trong danh sách album; album chưa phát hành thì còn chụp lại được */
+  function bindCovers(el) {
+    el.querySelectorAll('[data-cover]').forEach((slot) => {
+      const w = G.Works.byId(slot.dataset.cover);
+      if (!w) return;
+      if (w.photo) { const box = U.el('<span class="block w-[112px] shrink-0 overflow-hidden rounded-lg border-2 border-ink"></span>'); box.appendChild(G.PhotoUI.still(w.photo)); slot.appendChild(box); }
+      if (w.status !== 'active') return;
+      const b = U.el(`<button class="btn btn-sm btn-sky px-2 text-[11px]">📸 ${w.photo ? 'Chụp lại ảnh bìa' : 'Chụp ảnh bìa'}</button>`);
+      b.onclick = () => G.PhotoUI.open({ people: w.artistIds.map((id) => A().byId(id)).filter(Boolean), photo: w.photo, onUse: (x) => { w.photo = x; G.autosave(); Ph.refresh(); } });
+      slot.appendChild(b);
+    });
+  }
+
   /* ================= ÂM NHẠC ================= */
-  let form = { type: 'mini', name: '', titles: 1, mvs: 1, song: 1, arr: 1, mv: 1, guest: null, partner: null, members: null };
+  let form = { type: 'mini', name: '', titles: 1, mvs: 1, song: 1, arr: 1, mv: 1, guest: null, partner: null, members: null, photo: null };
   function studio(el) {
     const s = G.state;
     el.innerHTML = '';
     const ents = debutedEnts();
-    const e = ownerPicker(el, ents, () => { form.members = null; form.partner = null; Ph.refresh(); });
+    const e = ownerPicker(el, ents, () => { form.members = null; form.partner = null; form.photo = null; Ph.refresh(); });
     if (!e) { el.innerHTML = '<p class="p-4 text-center text-xs font-semibold text-ink/60">Cần có nghệ sĩ hoặc nhóm đã ra mắt để sản xuất âm nhạc.</p>'; return; }
     const t = D.ALBUM_TYPES[form.type];
     form.titles = U.clamp(form.titles, t.titles[0], t.titles[1]);
@@ -252,11 +278,15 @@
       ${isG ? `<p class="field-label mt-2">${t.ost ? 'Thành viên hát OST' : 'Đội hình'}</p>
         ${e.units.length && !t.ost ? `<div class="mb-1 flex flex-wrap gap-1"><button class="chip-select px-2 text-[11px]" data-unit="" aria-pressed="${form.members.length === allIds.length}">Toàn nhóm</button>${e.units.map((u) => `<button class="chip-select px-2 text-[11px]" data-unit="${u.id}">Unit ${U.esc(u.name)}</button>`).join('')}</div>` : ''}
         <div class="flex flex-wrap gap-1" data-mem></div>` : ''}
+      <p class="field-label mt-3">Tạo hình và ảnh bìa</p>
+      <div class="rounded-lg border-2 border-ink bg-[#F6F0FF] p-2" data-concept></div>
       <div class="mt-3 rounded-lg border-2 border-ink bg-butter p-2 text-[11px] font-bold" data-quote></div>
       <p class="field-error hidden" data-err></p>
       <button class="btn btn-peach mt-2 w-full" data-go>🎙️ Bắt đầu sản xuất</button></div>`);
     el.appendChild(wrap);
     el.insertAdjacentHTML('beforeend', worksList('album', e));
+    bindCovers(el);
+    conceptBox(wrap.querySelector('[data-concept]'), F().members(e).filter((m) => form.members.includes(m.id)), form.photo, (x) => { form.photo = x; Ph.refresh(); });
     wrap.querySelectorAll('[data-ty]').forEach((b) => (b.onclick = () => { form.type = b.dataset.ty; Ph.refresh(); }));
     wrap.querySelector('#alName').oninput = (ev) => { form.name = ev.target.value; };
     const bindSel = (id, key, num) => { const x = wrap.querySelector(id); if (x) x.onchange = () => { form[key] = x.value === '' ? null : x.value === 'self' ? 'self' : num ? Number(x.value) : x.value; Ph.refresh(); }; };
@@ -271,7 +301,7 @@
       });
       wrap.querySelectorAll('[data-unit]').forEach((b) => (b.onclick = () => { const u = e.units.find((x) => x.id === b.dataset.unit); form.members = u ? u.members.slice() : allIds.slice(); Ph.refresh(); }));
     }
-    const opts = { e, type: form.type, titles: form.titles, mvs: form.mvs, crew: { song: form.song, arr: form.arr, mv: form.mv }, guest: form.guest, members: form.members, name: form.name, partnerRef: form.partner ? F().ref(ents.find((x) => x.id === form.partner)) : null };
+    const opts = { e, type: form.type, titles: form.titles, mvs: form.mvs, crew: { song: form.song, arr: form.arr, mv: form.mv }, guest: form.guest, members: form.members, name: form.name, photo: form.photo, partnerRef: form.partner ? F().ref(ents.find((x) => x.id === form.partner)) : null };
     const q = G.Works.albumQuote(opts);
     const ids = form.members.length ? form.members : allIds;
     const start = G.Schedule.firstFree(ids, q.days, s.day + 1);
@@ -283,7 +313,7 @@
     wrap.querySelector('[data-go]').onclick = () => {
       const r = G.Works.startAlbum(opts);
       if (!r.ok) { const er = wrap.querySelector('[data-err]'); er.textContent = r.msg; er.classList.remove('hidden'); return; }
-      UI.toast('💿 ' + r.msg, 'ok'); form.name = ''; G.Office.refresh(); Ph.refresh();
+      UI.toast('💿 ' + r.msg, 'ok'); form.name = ''; form.photo = null; G.Office.refresh(); Ph.refresh();
     };
   }
   Ph.register('studio', { label: 'Âm nhạc', icon: 'studio', bg: 'bg-sky2', title: 'Âm nhạc', render: studio });

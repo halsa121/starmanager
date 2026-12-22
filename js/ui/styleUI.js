@@ -4,25 +4,27 @@
   const A = () => G.Artists;
   const Sy = (G.StyleUI = {});
   const HAIR_TABS = [['hair', 'Kiểu tóc'], ['bangs', 'Mái'], ['hc', 'Màu tóc'], ['dye', 'Kiểu nhuộm']];
-  const CLOTH_TABS = [['top', 'Áo'], ['jacket', 'Áo khoác'], ['bottom', 'Quần, váy'], ['shoes', 'Giày'], ['acc', 'Phụ kiện'], ['stage', 'Bộ sân khấu'], ['formal', 'Lễ phục'], ['trad', 'Truyền thống']];
+  const CLOTH_TABS = [['top', 'Áo'], ['jacket', 'Áo khoác'], ['bottom', 'Quần, váy'], ['shoes', 'Giày'], ['acc', 'Phụ kiện'], ['train', 'Đồ tập'], ['stage', 'Bộ sân khấu'], ['formal', 'Lễ phục'], ['trad', 'Truyền thống']];
   /* khóa màu chính / màu phụ / họa tiết của từng loại món */
   const COL = { top: ['topC', 'topC2', 'topP'], jacket: ['jacC', 'jacC2', 'jacP'], bottom: ['botC', 'botC2', 'botP'], shoes: ['shoesC'] };
-  const SETS = ['stage', 'formal', 'trad'];
+  const SETS = ['train', 'stage', 'formal', 'trad'];
+  const SHARED = ['train', 'stage']; // bộ dùng chung cho nam và nữ, màu đã phối sẵn
   const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
   const RAINBOW = 'linear-gradient(135deg,#FF7F92,#FFE06B,#8FDD94,#7EC4F5,#B39AF0)';
   const swatch = (cat, id) => { const it = L.get(cat, id); return it && /fx=/.test(it.spec) ? RAINBOW : G.LookSprite.color(id).hex; };
 
-  Sy.open = function (a, after, startOcc = 'daily') {
+  /* occs: những dịp được chỉnh ở nơi mở (Nhan sắc: thường ngày, thảm đỏ · chuẩn bị album: sân khấu) */
+  Sy.open = function (a, after, occs = ['daily']) {
     const minor = St.minor(a), gender = a.gender, cats = L.cats(gender);
     const clone = (o) => (o ? JSON.parse(JSON.stringify(o)) : null);
     const draft = { daily: Object.assign({ g: gender }, clone(a.appearance.look)), stage: clone(a.looks && a.looks.stage), gala: clone(a.looks && a.looks.gala) };
-    let occ = startOcc, tab = occ === 'daily' ? 'hair' : occ === 'stage' ? 'stage' : 'formal', query = '', colorOf = 0, accSel = null, run = 0, saved = false;
+    let occ = occs[0], tab = occ === 'daily' ? 'hair' : occ === 'stage' ? 'stage' : 'formal', query = '', colorOf = 0, accSel = null, run = 0, saved = false;
     const body = U.el(`<div class="studio space-y-2">
       <div data-stage class="style-stage">
         <div class="relative mx-auto overflow-hidden rounded-xl border-[3px] border-ink" data-room><canvas width="96" height="72" class="pixelated block w-full" data-view aria-label="Xem trước tạo hình" role="img"></canvas></div>
         <p class="mt-1 text-center text-[12px] font-bold leading-snug text-ink/70" data-desc></p>
       </div>
-      <div class="grid grid-cols-3 gap-1.5" data-occ></div>
+      <div class="flex gap-1.5" data-occ></div>
       <div class="flex flex-wrap gap-1" data-tabs></div>
       <div data-colors></div>
       <div data-body></div>
@@ -105,19 +107,20 @@
       if (d.hair) out.push(L.name(cats.hair, d.hair), L.name('hairColor', d.hc || 'Natural black').toLowerCase());
       const auto = occ !== 'daily' && !draft[occ], o = auto ? (occ === 'stage' ? St.autoStage(a) : St.autoGala(a)) : cloth();
       if (o && (o.wear || occ !== 'daily')) {
-        if (o.set) out.push(L.name(o.set.k === 'stage' ? 'stage' : cats[o.set.k], o.set.id));
+        if (o.set) out.push(L.name(SHARED.includes(o.set.k) ? o.set.k : cats[o.set.k], o.set.id));
         else ['top', 'jacket', 'bottom'].forEach((k) => o[k] && out.push(L.name(cats[k], o[k])));
         if (o.shoes) out.push(L.name('shoes', o.shoes));
       }
       q('[data-desc]').textContent = (auto ? 'Công ty tự phối: ' : '') + (out.length ? out.join(' · ') : 'Đang để tạo hình gốc');
     }
     function drawOcc() {
-      q('[data-occ]').innerHTML = St.OCCASIONS.map(([k, ic, n]) => `<button class="chip-select px-1 text-center" data-o="${k}" aria-pressed="${occ === k}">${ic} ${n}</button>`).join('');
+      q('[data-occ]').style.display = occs.length < 2 ? 'none' : '';
+      q('[data-occ]').innerHTML = St.OCCASIONS.filter(([k]) => occs.includes(k)).map(([k, ic, n]) => `<button class="chip-select flex-1 px-1 text-center" data-o="${k}" aria-pressed="${occ === k}">${ic} ${n}</button>`).join('');
       body.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { occ = b.dataset.o; if (occ === 'stage') tab = 'stage'; else if (occ === 'gala') tab = 'formal'; else if (SETS.includes(tab)) tab = 'top'; query = ''; accSel = null; render(); }));
       const tabsNow = [...HAIR_TABS.filter(([k]) => k !== 'bangs' || gender === 'Nữ'), ...CLOTH_TABS];
       q('[data-tabs]').innerHTML = tabsNow.map(([k, n]) => `<button class="chip-select px-2 py-1 text-[12px]" data-k="${k}" aria-pressed="${tab === k}">${n}</button>`).join('');
       body.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { tab = b.dataset.k; query = ''; colorOf = 0; accSel = null; render(); }));
-      q('[data-reset]').textContent = isHair() ? '↺ Tóc gốc' : occ === 'daily' ? '↺ Đồ gốc' : '↺ Để công ty phối';
+      q('[data-reset]').textContent = isHair() ? '↺ Tóc gốc' : occ === 'daily' ? (a.kit ? '↺ Đồ tập mặc định' : '↺ Đồ gốc') : '↺ Để công ty phối';
     }
     /* Hàng chọn màu và họa tiết của món đang mặc */
     function drawColors() {
@@ -128,7 +131,7 @@
       if (tab === 'dye') { if (draft.daily.hair && draft.daily.dye && G.LookSprite.dyeNeedsSecond(draft.daily.dye)) opts = [['Màu nhuộm thứ hai', draft.daily.hc2, (id) => { draft.daily.hc2 = id; }, 'hairColor']]; }
       else if (tab === 'hair') { if (draft.daily.hair && /tie|ribbon|bow|scrunch|tails|pony|bun/i.test(draft.daily.hair)) opts = [['Màu dây buộc, nơ', draft.daily.tie, (id) => { draft.daily.tie = id; }, 'color']]; }
       else if (tab === 'acc') { const x = (o.acc || []).map((y) => (y.id ? y : { id: y })).find((y) => y.id === accSel); if (x) opts = [[`Màu ${L.name('acc', accSel).toLowerCase()}`, x.c, (id) => { const e = ensure(); e.acc = e.acc.map((y) => ((y.id || y) === accSel ? { id: accSel, c: id } : y)); }, 'color']]; }
-      else if (SETS.includes(tab)) { if (tab !== 'stage' && o.set && o.set.k === tab) opts = [['Màu chính', o.set.c, (id) => { ensure().set.c = id; }, 'color'], ['Màu phối', o.set.c2, (id) => { ensure().set.c2 = id; }, 'color']]; }
+      else if (SETS.includes(tab)) { if (!SHARED.includes(tab) && o.set && o.set.k === tab) opts = [['Màu chính', o.set.c, (id) => { ensure().set.c = id; }, 'color'], ['Màu phối', o.set.c2, (id) => { ensure().set.c2 = id; }, 'color']]; }
       else if (COL[tab] && o[tab] && (!o.set || tab === 'shoes')) {
         const [c1, c2, p] = COL[tab];
         opts = [['Màu chính', o[c1], (id) => { ensure()[c1] = id; }, 'color']];
@@ -183,7 +186,7 @@
     };
     q('[data-reset]').onclick = () => {
       if (isHair()) [...HAIR_TABS.map(([k]) => k), 'hc2', 'tie'].forEach((k) => { draft.daily[k] = null; });
-      else if (occ === 'daily') { Object.keys(St.clothesOf(draft.daily)).forEach((k) => { draft.daily[k] = null; }); draft.daily.wear = 0; } else draft[occ] = null;
+      else if (occ === 'daily') { Object.keys(St.clothesOf(draft.daily)).forEach((k) => { draft.daily[k] = null; }); draft.daily.wear = 0; if (a.kit) Object.assign(draft.daily, St.autoTrain(a), { wear: 1 }); } else draft[occ] = null;
       accSel = null;
       render();
     };

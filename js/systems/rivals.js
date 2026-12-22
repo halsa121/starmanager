@@ -49,6 +49,7 @@
     a.closeness = {};
     if (debuted == null) debuted = U.chance(0.72);
     a.status = debuted ? 'debuted' : 'trainee';
+    G.Style.sync(a);
     a.reputation = debuted ? Math.round(U.ri(5, 15) * lv) : U.ri(0, 6);
     const fans = debuted ? Math.round(U.rf(400, 2500) * lv * lv * (0.6 + Math.random())) : U.ri(0, 120);
     a.fanCore = Math.round(fans * U.rf(0.08, 0.18));
@@ -218,6 +219,7 @@
       Rv.roster(ag).filter((a) => a.status === 'trainee').forEach((a) => {
         if (U.chance(0.18)) {
           a.status = 'debuted';
+          G.Style.sync(a);
           F().gain(a, U.ri(300, 1500) * Rv.tier(ag), 0.1);
           a.reputation = U.clamp(a.reputation + 8, 0, 100);
           G.Social.newsT('rivalDebut', null, { name: A().name(a), agency: ag.name, age: A().age(a), hometown: a.hometown || 'tỉnh nhà' }, { heat: 18 + Rv.tier(ag) * 4, tag: 'Tân binh' });
@@ -240,6 +242,7 @@
     a.contract = null;
     a.hospital = null; a.recovery = null;
     if (a.wasDebuted) a.status = 'debuted';
+    G.Style.sync(a);
     a.account = a.account || U.chance(0.6);
     a.diary = (a.diary || []).slice(-10);
     s.rivalArtists.push(a);

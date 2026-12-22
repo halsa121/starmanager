@@ -71,8 +71,6 @@
             : `<button class="btn btn-sm flex-col gap-0 py-1.5 btn-butter" data-act="contract"><span class="text-base">📜</span>Hợp đồng</button>`}
         </div>
         <div class="grid grid-cols-2 gap-2 border-b-[3px] border-ink bg-cream px-3 py-2">
-          <button class="btn btn-sm btn-lav" data-act="style">👗 Tạo hình</button>
-          <button class="btn btn-sm btn-sky" data-act="photo">📸 Chụp ảnh</button>
           <button class="btn btn-sm ${a.account ? 'btn-mint' : ''}" data-act="account" aria-pressed="${a.account}" title="Cho phép nghệ sĩ mở tài khoản Phở bò riêng">📱 Tài khoản riêng: ${a.account ? 'Cho phép' : 'Hạn chế'}</button>
           <button class="btn btn-sm btn-rose" data-act="fire">🚪 Cho thôi việc</button>
         </div>`;
@@ -295,10 +293,6 @@
         G.autosave();
         G.Office.updateClock();
         say(A().line(a, 'gift'));
-      } else if (act === 'style') {
-        G.StyleUI.open(a, (ok) => { if (ok) setJoy(); render(); });
-      } else if (act === 'photo') {
-        G.PhotoUI.open({ people: [a], ent: a });
       } else if (act === 'care') {
         P.openCare(a, () => render());
       } else if (act === 'debut') {
@@ -334,6 +328,10 @@
     const render = () => {
       const age = A().age(a);
       body.innerHTML = `<p class="mb-3 text-xs font-semibold text-ink/70">Ngoại hình hiện tại: <b>${a.stats.visual}</b>/100 · ${age} tuổi · Số dư: <b>${U.money(G.state.money)}</b></p>
+        <button class="px-card-flat mb-2 flex w-full items-center gap-3 bg-lav p-2 text-left" data-look>
+          <span class="shrink-0 overflow-hidden rounded-lg border-2 border-ink bg-white" data-lookpic></span>
+          <span class="min-w-0 flex-1"><span class="block text-sm font-extrabold">👗 Tóc và trang phục</span><span class="block text-[11px] font-bold text-ink/70">Đổi kiểu tóc, màu tóc, quần áo, giày và phụ kiện · Miễn phí</span></span><span class="text-lg font-extrabold">›</span>
+        </button>
         <div class="space-y-2">${D.TREATMENT_KEYS.map((k) => {
           const t = D.TREATMENTS[k];
           const chk = A().canTreat(a, k);
@@ -347,6 +345,8 @@
             <button class="btn btn-sm ${chk.ok ? 'btn-lav' : ''}" data-t="${k}" ${chk.ok ? '' : 'disabled'} title="${chk.ok ? '' : U.esc(chk.why)}">${chk.ok ? 'Thực hiện' : U.esc(chk.why)}</button>
           </div>`;
         }).join('')}</div>`;
+      body.querySelector('[data-lookpic]').appendChild(UI.avatar(a.appearance, 48, 'happy'));
+      body.querySelector('[data-look]').onclick = () => G.StyleUI.open(a, (ok) => { if (!ok) return; render(); G.Office.refresh(); after && after(); }, a.status === 'debuted' ? ['daily', 'gala'] : ['daily']);
       body.querySelectorAll('[data-t]').forEach((b) => (b.onclick = async () => {
         const t = D.TREATMENTS[b.dataset.t];
         const ok = await UI.confirm({

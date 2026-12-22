@@ -222,6 +222,9 @@
       id: U.uid('p'), ref: G.Fans.ref(e), by, k, ctx, type, text: body,
       day: s.day, minute: s.minute, target: { likes, shares, comments }, speed, cmts: [],
     };
+    // Bài hé lộ và quảng bá album dùng luôn ảnh bìa đã chụp
+    const cover = type === 'teaser' ? G.Works.upcomingFor(e).find((w) => w.photo) : type === 'promo' ? So.promoTarget(e) : null;
+    if (cover && cover.photo) p.photo = cover.photo;
     p.cmts = G.Comments.build(e, p, 4);
     // Nghệ sĩ công ty khác có tài khoản riêng ghé bình luận
     const peer = G.Rivals && comments > 0 ? G.Rivals.peerComment(e) : null;

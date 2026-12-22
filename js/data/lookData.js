@@ -731,6 +731,27 @@ Thai Suea Phraratchathan|Áo Suea Phraratchathan|k=suit j=nk=mand_d=btn,close,pk
 Indian Sherwani|Sherwani Ấn Độ|k=suit j=nk=mand_ln=long_d=btn,close,brocade c=Cream c2=Metallic_gold n=0 stole=Crimson_red P=5,4,3.5 pc=Pure_white
 Scottish Highland kilt|Kilt cao nguyên Scotland|k=kilt j=ln=waist_d=btn1 c=Charcoal_gray pc=Forest_green c2=Crimson_red n=tie nc=Forest_green`), { set: true });
 
+  /* ===================== ĐỒ TẬP ===================== (cùng cách ghi với trang phục sân khấu) */
+  reg('train', list(`
+Basic white tee joggers|Áo thun trắng, jogger xám|T=sl=elbow_nk=crew_ft=over_ln=tunic_c=Pure_white B=pants,Joggers,,Charcoal_gray M=Joggers,Charcoal_gray S=Running_shoes
+Black tee sweatpants|Áo thun đen, quần nỉ|T=sl=elbow_nk=crew_ft=over_ln=tunic_c=Charcoal_gray B=pants,Sweatpants,,Light_gray M=Sweatpants,Light_gray S=Chunky_sneakers
+Mint raglan track|Raglan xanh bạc hà, quần sọc|T=sl=tq_nk=crew_d=raglan_c=Pure_white_c2=Mint_green B=pants,Track_pants,,Teal,Pure_white M=Track_pants,Teal S=Running_shoes
+Pink raglan joggers|Raglan hồng, jogger đen|T=sl=tq_nk=crew_d=raglan_c=Pure_white_c2=Pastel_pink B=pants,Joggers,,Jet_black M=Joggers,Jet_black S=Low-top_sneakers
+Navy tracksuit|Bộ thể thao xanh navy|T=sl=short_nk=crew_c=Pure_white J=sl=long_nk=high_d=zip,stripe,cuff_c=Navy_blue_c2=Pure_white B=pants,Track_pants,,Navy_blue,Pure_white M=Track_pants,Navy_blue S=Running_shoes
+Red tracksuit|Bộ thể thao đỏ|T=sl=short_nk=crew_c=Pure_white J=sl=long_nk=high_d=zip,stripe,cuff_c=Crimson_red_c2=Pure_white B=pants,Track_pants,,Jet_black,Pure_white M=Track_pants,Jet_black S=High-top_sneakers
+Lavender hoodie set|Bộ nỉ có mũ tím oải hương|T=sl=long_nk=hood_ft=over_d=kanga,cuff_c=Lavender B=pants,Sweatpants,,Lavender M=Sweatpants,Lavender S=Chunky_sneakers
+Gray hoodie set|Bộ nỉ có mũ xám|T=sl=long_nk=hood_ft=over_d=kanga,cuff_c=Light_gray B=pants,Sweatpants,,Charcoal_gray M=Sweatpants,Charcoal_gray S=Running_shoes
+Sky crewneck shorts|Áo nỉ xanh trời, quần short|T=sl=long_nk=crew_ft=over_d=cuff_c=Sky_blue B=shorts,Sweatshorts,,Light_gray M=Sweatshorts,Light_gray S=High-top_sneakers
+Butter tee athletic shorts|Áo thun vàng bơ, short thể thao|T=sl=short_nk=crew_c=Butter_yellow B=shorts,Bermuda_shorts,,Navy_blue M=Athletic_shorts,Navy_blue S=Running_shoes
+Sporty tank joggers|Áo ba lỗ, jogger xanh|T=sl=0_nk=scoop_c=Pure_white B=pants,Joggers,,Royal_blue M=Joggers,Royal_blue S=Running_shoes A=Wristwatch
+Dance windbreaker set|Áo gió tập nhảy|T=sl=short_nk=crew_c=Pure_white J=sl=long_nk=high_ft=over_d=zip,block_c=Teal_c2=Pure_white B=pants,Parachute_pants,,Light_gray M=Joggers,Light_gray S=Chunky_sneakers
+Zip hoodie leggings|Hoodie khóa kéo, quần tập|T=sl=short_nk=crew_c=Pure_white J=sl=long_nk=hood_ft=over_d=zip,kanga,cuff_c=Pastel_pink B=pants,Leggings,,Charcoal_gray M=Track_pants,Charcoal_gray S=Running_shoes
+Headband tee set|Áo thun san hô, băng đô|T=sl=short_nk=crew_c=Coral B=pants,Track_pants,,Charcoal_gray,Pure_white M=Track_pants,Charcoal_gray S=Running_shoes A=Headband
+Half zip training set|Áo khóa nửa ngực, quần thể thao|T=sl=long_nk=mock_d=half,cuff_c=Forest_green B=pants,Joggers,,Jet_black M=Joggers,Jet_black S=Running_shoes
+Ballet warm up|Đồ khởi động múa|T=sl=long_nk=v_ft=slim_c=Pastel_pink B=pants,Leggings,,Light_gray M=Joggers,Light_gray S=Ballet_flats SM=Slip-on_sneakers L=warmer
+Oversized tee shorts|Áo thun rộng xanh, short đen|T=sl=elbow_nk=crew_ft=over_ln=tunic_c=Baby_blue B=shorts,Bermuda_shorts,,Jet_black M=Athletic_shorts,Jet_black S=High-top_sneakers
+Cap and sweats set|Đồ nỉ kem, mũ lưỡi trai|T=sl=long_nk=crew_ft=over_d=cuff_c=Cream B=pants,Sweatpants,,Camel_brown M=Sweatpants,Camel_brown S=Low-top_sneakers A=Baseball_cap`));
+
   /* ===================== TRANG PHỤC SÂN KHẤU THEO CONCEPT =====================
      top; j (áo khoác); bot; a (phụ kiện); s (giày) — dấu cách trong từng phần thay bằng "_" */
   reg('stage', list(`

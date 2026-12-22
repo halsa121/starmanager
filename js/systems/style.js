@@ -123,6 +123,27 @@
     return Object.assign({}, ap, { g: a.gender, look: Object.assign({ g: a.gender, wear: 1 }, St.hairOf(base), St.clothesOf(cl)) });
   };
 
+  /* ---------- Đồ tập: thực tập sinh mặc định mặc đồ tập, ra mắt thì trả lại đồ thường ngày ---------- */
+  St.autoTrain = (a) => ({ set: { k: 'train', id: pick(St.rng('tr' + a.id), L.train).id } });
+  const wearClothes = (a, clothes) => { // thay đồ, giữ nguyên tóc
+    const look = Object.assign({ g: a.gender }, St.hairOf(a.appearance.look), clothes ? Object.assign({ wear: 1 }, clothes) : null);
+    if (look.hair || look.wear) a.appearance.look = look; else delete a.appearance.look;
+  };
+  const fitsMinor = (c) => (!c.set || St.kindOk(c.set.k, c.set.id, true)) && ['top', 'jacket', 'bottom', 'shoes'].every((k) => !c[k] || St.kindOk(k, c[k], true)) && (c.acc || []).every((x) => St.kindOk('acc', x.id || x, true));
+  St.sync = function (a) {
+    if (!a || !a.appearance || !a.gender) return a;
+    const look = a.appearance.look || {};
+    const own = St.minor(a) && look.wear ? St.clothesOf(look) : null;
+    if (own && !fitsMinor(own)) wearClothes(a, St.randomClothes(a.gender, true));
+    if (a.status === 'trainee' && !a.contract) {
+      if (!a.kit) { a.kit = { own: a.appearance.look && a.appearance.look.wear ? St.clothesOf(a.appearance.look) : null }; wearClothes(a, St.autoTrain(a)); }
+    } else if (a.kit) {
+      if (look.set && look.set.k === 'train') wearClothes(a, a.kit.own); // người chơi đã tự chọn đồ khác thì giữ nguyên
+      delete a.kit;
+    }
+    return a;
+  };
+
   /* Bỏ các khóa rỗng để bản lưu gọn */
   St.clean = function (look) {
     const o = {};
@@ -132,6 +153,7 @@
   St.save = function (a, draft) {
     const day = St.clean(draft.daily);
     if (day.hair || day.wear) a.appearance.look = Object.assign(day, { g: a.gender }); else delete a.appearance.look;
+    if (a.kit && !day.wear) wearClothes(a, St.autoTrain(a));
     const looks = {};
     ['stage', 'gala'].forEach((k) => { if (draft[k]) looks[k] = St.clean(draft[k]); });
     if (Object.keys(looks).length) a.looks = looks; else delete a.looks;
@@ -144,7 +166,7 @@
     g.members.map((id) => G.Artists.byId(id)).filter((x) => x && x !== a).forEach((x) => {
       const minor = St.minor(x), c = St.clothesOf(clothes);
       const sameG = x.gender === a.gender;
-      const fits = c.set ? (c.set.k === 'stage' || sameG) && St.kindOk(c.set.k, c.set.id, minor) : sameG && ['top', 'jacket', 'bottom'].every((k) => !c[k] || St.kindOk(k, c[k], minor));
+      const fits = c.set ? (c.set.k === 'stage' || c.set.k === 'train' || sameG) && St.kindOk(c.set.k, c.set.id, minor) : sameG && ['top', 'jacket', 'bottom'].every((k) => !c[k] || St.kindOk(k, c[k], minor));
       if (!fits || (c.shoes && !St.kindOk('shoes', c.shoes, minor))) { skip++; return; }
       const copy = JSON.parse(JSON.stringify(c));
       if (occ === 'daily') x.appearance.look = Object.assign({ g: x.gender, wear: 1 }, St.hairOf(x.appearance.look), copy);

@@ -262,14 +262,17 @@
     if (up === 'claw') { [[12, 1], [14, 0], [16, 1], [18, 0], [20, 1]].forEach(([x, y]) => { U(x, y); U(x, y + 1); U(x, y + 2); U(x + 1, y + 2, 's'); }); }
     if (up === 'twist') { S({ px: (a, y, t) => c(a, y, t, 'up') }, 5, [[22, 24], [23, 25], [23, 26], [23, 26], [23, 26], [23, 26], [23, 25], [23, 25], [23, 24]]); for (let y = 6; y < 13; y += 2) U(24, y, 's'); }
   }
-  function braid(x0, y0, n, C, tie, o = {}) { // bím 3 cột mắt xích so le như nét gốc
+  /* Bím tết và tóc buộc thấp: ngang mặt thì nằm hẳn ngoài gò má, qua vai mới vắt vào thân áo (sg = -1 bên trái, 1 bên phải) */
+  const outside = (sg, y, n) => { const k = y < 22 ? 0 : y < 24 ? 1 : 2; return sg < 0 ? 8 - n + k : 24 - k; };
+  function braid(sg, y0, n, C, tie, o = {}) { // bím 3 cột mắt xích so le như nét gốc
+    const wide = o.fish || o.fat ? 4 : 3, X = (y) => outside(sg, y, wide);
     for (let i = 0; i < n; i++) {
-      const y = y0 + i, x = x0 + (o.path ? o.path(i) : 0), cc = (dx, t) => (o.ribbon && i % 3 === 1 ? tie[t] : C(x + dx, y, 'up')[t]);
+      const y = y0 + i, x = X(y), cc = (dx, t) => (o.ribbon && i % 3 === 1 ? tie[t] : C(x + dx, y, 'up')[t]);
       const row = o.fish ? (i % 2 ? ['s', 'b', 'l', 's'] : ['b', 'l', 's', 'b']) : o.fat ? (i % 2 ? ['b', 's', 'b', 's'] : ['l', 'b', 's', 'b']) : i % 2 ? ['b', 's', 'b'] : ['l', 'b', 's'];
       row.forEach((t, k) => P(x + k, y, cc(k, t)));
       if (o.edge !== false && y > 21) { P(x - 1, y, '#2B1D1D'); P(x + row.length, y, '#2B1D1D'); }
     }
-    const x = x0 + (o.path ? o.path(n) : 0); R(tie.b, x, y0 + n, 3, 1); P(x + 1, y0 + n + 1, C(x + 1, y0 + n + 1, 'up').s);
+    const x = X(y0 + n); R(tie.b, x, y0 + n, 3, 1); P(x + 1, y0 + n + 1, C(x + 1, y0 + n + 1, 'up').s);
     if (o.edge !== false) pts([[x - 1, y0 + n], [x + 3, y0 + n], [x, y0 + n + 1], [x + 2, y0 + n + 1]], '#2B1D1D');
   }
   function hairFrontF(p, C, bangs, hat) {
@@ -286,11 +289,11 @@
     // hai bên má
     const E = endOf(p.L || 47); let end = free ? (p.side ? 13 : p.gloss || p.crownbr ? 13 : 15) : p.b === 'mul' ? 17 : p.b === 'afro' ? 15 : p.L < 56 ? Math.min(E - 1, 20) : Math.min(24, E - 2);
     if (p.hime) end = 18;
-    for (let y = 8; y <= end; y++) { const wv = !free && p.b === 'wave' && y > 13 && (y >> 2) % 2; P(8, y, c(8, y, 'b', 'lock')); P(23, y, c(23, y, 'b', 'lock')); if (y > 11 || !free) { P(9, y, c(9, y, wv ? 'b' : 's', 'lock')); P(22, y, c(22, y, wv ? 'b' : 's', 'lock')); } if (p.hime || (p.b === 'butter' && y < 16)) { P(10, y, c(10, y, 's', 'lock')); P(9, y, c(9, y, 'b', 'lock')); P(21, y, c(21, y, 's', 'lock')); P(22, y, c(22, y, 'b', 'lock')); } }
+    for (let y = 8; y <= end; y++) { const wv = !free && p.b === 'wave' && y > 13 && (y >> 2) % 2; P(8, y, c(8, y, 'b', 'lock')); P(23, y, c(23, y, 'b', 'lock')); if ((y > 11 && !p.crownbr && !/braid/.test(up || '')) || !free) { P(9, y, c(9, y, wv ? 'b' : 's', 'lock')); P(22, y, c(22, y, wv ? 'b' : 's', 'lock')); } if (p.hime || (p.b === 'butter' && y < 16)) { P(10, y, c(10, y, 's', 'lock')); P(9, y, c(9, y, 'b', 'lock')); P(21, y, c(21, y, 's', 'lock')); P(22, y, c(22, y, 'b', 'lock')); } }
     if (!free && end >= 22) { P(9, end, c(9, end, 'b', 'lock')); P(22, end, c(22, end, 'b', 'lock')); }
     if (p.tip === 'asym') for (let y = end; y < end + 3; y++) { P(8, y, c(8, y, 'b', 'lock')); P(9, y, c(9, y, 's', 'lock')); }
     // tết, buộc, nơ
-    if (p.crownbr) [[8, 23], [9, 22]].forEach(([a, b], k) => { for (let y = 5 + k; y < 14; y++) { P(a, y, c(a, y, (y + k) % 2 ? 'l' : 's', 'cap')); P(b, y, c(b, y, (y + k) % 2 ? 'l' : 's', 'cap')); } });
+    if (p.crownbr) [[7, 24], [8, 23]].forEach(([a, b], k) => { for (let y = 7 - k * 2; y < 17; y++) { P(a, y, c(a, y, (y + k) % 2 ? 'l' : 's', 'cap')); P(b, y, c(b, y, (y + k) % 2 ? 'l' : 's', 'cap')); } });
     if (up === 'band') {
       const arc = p.style === 'crown' ? [[8, 8], [9, 6], [10, 5], [11, 4], [12, 4], [13, 3], [14, 3], [15, 3]] : p.style === 'milk' ? [[7, 12], [7, 10], [8, 8], [8, 6], [9, 5], [10, 4], [11, 3], [12, 3], [13, 2], [14, 2], [15, 2]] : [[8, 9], [9, 9], [10, 8], [11, 8], [12, 8], [13, 8], [14, 8], [15, 8]];
       arc.forEach(([x, y], i) => { [x, 31 - x].forEach((X) => { P(X, y, c(X, y, i % 2 ? 'l' : 's', 'up')); P(X, y + 1, c(X, y + 1, i % 2 ? 's' : 'b', 'up')); }); });
@@ -300,11 +303,11 @@
     if (up === 'bow' && !hat) bowAt(16, 3, tie, true);
     if (up === 'claw') { R('#B98A58', 12, 3, 8, 1); pts([[12, 4], [14, 4], [17, 4], [19, 4]], '#8A6A40'); }
     // phần rủ trước vai
-    if (up === 'braid1') braid(21, 18, 12, C, tie, { path: (i) => (i < 3 ? i >> 1 : 1), fat: p.fat });
-    if (up === 'braidside') braid(8, 17, 14, C, tie, { path: (i) => (i > 3 ? 1 : 0), fish: p.fish });
-    if (up === 'braid2') { braid(6, 17, p.fat ? 13 : 12, C, tie, { path: (i) => (i > 4 ? 1 : 0), ribbon: p.ribbon, fat: p.fat }); braid(p.fat ? 22 : 23, 17, p.fat ? 13 : 12, C, tie, { path: (i) => (i > 4 ? -1 : 0), ribbon: p.ribbon, fat: p.fat }); }
-    if (up === 'twin' && p.y >= 30) [false, true].forEach((m) => { const X = (x) => (m ? 31 - x : x), n = 13; for (let i = 0; i < n; i++) { const y = 17 + i, u = mod(i, 5), x0 = i > 4 ? 7 : 6; if (p.bubble && u === 4) { P(X(x0 + 1), y, tie.b); continue; } const w2 = i > n - 2 ? 1 : i > n - 4 ? 2 : 3; for (let j = 0; j < w2; j++) { const x = X(x0 + j); P(x, y, c(x, y, j === 0 ? 'l' : j === 2 ? 's' : 'b', 'up')); } if (y > 21) P(X(x0 + w2), y, '#2B1D1D'); } for (let j = 6; j <= 8; j++) P(X(j), 17, tie.b); });
-    if ((up === 'pony' && p.y >= 36) || up === 'sidepony') { const y0 = up === 'sidepony' ? 13 : 19, n = up === 'sidepony' ? 15 : 12; for (let i = 0; i < n; i++) { const y = y0 + i, x0 = up === 'sidepony' ? 23 : i < 3 ? 21 + (i >> 1) : 22, w2 = i > n - 2 ? 1 : i > n - 4 ? 2 : i === 0 ? 2 : 4 - (up === 'pony' ? 1 : 0); for (let j = 0; j < w2; j++) P(x0 + j, y, c(x0 + j, y, j === 0 ? 'l' : j === w2 - 1 ? 's' : 'b', 'up')); if (y > 22) P(x0 - 1, y, '#2B1D1D'); } R(tie.b, up === 'sidepony' ? 23 : 21, y0, 3, 1); }
+    if (up === 'braid1') braid(1, 16, 15, C, tie, { fat: p.fat });
+    if (up === 'braidside') braid(-1, 16, 16, C, tie, { fish: p.fish });
+    if (up === 'braid2') [-1, 1].forEach((sg) => braid(sg, 16, p.fat ? 15 : 14, C, tie, { ribbon: p.ribbon, fat: p.fat }));
+    if (up === 'twin' && p.y >= 30) [false, true].forEach((m) => { const X = (x) => (m ? 31 - x : x), n = 13; for (let i = 0; i < n; i++) { const y = 17 + i, u = mod(i, 5), x0 = outside(-1, y, 3); if (p.bubble && u === 4) { P(X(x0 + 1), y, tie.b); continue; } const w2 = i > n - 2 ? 1 : i > n - 4 ? 2 : 3; for (let j = 0; j < w2; j++) { const x = X(x0 + j); P(x, y, c(x, y, j === 0 ? 'l' : j === 2 ? 's' : 'b', 'up')); } if (y > 21) P(X(x0 + w2), y, '#2B1D1D'); } for (let j = 5; j <= 7; j++) P(X(j), 17, tie.b); });
+    if ((up === 'pony' && p.y >= 36) || up === 'sidepony') { const y0 = up === 'sidepony' ? 13 : 19, n = up === 'sidepony' ? 15 : 12; for (let i = 0; i < n; i++) { const y = y0 + i, x0 = up === 'sidepony' ? 23 : y < 22 ? 23 : 22, w2 = i > n - 2 ? 1 : i > n - 4 ? 2 : i === 0 ? 2 : 4 - (up === 'pony' ? 1 : 0); for (let j = 0; j < w2; j++) P(x0 + j, y, c(x0 + j, y, j === 0 ? 'l' : j === w2 - 1 ? 's' : 'b', 'up')); if (y > 22) P(x0 - 1, y, '#2B1D1D'); } R(tie.b, 23, y0, up === 'sidepony' ? 3 : 2, 1); }
   }
 
   /* ---------- TÓC NAM ---------- */
@@ -363,8 +366,8 @@
     const cat = L.cats(male ? 'Nam' : 'Nữ'), o = { acc: [], extra: [] }, S0 = look.set;
     const shoe = (id, c) => { const it = L.get('shoes', id); if (it) o.shoes = part(it.p, { c }); };
     const addAcc = (name) => { const n = un(name), it = L.get('acc', n); if (it) o.acc.push({ p: it.p, C: color(un(it.p.c)), id: n }); else o.extra.push(name); };
-    if (S0 && S0.k === 'stage') {
-      const it = L.get('stage', S0.id); if (!it) return outfit(Object.assign({}, look, { set: null }), male);
+    if (S0 && (S0.k === 'stage' || S0.k === 'train')) {
+      const it = L.get(S0.k, S0.id); if (!it) return outfit(Object.assign({}, look, { set: null }), male);
       const q = {}; it.spec.split(' ').forEach((t) => { const i = t.indexOf('='); if (i > 0) q[t.slice(0, i)] = t.slice(i + 1); });
       const hb = male && q.M === 'hb';
       if (q.k && (!male || hb)) { const p = st1('k=' + q.k); if (male) p.men = 1; o.one = part(p); } else {

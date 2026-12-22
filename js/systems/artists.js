@@ -91,7 +91,7 @@
       account: false,
     };
   }
-  function generateV2(day, opts) { return G.migrateArtist(generate(day, opts)); }
+  function generateV2(day, opts) { return G.Style.sync(G.migrateArtist(generate(day, opts))); }
 
   const A = (G.Artists = {});
   A.generate = generateV2;
@@ -435,6 +435,7 @@
     if (opts.stageName) a.stageName = opts.stageName.trim();
     if (opts.career) a.career = opts.career;
     a.status = 'debuted';
+    G.Style.sync(a);
     a.publicized = true;
     a.lastWorkDay = s.day;
     a.contract = {

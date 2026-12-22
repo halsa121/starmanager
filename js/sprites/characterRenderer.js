@@ -712,16 +712,16 @@
   }
 
   function drawBraid(g, Hc, acc, oy) {
-    const path = [[18, 8], [19, 8], [20, 9], [21, 9], [22, 10], [23, 10]];
-    for (let y = 24; y <= 31; y++) path.push([y, 11]);
+    const path = []; // ngang mặt thì nằm ngoài gò má, qua vai mới vắt vào thân áo
+    for (let y = 16; y <= 31; y++) path.push([y, y < 22 ? 5 : y < 24 ? 6 : 7]);
     path.forEach(([y, x0], i) => {
       const cols = i % 2 ? [Hc.b, Hc.s, Hc.b] : [Hc.l, Hc.b, Hc.s];
       cols.forEach((c, k) => P(g, x0 + k, y + oy, c));
       if (y >= 24) { P(g, x0 - 1, y + oy, OUT); P(g, x0 + 3, y + oy, OUT); }
     });
-    R(g, 11, 32 + oy, 3, 1, acc.b);
-    R(g, 11, 33 + oy, 3, 1, Hc.b); P(g, 12, 34 + oy, Hc.s);
-    pts(g, [[10, 32], [14, 32], [10, 33], [14, 33], [11, 34], [13, 34], [12, 35]], OUT, oy);
+    R(g, 7, 32 + oy, 3, 1, acc.b);
+    R(g, 7, 33 + oy, 3, 1, Hc.b); P(g, 8, 34 + oy, Hc.s);
+    pts(g, [[6, 32], [10, 32], [6, 33], [10, 33], [7, 34], [9, 34], [8, 35]], OUT, oy);
   }
 
   /* Hai bím thấp thả trước vai */

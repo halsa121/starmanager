@@ -230,6 +230,7 @@
       <p class="mb-2 text-[11px] font-bold text-ink/60">${e ? U.esc(G.Fans.name(e)) : ''} · ${U.fmtDM(w.start)}–${U.fmtDM(w.end)}</p>
       <ul class="space-y-1">${ev.lines.map((l) => `<li class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-xs font-bold">${U.esc(l)}</li>`).join('')}</ul>
       <button class="btn btn-peach mt-3 w-full" data-close>Tuyệt!</button></div>`);
+    if (w.photo) { const pic = U.el('<div class="mb-2 overflow-hidden rounded-xl border-[3px] border-ink"></div>'); pic.appendChild(G.PhotoUI.still(w.photo)); body.querySelector('ul').before(pic); }
     UI.modal({ title: ev.title || `${icon} Hoàn thành`, body, headClass: 'bg-mint', onClose: done });
   };
 

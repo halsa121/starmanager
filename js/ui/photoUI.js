@@ -1,4 +1,4 @@
-/* Phòng chụp ảnh: chọn phông nền, đội hình, dáng, biểu cảm, trang phục rồi lưu vào album hoặc đưa lên Phở bò. */
+/* Phòng chụp ảnh: chọn phông nền, đội hình, dáng, biểu cảm, trang phục dùng làm ảnh bìa khi chuẩn bị album. */
 (function () {
   const G = window.G, U = G.U, UI = G.UI, L = G.D.LOOK, St = G.Style, Pt = G.Photo;
   const A = () => G.Artists;
@@ -15,11 +15,11 @@
     return c;
   };
 
-  /* opt: { people: [nghệ sĩ], ent: người hoặc nhóm sẽ đăng bài, photo: ảnh có sẵn để sửa, onUse(photo) } */
+  /* opt: { people: [nghệ sĩ], photo: ảnh có sẵn để sửa, onUse(photo) } */
   Pu.open = function (opt) {
     const s = G.state;
     s.photos = s.photos || [];
-    let ph = opt.photo ? small(opt.photo) : { s: 'Solid pastel studio backdrop', f: opt.people.length > 1 ? 'Two staggered rows' : 'Single straight line', o: 'daily', m: opt.people.slice(0, Pt.MAX).map((a) => [a.id, '', '']) };
+    let ph = opt.photo ? small(opt.photo) : { s: 'Solid pastel studio backdrop', f: opt.people.length > 1 ? 'Two staggered rows' : 'Single straight line', o: 'stage', m: opt.people.slice(0, Pt.MAX).map((a) => [a.id, '', '']) };
     ph.m = ph.m.filter((r) => A().anyById(r[0]));
     let tab = 'scene', sg = (L.scene.find((x) => x.id === ph.s) || { g: SCENE_GROUPS[0] }).g, who = ph.m[0] && ph.m[0][0], part = 'pose', alive = true, t = 0;
     const body = U.el(`<div class="studio is-photo space-y-2">
@@ -28,7 +28,7 @@
       <div class="flex flex-wrap gap-1" data-tabs></div>
       <div data-body></div>
       <div class="sticky bottom-0 z-[3] flex flex-wrap gap-1.5 border-t-2 border-ink/20 bg-cream pb-1 pt-2">
-        <button class="btn btn-sm btn-sky flex-1" data-rand>🎲 Ngẫu nhiên</button><button class="btn btn-sm btn-mint flex-1" data-keep>💾 Lưu album</button><button class="btn btn-sm btn-peach flex-1" data-use>${opt.onUse ? '📷 Dùng ảnh này' : '📣 Đăng Phở bò'}</button>
+        <button class="btn btn-sm btn-sky flex-1" data-rand>🎲 Ngẫu nhiên</button><button class="btn btn-sm btn-mint flex-1" data-keep>💾 Lưu ảnh</button><button class="btn btn-sm btn-peach flex-1" data-use>📷 Dùng làm ảnh bìa</button>
       </div></div>`);
     const m = UI.modal({ title: '📸 Phòng chụp ảnh', body, headClass: 'bg-sky2', className: 'modal-stage', onClose: () => { alive = false; if (opt.onClose) opt.onClose(); } });
     const q = (x) => body.querySelector(x);
@@ -48,7 +48,7 @@
     let run = 0;
     const later = (btns, fn) => { const my = ++run; let i = 0; (function go() { if (!alive || my !== run) return; const end = Math.min(btns.length, i + 5); for (; i < end; i++) fn(btns[i]); if (i < btns.length) requestAnimationFrame(go); })(); };
     function render() {
-      const tabs = [['scene', '🖼️ Phông nền'], ['form', '👥 Đội hình'], ['who', '🧍 Dáng và nét mặt'], ['wear', '👕 Trang phục'], ['album', `📔 Album (${s.photos.length})`]];
+      const tabs = [['scene', '🖼️ Phông nền'], ['form', '👥 Đội hình'], ['who', '🧍 Dáng và nét mặt'], ['wear', '👕 Trang phục'], ['album', `📔 Ảnh đã lưu (${s.photos.length})`]];
       q('[data-tabs]').innerHTML = tabs.map(([k, n]) => `<button class="chip-select px-2 py-1 text-[12px]" data-k="${k}" aria-pressed="${tab === k}">${n}</button>`).join('');
       body.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { tab = b.dataset.k; render(); }));
       const host = q('[data-body]');
@@ -106,11 +106,11 @@
         <div class="style-grid mt-2">${ph.m.map((r) => `<button class="style-item" data-ed="${r[0]}"><canvas width="32" height="48" class="pixelated full"></canvas><span>👗 ${U.esc(nameOf(r[0]))}</span></button>`).join('')}</div>`;
       host.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { ph.o = b.dataset.o; wear(host); describe(); }));
       const btns = [...host.querySelectorAll('[data-ed]')];
-      btns.forEach((b) => { const a = A().anyById(b.dataset.ed); if (!s.artists.includes(a)) b.disabled = true; else b.onclick = () => G.StyleUI.open(a, () => { if (alive && tab === 'wear') wear(host); }, ph.o); });
+      btns.forEach((b) => { const a = A().anyById(b.dataset.ed); if (!s.artists.includes(a)) b.disabled = true; else b.onclick = () => G.StyleUI.open(a, () => { if (alive && tab === 'wear') wear(host); }, [ph.o]); });
       later(btns, (b) => { const c = b.querySelector('canvas').getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(G.Sprites.frameCanvas(St.dressed(A().anyById(b.dataset.ed), ph.o), 'happy', 0, false), 0, 0); });
     }
     function album(host) {
-      if (!s.photos.length) { host.innerHTML = '<p class="rounded-xl border-2 border-dashed border-ink/40 p-3 text-center text-[13px] font-bold text-ink/70">Album còn trống. Bấm Lưu album để giữ lại tấm đang chụp.</p>'; return; }
+      if (!s.photos.length) { host.innerHTML = '<p class="rounded-xl border-2 border-dashed border-ink/40 p-3 text-center text-[13px] font-bold text-ink/70">Chưa có ảnh nào. Bấm Lưu ảnh để giữ lại tấm đang chụp.</p>'; return; }
       host.innerHTML = '<div class="photo-grid"></div>';
       s.photos.forEach((p, i) => {
         const el = U.el(`<div class="style-item"><button class="block w-full" data-op aria-label="Mở lại ảnh ${i + 1}"></button><span class="flex w-full items-center justify-between gap-1"><span>${U.fmtDate(p.d)}</span><button class="text-rose underline" data-del aria-label="Xóa ảnh ${i + 1}">Xóa</button></span></div>`);
@@ -128,20 +128,13 @@
       const over = s.photos.length > ALBUM_MAX;
       if (over) s.photos.length = ALBUM_MAX;
       G.autosave();
-      UI.toast(`📔 Đã lưu ảnh vào album.${over ? ' Album đầy nên tấm cũ nhất đã được bỏ.' : ''}`, 'ok');
+      UI.toast(`📔 Đã lưu ảnh.${over ? ' Đã đủ chỗ nên tấm cũ nhất đã được bỏ.' : ''}`, 'ok');
       render();
     };
     q('[data-use]').onclick = () => {
       if (!ph.m.length) { UI.toast('Ảnh cần ít nhất một người.', 'warn'); return; }
-      const out = small(ph);
-      if (opt.onUse) { m.close(); opt.onUse(out); return; }
-      const ent = opt.ent || A().byId(out.m[0][0]);
-      const chk = G.Social.canPost(ent, 'daily');
-      if (!chk.ok && !G.Social.canPost(ent, 'publicize').ok) { UI.toast(`Chưa đăng được: ${chk.why.charAt(0).toLowerCase()}${chk.why.slice(1)}.`, 'warn'); return; }
       m.close();
-      // cất các hộp thoại đang che điện thoại (hồ sơ, trang nhóm)
-      [...UI.stack].reverse().every((x) => { if (x.el.querySelector('.phone-frame')) return false; x.close(); return true; });
-      G.Apps.composeWith(ent, out);
+      opt.onUse(small(ph));
     };
     render();
     return m;

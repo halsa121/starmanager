@@ -90,6 +90,7 @@
       (s.works || []).forEach((w) => { if (w.kind === 'acting' && w.status === 'active' && !w.phase) w.phase = 'filming'; });
     }
     if (G.Rivals && !s.rivals.length) G.Rivals.init(s);
+    if (G.Style) [s.artists, s.rivalArtists, s.exArtists, s.candidates, s.recruit.trainees, s.recruit.artists].forEach((list) => (Array.isArray(list) ? list : []).forEach((p) => G.Style.sync(p)));
     return s;
   };
   G.migrateArtist = function (a) {
