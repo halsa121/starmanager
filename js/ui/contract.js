@@ -16,6 +16,11 @@
     return name.split(/\s+/).map((w) => w[0]).join('').toUpperCase().replace(/[^A-ZÀ-Ỹ0-9]/g, '').slice(0, 4) || 'CTY';
   }
 
+  /* Chữ ký sẵn: hai chữ cuối của tên, tên dài thì nhỏ lại để luôn nằm trên một dòng */
+  function sign(name, deg) {
+    const t = name.split(' ').slice(-2).join(' ');
+    return `<span class="contract-name whitespace-nowrap text-[#1F3A8A]" style="font-size:${Math.min(38, Math.round(300 / t.length))}px;transform:rotate(${deg}deg)">${U.esc(t)}</span>`;
+  }
   function paper(a, c, editable) {
     const s = G.state;
     const day = c.startDay;
@@ -34,8 +39,8 @@
       ? `<select class="rounded border-b-2 border-ink bg-[#FFF7DA] px-1 font-bold" data-career aria-label="Hướng hoạt động">${CAREERS.map(([v, l]) => `<option value="${v}" ${v === (c.career || a.career) ? 'selected' : ''}>${l}</option>`).join('')}</select>`
       : `<b>${(CAREERS.find(([v]) => v === (c.career || a.career)) || CAREERS[0])[1]}</b>`;
     const stage = editable
-      ? `<input class="w-36 rounded border-b-2 border-ink bg-[#FFF7DA] px-1 font-bold" data-stage maxlength="20" value="${U.esc(a.stageName)}" placeholder="${U.esc(a.realName)}" aria-label="Nghệ danh" />`
-      : `<b>${U.esc(A().name(a))}</b>`;
+      ? `<input class="rounded border-b-2 border-ink bg-[#FFF7DA] px-1 contract-name" data-stage maxlength="20" value="${U.esc(a.stageName)}" placeholder="${U.esc(a.realName)}" aria-label="Nghệ danh" />`
+      : `<b class="contract-name">${U.esc(A().name(a))}</b>`;
     return `
       <div class="contract-paper rounded-md border-2 border-[#C9B89A] px-4 py-4 shadow-inner">
         <div class="text-center">
@@ -46,10 +51,10 @@
         </div>
         <p class="mt-3 italic">Hôm nay, ${dateLine(day)}, tại trụ sở công ty, chúng tôi gồm:</p>
         <p class="mt-2 font-bold uppercase">Bên A: Công ty ${U.esc(s.ceo.companyName)}</p>
-        <p>– Đại diện ký kết: <b>Công ty ${U.esc(s.ceo.companyName)}</b></p>
+        <p>– Đại diện ký kết: <b class="contract-name">Công ty ${U.esc(s.ceo.companyName)}</b></p>
         <p>– Trụ sở: ${U.esc(G.office().name)}</p>
         <p class="mt-2 font-bold uppercase">Bên B: Nghệ sĩ</p>
-        <p>– Họ và tên: <b>${U.esc(a.realName)}</b> &nbsp;·&nbsp; Ngày sinh: ${dob}</p>
+        <p>– Họ và tên: <b class="contract-name">${U.esc(a.realName)}</b> &nbsp;·&nbsp; Ngày sinh: ${dob}</p>
         <p>– Quốc tịch: ${U.esc(a.nationality)} &nbsp;·&nbsp; Quê quán: ${U.esc(a.hometown)}</p>
         <p>– Nghệ danh: ${stage} <span class="text-[11px] italic">(để trống sẽ dùng tên thật)</span></p>
         <p>– Hướng hoạt động: ${careerSel}</p>
@@ -64,16 +69,16 @@
             <p class="font-bold uppercase">Đại diện Bên A</p>
             <p class="text-[11px] italic">(Ký thay mặt công ty)</p>
             <div class="mt-1" data-signslot></div>
-            <p class="mt-1 font-bold">Công ty ${U.esc(s.ceo.companyName)}</p>
+            <p class="contract-name mt-1">Công ty ${U.esc(s.ceo.companyName)}</p>
           </div>
           <div>
             <p class="font-bold uppercase">Bên B</p>
             <p class="text-[11px] italic">(Ký, ghi rõ họ tên)</p>
             <div class="relative mt-1 flex h-[80px] items-center justify-center">
-              <span class="font-sign text-[26px] leading-none text-[#1F3A8A]" style="transform:rotate(-6deg)">${U.esc(a.realName.split(' ').slice(-2).join(' '))}</span>
+              ${sign(a.realName, -6)}
               <span class="absolute bottom-0 right-1 rotate-[-8deg] rounded border-2 border-[#C0394A] px-1 text-[10px] font-bold uppercase text-[#C0394A] opacity-80">Đã ký</span>
             </div>
-            <p class="mt-1 font-bold">${U.esc(a.realName)}</p>
+            <p class="contract-name mt-1">${U.esc(a.realName)}</p>
           </div>
         </div>
       </div>`;
@@ -217,11 +222,11 @@
         </div>
         <p class="mt-3 italic">Hôm nay, ${dateLine(o.day)}, chúng tôi gồm:</p>
         <p class="mt-2 font-bold uppercase">Bên A: ${U.esc(p.name)}</p>
-        <p>– Người đại diện: <b>${U.esc(o.rep_name)}</b> &nbsp;·&nbsp; Chức vụ: Giám đốc thương hiệu</p>
+        <p>– Người đại diện: <b class="contract-name">${U.esc(o.rep_name)}</b> &nbsp;·&nbsp; Chức vụ: Giám đốc thương hiệu</p>
         <p>– Địa chỉ: ${U.esc(D.DISTRICTS[p.district].name)}</p>
         <p class="mt-2 font-bold uppercase">Bên B: Công ty ${U.esc(s.ceo.companyName)}</p>
-        <p>– Đại diện ký kết: <b>Công ty ${U.esc(s.ceo.companyName)}</b></p>
-        <p>– Nghệ sĩ thực hiện: <b>${U.esc(a ? A().name(a) : '')}</b>${a && a.stageName ? ` (tên thật ${U.esc(a.realName)})` : ''}</p>
+        <p>– Đại diện ký kết: <b class="contract-name">Công ty ${U.esc(s.ceo.companyName)}</b></p>
+        <p>– Nghệ sĩ thực hiện: <b class="contract-name">${U.esc(a ? A().name(a) : '')}</b>${a && a.stageName ? ` (tên thật <span class="contract-name">${U.esc(a.realName)}</span>)` : ''}</p>
         <p class="mt-2"><b>Điều 1. Nội dung công việc.</b> Bên B cử nghệ sĩ thực hiện: <b>${U.esc(o.title)}</b> cho Bên A.</p>
         <p><b>Điều 2. Thời gian.</b> ${days}. Lịch làm việc do Bên A sắp xếp, Bên B có trách nhiệm bố trí nghệ sĩ có mặt đúng giờ.</p>
         <p><b>Điều 3. Thù lao.</b> <b>${U.money(o.pay)}</b>, thanh toán sau khi hoàn thành công việc. Bên B hưởng ${Math.round(share * 100)}% theo hợp đồng với nghệ sĩ.</p>
@@ -233,16 +238,16 @@
             <p class="font-bold uppercase">Đại diện Bên A</p>
             <p class="text-[11px] italic">(Ký, đóng dấu)</p>
             <div class="relative mt-1 flex h-[80px] items-center justify-center">
-              ${signedA ? `<span class="font-sign text-[24px] leading-none text-[#1F3A8A]" style="transform:rotate(-5deg)">${U.esc(o.rep_name.split(' ').slice(-2).join(' '))}</span>
+              ${signedA ? `${sign(o.rep_name, -5)}
               <span class="absolute bottom-0 right-1 flex h-12 w-12 rotate-[-12deg] items-center justify-center rounded-full border-2 border-[#C0394A] text-center text-[7px] font-bold uppercase leading-tight text-[#C0394A] opacity-80">${U.esc(p.name.slice(0, 18))}</span>` : ''}
             </div>
-            <p class="mt-1 font-bold">${U.esc(o.rep_name)}</p>
+            <p class="contract-name mt-1">${U.esc(o.rep_name)}</p>
           </div>
           <div>
             <p class="font-bold uppercase">Đại diện Bên B</p>
             <p class="text-[11px] italic">(Ký thay mặt công ty)</p>
             <div class="mt-1" data-signslot>${signedB || ''}</div>
-            <p class="mt-1 font-bold">Công ty ${U.esc(s.ceo.companyName)}</p>
+            <p class="contract-name mt-1">Công ty ${U.esc(s.ceo.companyName)}</p>
           </div>
         </div>
       </div>`;
@@ -282,7 +287,7 @@
     if (!w.contract) return;
     const a = A().byId(w.artistIds[0]);
     const offer = { artistId: w.artistIds[0], partnerId: w.partnerId, title: w.dealTitle || w.title, days: w.end - w.start + 1, start: w.start, end: w.end, pay: w.pay, rep_name: w.contract.repName, no: w.contract.no, day: w.contract.day };
-    const sig = w.contract.signature ? `<img src="${w.contract.signature}" alt="Chữ ký Bên B" class="mx-auto h-[80px] w-full object-contain" style="image-rendering:auto" />` : '<p class="flex h-[80px] items-center justify-center font-sign text-[24px] text-[#1F3A8A]">(đã ký)</p>';
+    const sig = w.contract.signature ? `<img src="${w.contract.signature}" alt="Chữ ký Bên B" class="mx-auto h-[80px] w-full object-contain" style="image-rendering:auto" />` : '<p class="flex h-[80px] items-center justify-center font-sign text-[34px] text-[#1F3A8A]">(đã ký)</p>';
     const body = U.el(`<div>${dealPaper(offer, true, sig)}</div>`);
     UI.modal({ title: `📜 Hợp đồng – ${U.esc(a ? A().name(a) : '')}`, body, className: 'modal-paper' });
   };

@@ -34,7 +34,7 @@
             </div>
           </div>
           <div class="mt-2 flex items-center gap-1.5" role="group" aria-label="Tốc độ thời gian">
-            ${D.SPEEDS.map((v) => `<button class="chip-select flex-1 px-0 py-1" data-speed="${v}" aria-pressed="false" title="${v ? 'Tốc độ x' + v : 'Tạm dừng'}">${v ? 'x' + v : 'Dừng'}</button>`).join('')}
+            ${D.SPEEDS.map((v) => `<button class="chip-select ${v ? 'flex-1' : 'flex-[1.4]'} px-0 py-1" data-speed="${v}" aria-pressed="false" title="${v ? 'Tốc độ x' + v : 'Tạm dừng'}">${v ? 'x' + v : 'Dừng'}</button>`).join('')}
             <button class="chip-select whitespace-nowrap bg-peach px-2 py-1" id="btnSkip" title="Tua nhanh tới 22:00">⏭ Ngày</button>
             <button class="chip-select whitespace-nowrap bg-lav px-2 py-1" id="btnSkipMonth" title="Tua nhanh 30 ngày, tự dừng khi có sự kiện quan trọng">⏩ Tháng</button>
           </div>

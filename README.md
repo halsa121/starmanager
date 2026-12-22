@@ -88,5 +88,8 @@ Phím tắt: **Phím cách** để dừng hoặc chạy tiếp thời gian trên
 
 ## Font chữ
 
-- **Patrick Hand** (Google Fonts, giấy phép OFL): chữ thường. Nhúng sẵn phần chữ Latinh + tiếng Việt ở `assets/fonts/`.
+- **Dongle**: chữ thường.
+- **Imperial Script**: tên và chữ ký trong hợp đồng.
+- **IBM Plex Mono**: nội dung app Tin nhắn.
+- Ba font trên của Google Fonts, giấy phép OFL, nhúng sẵn phần chữ Latinh + tiếng Việt ở `assets/fonts/`.
 - **VT323** (Google Fonts): tiêu đề, đồng hồ, con số.

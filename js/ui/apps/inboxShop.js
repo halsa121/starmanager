@@ -22,7 +22,7 @@
         return { x, last, unread, pend: G.Inbox.pending(x.id).length };
       }).sort((p, q) => (q.unread - p.unread) || ((q.last ? q.last.day * 2000 + q.last.minute : -1) - (p.last ? p.last.day * 2000 + p.last.minute : -1)));
       if (!rows.length) { el.innerHTML = '<p class="p-6 text-center text-sm font-semibold text-ink/60">Chưa có nghệ sĩ nào để nhắn tin.</p>'; return; }
-      const list = U.el('<div class="divide-y-2 divide-ink/10"></div>');
+      const list = U.el('<div class="msg-font divide-y-2 divide-ink/10"></div>');
       rows.forEach(({ x, last, unread, pend }) => {
         const b = U.el(`<button class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-white/60">
           <span data-av></span>
@@ -46,17 +46,17 @@
     top.querySelector('[data-back]').onclick = () => { thread = null; Ph.refresh(); };
     top.querySelector('[data-prof]').onclick = () => G.Profile.open(a);
     el.appendChild(top);
-    const box = U.el('<div class="space-y-1.5 px-3 py-2" data-msgs></div>');
+    const box = U.el('<div class="msg-font space-y-1.5 px-3 py-2" data-msgs></div>');
     let lastDay = null;
     if (!t.length) box.innerHTML = '<p class="py-4 text-center text-xs font-semibold text-ink/50">Chưa có tin nhắn nào.</p>';
     t.forEach((m) => {
       if (m.day !== lastDay) { box.insertAdjacentHTML('beforeend', `<p class="pt-1 text-center text-[10px] font-bold text-ink/40">${U.weekday(m.day)}, ${U.fmtDate(m.day)}</p>`); lastDay = m.day; }
       const me = m.who === 'ceo';
-      box.insertAdjacentHTML('beforeend', `<div class="flex ${me ? 'justify-end' : 'justify-start'}"><p class="max-w-[80%] rounded-2xl border-2 border-ink px-2.5 py-1.5 text-[12.5px] font-semibold ${me ? 'bg-[#D4ECFF]' : 'bg-white'}">${U.esc(m.text)}<span class="mt-0.5 block text-right text-[9px] font-bold text-ink/40">${U.fmtTime(m.minute)}</span></p></div>`);
+      box.insertAdjacentHTML('beforeend', `<div class="flex ${me ? 'justify-end' : 'justify-start'}"><p class="max-w-[80%] rounded-2xl border-2 border-ink px-2.5 py-1.5 text-[12px] font-semibold leading-snug ${me ? 'bg-[#D4ECFF]' : 'bg-white'}">${U.esc(m.text)}<span class="mt-0.5 block text-right text-[9px] font-bold text-ink/40">${U.fmtTime(m.minute)}</span></p></div>`);
     });
     el.appendChild(box);
     const pend = G.Inbox.pending(a.id);
-    const foot = U.el('<div class="space-y-1.5 border-t-2 border-dashed border-ink/20 px-3 py-2"></div>');
+    const foot = U.el('<div class="msg-font space-y-1.5 border-t-2 border-dashed border-ink/20 px-3 py-2"></div>');
     if (pend.length) {
       const m = pend[0];
       foot.insertAdjacentHTML('beforeend', '<p class="text-[11px] font-extrabold text-ink/60">Trả lời:</p>');

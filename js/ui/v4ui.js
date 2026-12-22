@@ -367,7 +367,7 @@
   function calendarHtml(except) {
     const rows = D.AWARDS.filter((d) => !except.includes(d)).map((d) => ({ d, y: G.Awards.nextYear(d) })).sort((a, b) => a.y - b.y || a.d.day - b.d.day);
     return `<div class="rounded-xl border-2 border-ink bg-white p-2"><p class="mb-1 text-[12px] font-extrabold">🗓️ Lịch các kỳ tới</p>${rows.map(({ d, y }) => `<div class="flex items-center gap-1.5 border-t border-dashed border-ink/20 py-1 text-[11px] font-bold">
-      ${AArt().icon(d.key)}<span class="min-w-0 flex-1 truncate">${AArt().name(d.short)} <span class="text-ink/50">· ${d.cycle}</span></span><span class="shrink-0">${d.day}/12/${y}</span></div>`).join('')}</div>`;
+      ${AArt().icon(d.key)}<span class="min-w-0 flex-1 leading-tight">${AArt().name(d.short)} <span class="text-ink/50"><span class="inline-block">${d.cycle}</span></span></span><span class="shrink-0">${d.day}/12/${y}</span></div>`).join('')}</div>`;
   }
 
   /* ---------- Điều kiện xét giải (mở từ sổ tay ⓘ): ai trong công ty đã đủ, còn thiếu gì ---------- */
