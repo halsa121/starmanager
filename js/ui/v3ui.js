@@ -219,7 +219,7 @@
     const owned = G.Company.owns(s.officeLevel);
     const body = U.el(`<div class="space-y-2">
       <div class="contract-paper rounded-md border-2 border-[#C9B89A] p-2">
-        <p class="text-[10px] font-extrabold uppercase text-rose">🔥 Tin nóng · ${U.esc(T.name)} · Mức độ ${'!'.repeat(sc.sev)}</p>
+        <p class="text-[10px] font-extrabold uppercase text-rose">🔥 ${D.SCANDAL_CATS[T.cat].name} · ${U.esc(T.name)} · Mức độ ${'!'.repeat(sc.sev)}</p>
         <p class="text-sm font-extrabold leading-snug">${U.esc(sc.title)}</p>
         <p class="text-[11px] font-semibold text-ink/70">${U.esc(sc.body)}</p>
       </div>

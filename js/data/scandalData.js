@@ -263,8 +263,7 @@
   });
   D.SCANDAL_KEYS = Object.keys(D.SCANDALS);
 
-  /* Tần suất: mỗi tối, một nghệ sĩ đã ra mắt có từng này khả năng dính một vụ hợp hoàn cảnh */
-  D.SCANDAL_DAILY = 0.0028;
+  /* Khoảng cách giữa các vụ (tần suất: D.SCANDAL_DAILY ở scandalMore.js) */
   D.SCANDAL_GAP = 5;      // vừa có vụ mới trong từng này ngày thì báo chí chưa kịp đào thêm
   D.SCANDAL_REPEAT = 240; // cùng một người, cùng một loại chuyện: cách nhau ít nhất từng này ngày
 
