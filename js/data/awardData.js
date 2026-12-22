@@ -156,7 +156,7 @@
   D.AWARD_RULES = {
     rivals: 5,                 // số ngôi sao gạo cội tranh mỗi hạng mục
     spread: [0.89, 1.06],      // điểm của họ so với mốc AWARD_BAR
-    prestige: [0, -0.04, 0.035, 0.08, 0.115, 0.145], // theo hạng 1–5: lễ phổ thông vừa sức hơn, lễ càng danh giá đối thủ càng mạnh
+    prestige: [0, -0.005, 0.045, 0.085, 0.12, 0.15], // theo hạng 1–5: lễ phổ thông vừa sức hơn, lễ càng danh giá đối thủ càng mạnh
     grand: 0.05,               // giải lớn nhất đêm
     maxMine: 2,                // mỗi hạng mục nhiều nhất 2 đề cử cùng công ty
     present: { jury: 1.03, vote: 1.08 }, absent: { jury: 0.88, vote: 0.72 },
