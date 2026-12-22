@@ -1,28 +1,10 @@
-/* V4.1 giao diện: banner ngày đầu lịch trình, bảng xếp hạng tuần show sống còn, nhóm dự án T11 */
+/* V4.1 giao diện: bảng xếp hạng tuần show sống còn, nhóm dự án T11 */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D, UI = G.UI;
   const F = () => G.Fans;
   const A = () => G.Artists;
   const PG = () => G.ProjectGroup;
-
-  /* ---------- Banner thông báo (tự ẩn sau vài giây) ---------- */
-  UI.banner = function (text, a) {
-    let host = document.getElementById('dayBanners');
-    if (!host) {
-      host = U.el('<div id="dayBanners" class="pointer-events-none fixed inset-x-0 top-14 z-[65] flex flex-col items-center gap-2 px-3" aria-live="polite"></div>');
-      document.body.appendChild(host);
-    }
-    const b = U.el(`<div class="day-banner" role="status"><span data-av></span><span class="min-w-0 flex-1"><span class="block text-[10px] font-extrabold uppercase tracking-wide text-ink/50">Lịch trình hôm nay</span><span class="block text-xs font-extrabold leading-snug">${U.esc(text)}</span></span></div>`);
-    const av = b.querySelector('[data-av]');
-    if (a && a.appearance) av.replaceWith(UI.avatar(a.appearance, 36, A().expression ? A().expression(a) : 'happy', 'rounded-lg bg-cream shrink-0'));
-    else av.remove();
-    host.appendChild(b);
-    while (host.children.length > 2) host.firstElementChild.remove();
-    let gone = false;
-    function hide() { if (gone) return; gone = true; b.classList.add('out'); setTimeout(() => b.remove(), 300); }
-    setTimeout(hide, 4800);
-  };
 
   /* ---------- Nhãn hoạt động: nhóm dự án & vòng thi ---------- */
   const label = UI.activityLabel;

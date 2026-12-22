@@ -269,14 +269,15 @@
         const t = w.film ? `"${w.film}"` : w.kind === 'job' ? ((G.Works.partner(w.partnerId) || {}).name || w.title) : w.title;
         what = String(t).toLowerCase().startsWith(act.short.toLowerCase()) ? t : `${act.short} – ${t}`;
       }
-      out.push({ text: fill(D.DAY1_TEXT, { name, what }), a: people[0] });
+      out.push({ text: fill(D.DAY1_TEXT, { name, what }), a: people[0], people: people.map((p) => p.appearance), color: act.color });
     });
     (s.lives || []).forEach((l) => {
       if (l.day !== s.day || l.done || seen('live|' + l.id)) return;
       const a = A().byId(l.artistId);
-      if (a) out.push({ text: fill(D.DAY1_TEXT, { name: A().name(a), what: `Livestream ${l.hours} giờ tối nay` }), a });
+      if (a) out.push({ text: fill(D.DAY1_TEXT, { name: A().name(a), what: `Livestream ${l.hours} giờ tối nay` }), a, people: [a.appearance], color: '#FFB5D0' });
     });
-    if (G.UI && G.UI.banner && !G.Time.skipping) out.slice(0, 4).forEach((o, i) => setTimeout(() => G.UI.banner(o.text, o.a), i * 450));
+    // Xe đưa đón chở nghệ sĩ tới lịch trình (thay cho banner)
+    if (G.UI && G.UI.vanTrip && !G.Time.skipping) G.UI.vanTrip(out);
     return out;
   };
 
