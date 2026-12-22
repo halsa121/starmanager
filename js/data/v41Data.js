@@ -36,7 +36,7 @@
 
   /* ---------------- Nhóm dự án Top 11 ---------------- */
   D.PROJECT_GROUP_DAYS = 180;
-  D.PROJECT_GROUP_NAMES = ['ELEVEN STARS', 'Mười Một Vì Sao', 'NEXT11', 'Ánh Sao Mới', 'X1ON', 'STARLIGHT 11', 'Đội Hình Tương Lai', 'ONE-ELEVEN'];
+  D.PROJECT_GROUP_NAME = 'T11'; // tên nhóm dự án Top 11; từ mùa thứ hai thêm "mùa 2", "mùa 3"…
   D.PROJECT_GROUP_ALBUMS = ['Mảnh Ghép Đầu Tiên', 'Mười Một Mùa Hè', 'Hành Tinh Mới', 'Hẹn Gặp Lại Nhé', 'Ánh Sáng Cuối Đường', 'Chúng Ta Của Hôm Nay', 'Một Giấc Mơ Chung', 'Bản Tình Ca Tạm Biệt'];
   D.PROJECT_GROUP = {
     weeklyFans: [900, 2200],  // fan tăng đều mỗi tuần cho thành viên công ty bạn

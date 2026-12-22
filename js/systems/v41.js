@@ -15,7 +15,26 @@
   if (D.AWARD_REQ) D.AWARD_REQ.groupBest = { text: 'Nhóm nhạc từ 30.000 fan, danh tiếng từ 40, có album trong năm', ok: (e, x) => F().isGroup(e) && e.fans >= 30000 && e.reputation >= 40 && x.albumQ > 0 };
 
   const PG = (G.ProjectGroup = {});
-  PG.list = () => (G.state.projectGroups = G.state.projectGroups || []);
+  /* Tên nhóm theo thứ tự mùa: T11, T11 mùa 2, T11 mùa 3… */
+  PG.nameFor = (i) => (i === 0 ? D.PROJECT_GROUP_NAME : `${D.PROJECT_GROUP_NAME} mùa ${i + 1}`);
+  PG.list = () => {
+    const s = G.state;
+    s.projectGroups = s.projectGroups || [];
+    // Bản lưu cũ: đổi tên các nhóm đã có sang T11
+    if (s.projectGroups.length && !s.pgNamedT11) {
+      s.pgNamedT11 = true;
+      s.projectGroups.forEach((g, i) => {
+        const old = g.name;
+        g.name = PG.nameFor(i);
+        s.artists.forEach((a) => {
+          if (a.projectGroup && a.projectGroup.id === g.id) a.projectGroup.name = g.name;
+          (a.pgHistory || []).forEach((h) => { if (h.id === g.id) h.name = g.name; });
+        });
+        (s.awardHistory || []).forEach((h) => { if (h.name === old) h.name = g.name; });
+      });
+    }
+    return s.projectGroups;
+  };
   PG.byId = (id) => PG.list().find((g) => g.id === id) || null;
   PG.active = () => PG.list().filter((g) => g.status === 'active');
   /* Nghệ sĩ đang vắng mặt vì hoạt động nhóm dự án */
@@ -49,8 +68,7 @@
     const s = G.state;
     const top = (w.top11 || []).map((t) => ({ a: A().byId(t.id), rank: t.rank })).filter((x) => x.a);
     if (!top.length) return null;
-    const used = new Set(PG.list().map((g) => g.name));
-    const name = U.pick(D.PROJECT_GROUP_NAMES.filter((n) => !used.has(n))) || `${w.show} 11`;
+    const name = PG.nameFor(PG.list().length);
     const debutDay = s.day + 1;
     const until = debutDay + D.PROJECT_GROUP_DAYS;
     const gender = top[0].a.gender;
