@@ -12,7 +12,7 @@ assets/aseprite/
 │       ├── outfit/
 │       ├── hair/
 │       └── face/
-├── rooms/                    ← nền phòng 192×128
+├── rooms/                    ← nền phòng 288×192
 └── ui/                       ← để dành cho bản 2
 ```
 
@@ -41,4 +41,4 @@ Layer rời làm tương tự với `appearance.layers = { body: 'b1', outfit: '
 
 ## Nền phòng
 
-Khai báo `rooms: { ceo: 'rooms/basement_ceo.png' }`. Các khóa hợp lệ: `ceo, vocal, dance, acting, improv, lounge`. Kích thước khuyến nghị 192 × 128 px, game tự phóng to và giữ nét pixel (`image-rendering: pixelated`).
+Khai báo `rooms: { ceo: 'rooms/basement_ceo.png' }`. Các khóa hợp lệ: `ceo, vocal, dance, acting, improv, lounge`. Kích thước khuyến nghị 288 × 192 px, game tự phóng to và giữ nét pixel (`image-rendering: pixelated`).

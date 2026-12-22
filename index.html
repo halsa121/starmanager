@@ -9,7 +9,8 @@
   <meta name="claude:search" content="Game mô phỏng quản lý công ty giải trí phong cách pixel art, giao diện dọc như game di động. Người chơi làm giám đốc, chọn thực tập sinh, xếp lịch tập, chăm sóc sức khỏe, ký hợp đồng ra mắt, ra ngoài đàm phán với nhãn hàng, lập nhóm nhạc, sản xuất album, đóng phim, xây dựng fandom và quản lý công ty bằng điện thoại trong game. Nhân vật chibi pixel, văn phòng tầng hầm ấm cúng, tông kem và pastel." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Noto+Serif:ital,wght@0,400;0,700;1,400&family=Shantell+Sans:wght@400..800&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/fonts/PlaypenSans-vi.woff2" as="font" type="font/woff2" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -24,27 +25,73 @@
   <script src="js/data/gameData.js"></script>
   <script src="js/data/nameData.js"></script>
   <script src="js/data/v2Data.js"></script>
+  <script src="js/data/facilityData.js"></script>
+  <script src="js/data/flavorData.js"></script>
+  <script src="js/data/v3Data.js"></script>
+  <script src="js/data/commentData.js"></script>
+  <script src="js/data/postData.js"></script>
+  <script src="js/data/pressData.js"></script>
+  <script src="js/data/chainData.js"></script>
+  <script src="js/data/scheduleData.js"></script>
+  <script src="js/data/balanceData.js"></script>
+  <script src="js/data/brandData.js"></script>
+  <script src="js/data/dealData.js"></script>
+  <script src="js/data/v4Data.js"></script>
+  <script src="js/data/awardData.js"></script>
+  <script src="js/data/lookData.js"></script>
+  <script src="js/data/sceneData.js"></script>
+  <script src="js/data/inboxData.js"></script>
+  <script src="js/data/v41Data.js"></script>
+  <script src="js/data/diaryData.js"></script>
+  <script src="js/data/messageData.js"></script>
+  <script src="js/data/v5Data.js"></script>
+  <script src="js/data/v5Messages.js"></script>
   <script src="js/core/state.js"></script>
   <!-- Tài nguyên Aseprite + hình pixel dự phòng -->
   <script src="assets/aseprite/manifest.js"></script>
   <script src="js/sprites/aseprite.js"></script>
+  <script src="js/sprites/crisp.js"></script>
   <script src="js/sprites/characterRenderer.js"></script>
+  <script src="js/sprites/lookRenderer.js"></script>
+  <script src="js/sprites/backdropRenderer.js"></script>
+  <script src="js/sprites/photoRenderer.js"></script>
   <script src="js/sprites/roomRenderer.js"></script>
   <script src="js/sprites/districtRenderer.js"></script>
+  <script src="js/sprites/streetRenderer.js"></script>
+  <script src="js/sprites/buildingRenderer.js"></script>
   <script src="js/sprites/icons.js"></script>
+  <script src="js/sprites/pixelIcons.js"></script>
+  <script src="js/sprites/awardRenderer.js"></script>
+  <script src="js/sprites/cupRenderer.js"></script>
   <!-- Hệ thống -->
   <script src="js/systems/artists.js"></script>
   <script src="js/systems/schedule.js"></script>
   <script src="js/systems/time.js"></script>
   <script src="js/systems/finance.js"></script>
   <script src="js/systems/fans.js"></script>
+  <script src="js/systems/memo.js"></script>
   <script src="js/systems/social.js"></script>
   <script src="js/systems/works.js"></script>
   <script src="js/systems/company.js"></script>
+  <script src="js/systems/facility.js"></script>
+  <script src="js/systems/style.js"></script>
+  <script src="js/systems/rivals.js"></script>
+  <script src="js/systems/drama.js"></script>
+  <script src="js/systems/comments.js"></script>
+    <script src="js/systems/v4life.js"></script>
+    <script src="js/systems/v4media.js"></script>
+    <script src="js/systems/v4work.js"></script>
+  <script src="js/systems/inbox.js"></script>
+  <script src="js/systems/v41.js"></script>
+  <script src="js/systems/v5life.js"></script>
+  <script src="js/systems/v5music.js"></script>
+  <script src="js/systems/v5eval.js"></script>
+  <script src="js/systems/v5biz.js"></script>
   <!-- Giao diện -->
   <script src="js/ui/ui.js"></script>
   <script src="js/ui/setup.js"></script>
   <script src="js/ui/office.js"></script>
+  <script src="js/ui/mapUI.js"></script>
   <script src="js/ui/schedulePanel.js"></script>
   <script src="js/ui/profile.js"></script>
   <script src="js/ui/contract.js"></script>
@@ -57,8 +104,21 @@
   <script src="js/ui/apps/social.js"></script>
   <script src="js/ui/apps/hr.js"></script>
   <script src="js/ui/apps/estate.js"></script>
+  <script src="js/ui/facilityUI.js"></script>
   <script src="js/ui/apps/music.js"></script>
   <script src="js/ui/apps/acting.js"></script>
+  <script src="js/ui/v3ui.js"></script>
+  <script src="js/ui/scheduleUI.js"></script>
+    <script src="js/ui/v4ui.js"></script>
+  <script src="js/ui/apps/inboxShop.js"></script>
+  <script src="js/ui/guide.js"></script>
+  <script src="js/ui/v41ui.js"></script>
+  <script src="js/ui/showAnim.js"></script>
+  <script src="js/ui/vanAnim.js"></script>
+  <script src="js/ui/styleUI.js"></script>
+  <script src="js/ui/photoUI.js"></script>
+  <script src="js/ui/v5ui.js"></script>
+  <script src="js/ui/pixelEmoji.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

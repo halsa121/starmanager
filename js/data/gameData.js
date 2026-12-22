@@ -14,6 +14,8 @@
   D.SPEEDS = [0, 1, 2, 4, 8];
   D.ALLOWANCE = 1500000;  // trợ cấp sinh hoạt / người / tháng
   D.HOSPITAL_FEE = 10000000;
+  D.START_SKILL = [5, 25];    // chỉ số ban đầu của thực tập sinh: hát, nhảy, ứng biến, diễn xuất
+  D.START_VISUAL = [15, 42];  // ngoại hình ban đầu
   D.HOSPITAL_DAYS = 30;
   D.DEBUT_COST = 20000000;
   D.MIN_TRAINING_DAYS = 30; // phải thực tập ít nhất 1 tháng mới được ra mắt
@@ -23,11 +25,6 @@
   D.LOAN_LIMIT = 300000000;
   D.MIN_TRAINEE_AGE = 13;
 
-  D.OFFICES = [
-    { level: 1, name: 'Tầng hầm chật chội', rent: 8000000, capacity: 2 },
-    { level: 2, name: 'Văn phòng tầng trệt', rent: 25000000, capacity: 5, locked: true },
-    { level: 3, name: 'Tòa nhà riêng', rent: 80000000, capacity: 12, locked: true },
-  ];
 
   D.STATS = {
     stamina: { name: 'Thể lực', short: 'Thể lực', color: '#7ED6A5' },
@@ -39,11 +36,20 @@
   };
   D.STAT_KEYS = ['stamina', 'vocal', 'dance', 'improv', 'acting', 'visual'];
   D.SKILL_KEYS = ['vocal', 'dance', 'improv', 'acting', 'visual'];
+  /* Danh hiệu khi chỉ số đạt 100. Thể lực đầy lại mỗi đêm nên phải giữ mức 100 nhiều sáng liên tiếp. */
   D.MAX_TITLES = {
     vocal: 'Giọng hát thiên thần',
     dance: 'Vũ vương',
+    improv: 'Bậc thầy ứng biến',
+    acting: 'Nghìn khuôn mặt',
+    visual: 'Nhan sắc trời ban',
+    stamina: 'Năng lượng vô tận',
+    all: 'Ngôi sao toàn năng', // đủ cả 5 chỉ số kỹ năng
   };
+  D.FULL_STAMINA_DAYS = 100;
+  D.titleHow = (k) => (k === 'all' ? `Cả ${D.SKILL_KEYS.length} chỉ số ${D.SKILL_KEYS.map((x) => D.STATS[x].name.toLowerCase()).join(', ')} đều đạt 100` : k === 'stamina' ? `Giữ thể lực 100 suốt ${D.FULL_STAMINA_DAYS} buổi sáng liên tiếp` : `${D.STATS[k].name} đạt 100`);
 
+  D.TALENT_CHANCE = 0.15;  // tài năng bẩm sinh là của hiếm: khoảng 1 trong 7 người, mỗi người tối đa một
   D.TALENTS = {
     pitch: { name: 'Cảm âm thiên phú', desc: 'Tập thanh nhạc có thể tăng tới +2.', stats: ['vocal'] },
     stage: { name: 'Bản năng sân khấu', desc: 'Tập vũ đạo có thể tăng tới +2.', stats: ['dance'] },
@@ -134,80 +140,91 @@
   /* ---- Thoại (luôn gọi CEO bằng tên) ---- */
   D.LINES = {
     greet: [
-      '{ceo} ơi, hôm nay mình làm gì đây ạ?',
-      'Chào {ceo}! Em tới rồi nè.',
-      '{ceo} ăn sáng chưa? Em mua dư một ổ bánh mì nè.',
-      'Hôm nay em thấy sung lắm, {ceo} cứ giao việc đi!',
-      'Ủa {ceo}, sao nhìn mặt căng thẳng vậy? Có em đây mà.',
+      'Sếp ơi, hôm nay mình làm gì đây ạ?',
+      'Chào sếp! Em tới rồi nè.',
+      'Sếp ăn sáng chưa? Em mua dư một ổ bánh mì nè.',
+      'Hôm nay em thấy sung lắm, sếp cứ giao việc đi!',
+      'Ủa sếp, sao nhìn mặt căng thẳng vậy? Có em đây mà.',
     ],
     happy: [
-      'Hôm nay vui ghê! Cảm ơn {ceo} nha.',
-      'Em thấy mình tiến bộ rõ luôn á, {ceo} thấy không?',
-      'Có {ceo} lo hết nên em chỉ việc tập thôi, sướng ghê.',
+      'Hôm nay vui ghê! Cảm ơn sếp nha.',
+      'Em thấy mình tiến bộ rõ luôn á, sếp thấy không?',
+      'Có sếp lo hết nên em chỉ việc tập thôi, sướng ghê.',
       'Tập xong được ăn {like} thì hết sẩy luôn!',
-      'Em hứa sẽ thành ngôi sao để {ceo} tự hào!',
+      'Em hứa sẽ thành ngôi sao để sếp tự hào!',
     ],
     normal: [
-      'Dạ, em vẫn ổn ạ. {ceo} cần gì cứ nói em nha.',
-      'Nhắc tới {like} là em hết mệt liền á, {ceo}.',
-      'Em đang cố từng chút một nè {ceo}.',
-      '{ceo} có biết em ghét nhất là {dislike} không? Thiệt đó!',
-      'Tầng hầm hơi bí nhưng ấm cúng ha {ceo}.',
+      'Dạ, em vẫn ổn ạ. Sếp cần gì cứ nói em nha.',
+      'Nhắc tới {like} là em hết mệt liền á, sếp.',
+      'Em đang cố từng chút một nè sếp.',
+      'Sếp có biết em ghét nhất là {dislike} không? Thiệt đó!',
     ],
     tired: [
-      '{ceo} ơi... em đuối quá rồi...',
-      'Cho em nghỉ xíu được không {ceo}? Chân em run luôn rồi.',
+      'Sếp ơi... em đuối quá rồi...',
+      'Cho em nghỉ xíu được không sếp? Chân em run luôn rồi.',
       'Em mệt muốn xỉu, chắc phải ngủ một giấc thật dài...',
-      'Thể lực em sắp cạn rồi {ceo} ơi, cứu em với.',
+      'Thể lực em sắp cạn rồi sếp ơi, cứu em với.',
     ],
     sad: [
-      'Dạo này em hơi buồn... {ceo} có rảnh nói chuyện với em không?',
-      'Em sợ mình không đủ giỏi, {ceo} ạ...',
+      'Dạo này em hơi buồn... Sếp có rảnh nói chuyện với em không?',
+      'Em sợ mình không đủ giỏi, sếp ạ...',
       'Hôm nay em không có tâm trạng lắm...',
-      'Em nhớ nhà quá {ceo} ơi.',
+      'Em nhớ nhà quá sếp ơi.',
     ],
     hospital: [
-      'Em xin lỗi đã làm {ceo} lo... Em sẽ mau khỏe lại.',
-      'Đồ ăn bệnh viện chán lắm {ceo} ơi, nhớ {like} ghê.',
+      'Em xin lỗi đã làm sếp lo... Em sẽ mau khỏe lại.',
+      'Đồ ăn bệnh viện chán lắm sếp ơi, nhớ {like} ghê.',
     ],
     recovering: [
-      'Em đang trong thời gian hồi phục, {ceo} đợi em chút nha.',
-      'Còn hơi đau nhưng em ổn mà {ceo}.',
+      'Em đang trong thời gian hồi phục, sếp đợi em chút nha.',
+      'Còn hơi đau nhưng em ổn mà sếp.',
     ],
     talk: [
-      'Hihi, nói chuyện với {ceo} vui ghê, em thấy nhẹ lòng hẳn.',
-      'Thật ra em định nói lâu rồi... cảm ơn {ceo} đã tin em.',
-      '{ceo} biết không, hồi nhỏ em từng mơ được đứng trên sân khấu lớn đó.',
-      'Lần sau {ceo} rủ em đi ăn {like} nha!',
-      'Em kể {ceo} nghe chuyện này, nhưng phải giữ bí mật đó nha...',
+      'Hihi, nói chuyện với sếp vui ghê, em thấy nhẹ lòng hẳn.',
+      'Thật ra em định nói lâu rồi... cảm ơn sếp đã tin em.',
+      'Sếp biết không, hồi nhỏ em từng mơ được đứng trên sân khấu lớn đó.',
+      'Lần sau sếp rủ em đi ăn {like} nha!',
+      'Em kể sếp nghe chuyện này, nhưng phải giữ bí mật đó nha...',
     ],
     talkDone: [
-      'Hôm nay mình nói chuyện nhiều rồi mà {ceo}, mai nói tiếp nha!',
-      'Em phải đi tập đây, tối nay nói chuyện tiếp nha {ceo}.',
+      'Hôm nay mình nói chuyện nhiều rồi mà sếp, mai nói tiếp nha!',
+      'Em phải đi tập đây, tối nay nói chuyện tiếp nha sếp.',
     ],
     gift: [
-      'Trời ơi, quà cho em hả? Em cảm động quá {ceo} ơi!',
-      'Ơ, đúng thứ em thích luôn! Sao {ceo} biết hay vậy?',
-      'Em sẽ giữ món này thật kỹ, cảm ơn {ceo} nhiều lắm!',
+      'Trời ơi, quà cho em hả? Em cảm động quá sếp ơi!',
+      'Ơ, đúng thứ em thích luôn! Sao sếp biết hay vậy?',
+      'Em sẽ giữ món này thật kỹ, cảm ơn sếp nhiều lắm!',
     ],
     debut: [
-      'Em... em được ra mắt thật hả {ceo}? Em sẽ không làm {ceo} thất vọng đâu!',
-      'Đây là ngày em chờ đợi cả đời! Cảm ơn {ceo} nhiều lắm!',
+      'Em... em được ra mắt thật hả sếp? Em sẽ không làm sếp thất vọng đâu!',
+      'Đây là ngày em chờ đợi cả đời! Cảm ơn sếp nhiều lắm!',
     ],
     candidate: [
-      'Dạ, em chào {ceo} ạ! Em mong được về công ty mình lắm.',
-      'Em tuy chưa giỏi nhưng chăm lắm, {ceo} chọn em nha!',
-      'Em có đam mê và lì đòn lắm ạ, {ceo} cứ thử em đi!',
-      'Ước mơ của em là được đứng trên sân khấu lớn, {ceo} ạ.',
+      'Dạ, em chào sếp ạ! Em mong được về công ty mình lắm.',
+      'Em tuy chưa giỏi nhưng chăm lắm, sếp chọn em nha!',
+      'Em có đam mê và lì đòn lắm ạ, sếp cứ thử em đi!',
+      'Ước mơ của em là được đứng trên sân khấu lớn, sếp ạ.',
     ],
   };
+
+  /* Chỉ nói, chỉ viết khi công ty còn ở tầng hầm */
+  D.BASEMENT_LINES = [
+    'Tầng hầm hơi bí nhưng ấm cúng ha sếp.',
+    'Mai mốt mình lên mặt đường, em được đứng cạnh cửa sổ nha sếp.',
+    'Dưới này tập khuya thoải mái, không sợ hàng xóm la sếp ạ.',
+  ];
+  D.BASEMENT_DIARY = [
+    'Tập thêm một chút sau giờ, đèn tầng hầm chập chờn hơi sợ.',
+    'Trưa leo cầu thang lên phố phơi nắng mười phút rồi lại xuống tập tiếp.',
+    'Tầng hầm bắt sóng yếu, muốn gọi về nhà phải đứng ngay chân cầu thang.',
+  ];
 
   /* Chuyện thường ngày ghi vào nhật ký */
   D.DIARY_FLAVOR = [
     'Trốn tập 5 phút để ăn vặt, may mà không ai thấy.',
     'Xem lại video tập luyện, tự thấy mình có tiến bộ.',
     'Gọi điện về nhà, mẹ dặn nhớ ăn uống đầy đủ.',
-    'Tập thêm một chút sau giờ, đèn tầng hầm chập chờn hơi sợ.',
+    'Tập thêm một chút sau giờ, cả tòa nhà yên ắng hơi sợ.',
     'Ngồi nghe nhạc một mình, nghĩ về ước mơ ngày xưa.',
     'Lén tập nhảy trước gương trong nhà vệ sinh.',
     'Viết vài câu hát linh tinh vào sổ tay.',
@@ -221,5 +238,12 @@
     '{a} và {b} cãi nhau nhỏ vì bài hát yêu thích, rồi làm lành ngay.',
   ];
 
-  D.HEART_LABELS = { 1: 'Người quen', 2: 'Hơi thân', 3: 'Hơi thân', 4: 'Thân thiết', 5: 'Thân thiết', 6: 'Tri kỷ / Người yêu' };
+  /* Thang 10 tim, mỗi tim 100 điểm. Nhãn 7–9 tim còn tùy người đó là ai (xem Artists.heartLabel) */
+  D.HEART_MAX = 10;
+  D.HEART_CAP = 999;
+  D.HEART_LABELS = { 1: 'Quen biết', 2: 'Quen biết', 3: 'Hơi thân', 4: 'Hơi thân', 5: 'Thân thiết', 6: 'Thân thiết', 7: 'Rất thân', 8: 'Rất thân', 9: 'Tri âm', 10: 'Tri kỷ' };
+  D.HEART_COLLAB = 400;   // 5 tim: mời hợp tác với nghệ sĩ công ty khác
+  D.HEART_CRUSH = 600;    // 7 tim: dễ bị đồn hẹn hò
+  D.HEART_DATING = 800;   // 9 tim: hẹn hò
+  D.HEART_SOUL = 900;     // 10 tim: tri kỷ, giữ đủ 30 ngày thì xin cưới
 })();

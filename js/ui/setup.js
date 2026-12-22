@@ -1,4 +1,4 @@
-/* Màn hình đầu game: tiêu đề → hồ sơ CEO → chọn thực tập sinh */
+/* Màn hình đầu game: tiêu đề → đặt tên công ty → chọn thực tập sinh */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D, UI = G.UI;
@@ -17,6 +17,49 @@
   Setup.spriteCanvas = spriteCanvas;
 
   /* ---------- Màn hình tiêu đề ---------- */
+  /* Câu mở đầu: mỗi lần mở một câu, không trùng câu lần trước */
+  const TITLE_LINES = {
+    // Lúc nào cũng dùng được
+    any: [
+      'Ngôi sao nào cũng từng là một người tập hát dưới tầng hầm.',
+      'Có những giấc mơ chỉ cần một người chịu tin trước.',
+      'Hôm nay còn hát lạc nhịp, ngày mai cả sân vận động hát theo.',
+      'Phía sau mỗi sân khấu sáng đèn là một phòng tập sáng đèn tới khuya.',
+      'Khán giả thấy ba phút trên sân khấu. Sếp thấy cả ngàn ngày trước đó.',
+      'Tài năng cần thời gian, còn thời gian thì cần trả tiền thuê nhà.',
+      'Tiếng vỗ tay đầu tiên luôn là tiếng khó quên nhất.',
+      'Trồng cây thì tưới nước. Trồng ngôi sao thì tưới cả thanh xuân.',
+      'Không ai sinh ra đã tỏa sáng. Phải có người bật đèn trước đã.',
+      'Một bản hợp đồng, một phòng tập, và rất nhiều ly cà phê.',
+    ],
+    // Chưa có bản lưu
+    fresh: [
+      'Một tầng hầm, hai thực tập sinh và một giấc mơ hơi quá khổ.',
+      'Trần hơi thấp, tiền hơi ít, nhưng ước mơ thì không ai đo.',
+      'Căn hầm này chưa có gì cả. Chính vì thế mà cái gì cũng có thể bắt đầu.',
+      'Công ty nhỏ xíu, giấc mơ to đùng. Mình bắt đầu từ đâu đây, sếp?',
+      'Ngoài kia có người đang chờ được gọi tên. Sếp chọn ai?',
+    ],
+    // Đã có bản lưu
+    back: [
+      'Sếp về rồi! Phòng tập vẫn còn sáng đèn.',
+      'Mọi người đang chờ sếp, có người giả vờ như không chờ.',
+      'Lịch hôm nay kín rồi, chỉ còn thiếu mỗi sếp thôi.',
+      'Cà phê đã pha, nhạc đã bật, sếp vào là mình bắt đầu.',
+      'Lúc sếp đi vắng, tụi nhỏ vẫn tập chăm lắm. Gần như vậy.',
+    ],
+  };
+  const LINE_KEY = 'uomMamNgoiSao.titleLine';
+  function titleLine(has) {
+    let last = null;
+    try { last = localStorage.getItem(LINE_KEY); } catch (e) { /* trình duyệt chặn lưu trữ */ }
+    // Nửa số lần dùng câu hợp với người mới hoặc người quay lại
+    const pool = (U.chance(0.5) ? TITLE_LINES[has ? 'back' : 'fresh'] : TITLE_LINES.any).filter((x) => x !== last);
+    const line = U.pick(pool);
+    try { localStorage.setItem(LINE_KEY, line); } catch (e) { /* bỏ qua */ }
+    return line;
+  }
+
   Setup.showTitle = function () {
     const has = G.hasSave();
     screen().innerHTML = `
@@ -24,9 +67,9 @@
         <div class="w-full text-center">
           <p class="font-pixel text-[16px] tracking-widest text-ink/60">MÔ PHỎNG CÔNG TY GIẢI TRÍ</p>
           <h1 class="font-pixel mt-2 text-[52px] leading-[0.9] text-ink" style="text-shadow:3px 3px 0 #FFD6CC">Ươm Mầm<br/>Ngôi Sao</h1>
-          <p class="mt-3 text-sm font-semibold text-ink/70">Từ tầng hầm thuê 8 triệu/tháng, bạn sẽ đưa ai lên đỉnh?</p>
+          <p class="mt-3 text-sm font-semibold text-ink/70" id="titleLine" style="text-wrap:balance">${U.esc(titleLine(has))}</p>
         </div>
-        <div class="relative my-6 w-full">
+        <div class="title-stage relative my-6 w-full">
           <div class="px-card relative overflow-hidden bg-peach">
             <canvas id="titleRoom" class="block w-full"></canvas>
             <div id="titleParade" class="absolute inset-x-0 bottom-[6%] flex items-end justify-center gap-1"></div>
@@ -35,7 +78,6 @@
         <div class="flex w-full flex-col gap-3">
           ${has ? '<button class="btn btn-mint w-full py-3 text-base" id="btnContinue">▶ Chơi tiếp</button>' : ''}
           <button class="btn ${has ? '' : 'btn-peach'} w-full py-3 text-base" id="btnNew">${has ? 'Chơi lại từ đầu' : '★ Bắt đầu'}</button>
-          <p class="text-center text-[11px] font-semibold text-ink/50">Tiến trình được tự động lưu trên trình duyệt này.</p>
         </div>
       </div>`;
     G.Rooms.draw(document.getElementById('titleRoom'), 'lounge');
@@ -60,34 +102,24 @@
     };
   };
 
-  /* ---------- Hồ sơ CEO ---------- */
+  /* ---------- Đặt tên công ty ---------- */
   Setup.showCeoForm = function (prefill = {}) {
     screen().innerHTML = `
       <form id="ceoForm" class="flex h-full flex-col overflow-y-auto bg-cream px-5 py-6" novalidate>
         <p class="font-pixel text-[16px] tracking-widest text-ink/60">BƯỚC 1/2</p>
-        <h2 class="mt-1 text-2xl font-extrabold">Hồ sơ giám đốc</h2>
-        <p class="mt-1 text-sm font-semibold text-ink/70">Giấy tờ, hợp đồng và ngân hàng sẽ dùng họ tên đầy đủ. Nghệ sĩ sẽ gọi bạn bằng tên.</p>
+        <div class="mt-1 flex items-center justify-between gap-2" data-tools><h2 class="order-first text-2xl font-extrabold">Thành lập công ty</h2></div>
+        <p class="note mt-1 text-sm font-semibold text-ink/70">Đặt tên cho công ty của sếp. Hợp đồng và ngân hàng sẽ dùng tên này.</p>
         <div class="px-card mt-5 space-y-4 bg-white p-4">
-          <div>
-            <label class="field-label" for="fLast">Họ và tên đệm</label>
-            <input class="field" id="fLast" name="lastName" autocomplete="family-name" maxlength="30" value="${U.esc(prefill.lastName || '')}" />
-            <p class="field-error hidden" data-err="lastName"></p>
-          </div>
-          <div>
-            <label class="field-label" for="fFirst">Tên</label>
-            <input class="field" id="fFirst" name="firstName" autocomplete="given-name" maxlength="20" value="${U.esc(prefill.firstName || '')}" />
-            <p class="field-error hidden" data-err="firstName"></p>
-          </div>
           <div>
             <label class="field-label" for="fCompany">Tên công ty</label>
             <input class="field" id="fCompany" name="companyName" maxlength="32" value="${U.esc(prefill.companyName || '')}" />
-            <p class="mt-1 text-[11px] font-semibold text-ink/50">Ví dụ: Sao Mai Entertainment</p>
+            <p class="note mt-1 text-[11px] font-semibold text-ink/50">Ví dụ: Sao Mai Entertainment</p>
             <p class="field-error hidden" data-err="companyName"></p>
           </div>
         </div>
         <div class="px-card-flat mt-4 bg-butter p-3 text-xs font-semibold leading-relaxed">
           💼 Vốn khởi nghiệp: <b>${U.money(D.START_MONEY)}</b><br/>
-          🏚️ Trụ sở: <b>Tầng hầm chật chội</b> – thuê ${U.money(8000000)}/tháng, tối đa 2 nghệ sĩ<br/>
+          🏚️ Trụ sở: <b>${D.OFFICES[0].name}</b> – thuê ${U.money(D.OFFICES[0].rent)}/tháng, chứa ${D.OFFICES[0].capacity} nghệ sĩ và ${D.OFFICES[0].trainees} thực tập sinh<br/>
           📅 Bắt đầu lúc <b>07:00 ngày 01/01/2026</b>
         </div>
         <div class="mt-auto flex gap-3 pt-6">
@@ -96,9 +128,8 @@
         </div>
       </form>`;
     const form = document.getElementById('ceoForm');
+    UI.watchNotes(form, form.querySelector('[data-tools]'));
     const rules = {
-      lastName: (v) => (!v.trim() ? 'Nhập họ và tên đệm của bạn.' : ''),
-      firstName: (v) => (!v.trim() ? 'Nhập tên của bạn.' : /\s/.test(v.trim()) ? 'Tên chỉ gồm một từ, ví dụ: Minh.' : ''),
       companyName: (v) => (v.trim().length < 2 ? 'Tên công ty cần ít nhất 2 ký tự.' : ''),
     };
     const check = (input) => {
@@ -120,20 +151,18 @@
       const inputs = [...form.querySelectorAll('input')];
       const ok = inputs.map(check).every(Boolean);
       if (!ok) { inputs.find((i) => i.classList.contains('is-invalid')).focus(); return; }
-      const ceo = { lastName: form.lastName.value.trim(), firstName: form.firstName.value.trim(), companyName: form.companyName.value.trim() };
-      G.pendingCeo = ceo;
+      const ceo = { companyName: form.companyName.value.trim() };
       G.pendingSecretary = G.Secretary.create();
       G.Secretary.intro(ceo, () => Setup.showRoster(ceo));
     };
-    setTimeout(() => document.getElementById('fLast').focus(), 50);
+    setTimeout(() => { const f = document.getElementById('fCompany'); if (f && (!document.activeElement || document.activeElement === document.body)) f.focus(); }, 50);
   };
 
   /* ---------- Chọn thực tập sinh ---------- */
   Setup.showRoster = function (ceo) {
-    G.pendingCeo = ceo;
-    let candidates = G.Artists.generateMany(6, 0);
+    let candidates = G.Artists.generateMany(6, 0, { vnOnly: true });
     const selected = new Set();
-    const MAX = D.OFFICES[0].capacity;
+    const MAX = D.START_PICKS;
 
     const render = () => {
       screen().innerHTML = `
@@ -142,9 +171,9 @@
             <p class="font-pixel text-[16px] tracking-widest text-ink/60">BƯỚC 2/2</p>
             <div class="flex items-end justify-between gap-2">
               <h2 class="text-xl font-extrabold leading-tight">Chọn thực tập sinh</h2>
-              <span class="chip bg-white" id="pickCount">Đã chọn ${selected.size}/${MAX}</span>
+              <span class="flex shrink-0 items-center gap-2" data-tools><span class="chip bg-white" id="pickCount">Đã chọn ${selected.size}/${MAX}</span></span>
             </div>
-            <p class="text-xs font-semibold text-ink/70">Tầng hầm chỉ đủ chỗ cho ${MAX} người. Bấm vào thẻ để xem hồ sơ chi tiết.</p>
+            <p class="note text-xs font-semibold text-ink/70">Vốn còn mỏng, đợt đầu nhận tối đa ${MAX} bạn. Bấm vào thẻ để xem hồ sơ chi tiết.</p>
           </div>
           <div class="flex-1 overflow-y-auto px-3 py-3">
             <div class="grid grid-cols-2 gap-3" id="candGrid"></div>
@@ -154,6 +183,7 @@
             <button class="btn btn-peach flex-1" id="btnSign" ${selected.size ? '' : 'disabled'}>Nhận vào công ty (${selected.size})</button>
           </div>
         </div>`;
+      UI.watchNotes(screen().firstElementChild, screen().querySelector('[data-tools]'));
       const grid = document.getElementById('candGrid');
       candidates.forEach((a) => {
         const sel = selected.has(a.id);
@@ -181,21 +211,20 @@
         card.querySelector('[data-pick]').onclick = (e) => {
           e.stopPropagation();
           if (selected.has(a.id)) selected.delete(a.id);
-          else if (selected.size >= MAX) { UI.toast(`Tầng hầm chỉ chứa tối đa ${MAX} người.`, 'warn'); return; }
+          else if (selected.size >= MAX) { UI.toast(`Đợt đầu chỉ nhận tối đa ${MAX} bạn.`, 'warn'); return; }
           else selected.add(a.id);
           render();
         };
         grid.appendChild(card);
       });
       document.getElementById('btnReroll').onclick = () => {
-        candidates = candidates.map((c) => (selected.has(c.id) ? c : G.Artists.generate(0)));
+        candidates = candidates.map((c) => (selected.has(c.id) ? c : G.Artists.generate(0, { vnOnly: true })));
         render();
       };
       document.getElementById('btnSign').onclick = () => {
         const picks = candidates.filter((c) => selected.has(c.id));
         G.state = G.newState(ceo, picks);
         G.state.secretary = G.pendingSecretary || G.Secretary.create();
-        G.pendingCeo = null;
         G.pendingSecretary = null;
         G.save();
         G.Office.show();

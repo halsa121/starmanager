@@ -89,7 +89,8 @@
     g.reputation = U.clamp(g.reputation + 10, 0, 100);
     F().markActive(g);
     ms.forEach((m) => { m.mood = U.clamp(m.mood + 15, 0, 100); A().diary(m, `Nhóm ${g.name} chính thức ra mắt!`); });
-    G.Social.news({ title: `Tân binh ${g.name} của ${s.ceo.companyName} chính thức ra mắt`, body: `Nhóm nhạc ${g.gender === 'Nữ' ? 'nữ' : 'nam'} ${ms.length} thành viên gây chú ý với sân khấu đầu tiên.`, heat: 35 + ms.length * 2, tag: 'Tân binh', ref: { type: 'group', id: g.id } });
+    G.Memo.add(g, 'debut');
+    G.Social.newsT('groupDebut', null, { name: g.name, gender: g.gender === 'Nữ' ? 'nữ' : 'nam', n: ms.length }, { heat: 35 + ms.length * 2, tag: 'Tân binh', ref: { type: 'group', id: g.id } });
     G.autosave();
     return { ok: true, msg: `${g.name} đã ra mắt với ${start.toLocaleString('vi-VN')} fan!` };
   };
@@ -127,6 +128,7 @@
     ap.outfit = female ? U.pick(['blouse', 'cardigan', 'sweater']) : U.pick(['shirt', 'vest', 'polo', 'jacket']);
     return { id: U.uid('st'), gender, name: `${U.pick(D.VN_LAST)} ${U.pick(female ? STAFF_FIRST_F : STAFF_FIRST_M)}`, appearance: ap, title: roleTitle };
   }
+  Co.makePerson = person;
   function makeTrainer() {
     const tier = U.pick([1, 1, 2, 2, 3]);
     const t = D.TRAINER_TIERS[tier - 1];
@@ -145,6 +147,7 @@
     a.dob.y = U.dateParts(s.day).y - age;
     ['vocal', 'dance', 'improv', 'acting'].forEach((k) => { a.stats[k] = U.clamp(a.stats[k] + U.ri(14, 34), 0, 95); });
     a.stats.visual = U.clamp(a.stats.visual + U.ri(8, 22), 0, 96);
+    A().talentTop(a, true);
     a.reputation = U.ri(10, 55);
     const fans = Math.round(U.rf(800, 6000) * (1 + a.reputation / 15));
     a.fanCore = Math.round(fans * U.rf(0.1, 0.2)); a.fanCasual = fans - a.fanCore; a.fans = fans;
@@ -153,7 +156,7 @@
     a.prevAgency = U.pick(AGENCIES);
     a.freeReason = U.pick(['vừa hết hạn hợp đồng với', 'chấm dứt hợp đồng sớm với', 'đang hoạt động tự do sau khi rời']);
     a.signFee = Math.round((25000000 + fans * 2500 + a.reputation * 1200000) / 1e6) * 1e6;
-    return a;
+    return G.Style.sync(a); // đã là nghệ sĩ nên không mặc đồ tập
   }
 
   Co.refreshPool = function (force) {
@@ -166,6 +169,7 @@
       managers: Array.from({ length: 2 }, makeManager),
       artists: Array.from({ length: 3 }, makeFreeAgent),
     };
+    if (G.Styling && G.Styling.roomOpen()) s.recruit.stylists = Array.from({ length: 2 }, G.Styling.make);
   };
   Co.payRefresh = function () {
     if (!G.canAfford(D.RECRUIT_REFRESH_FEE)) return { ok: false, msg: 'Không đủ tiền đăng tin tuyển mới.' };
@@ -175,12 +179,14 @@
     return { ok: true, msg: 'Đã có lượt hồ sơ mới.' };
   };
 
-  Co.capacity = () => G.office().capacity;
-  Co.hasRoom = () => G.state.artists.length < Co.capacity();
+  /* Nghệ sĩ và thực tập sinh có giới hạn riêng */
+  Co.capacity = (kind) => (kind === 'artist' ? G.office().capacity : G.office().trainees);
+  Co.headcount = (kind) => (kind === 'artist' ? G.Facility.artists() : G.Facility.trainees()).length;
+  Co.hasRoom = (kind = 'trainee') => Co.headcount(kind) < Co.capacity(kind);
 
   Co.hireTrainee = function (a) {
     const s = G.state;
-    if (!Co.hasRoom()) return { ok: false, msg: `Văn phòng chỉ đủ ${Co.capacity()} người. Hãy nâng cấp ở app Bất động sản.` };
+    if (!Co.hasRoom('trainee')) return { ok: false, msg: `Trụ sở chỉ nhận tối đa ${Co.capacity('trainee')} thực tập sinh. Hãy lên cấp công ty ở app Nhà đất.` };
     if (!G.canAfford(D.TRAINEE_HIRE_FEE)) return { ok: false, msg: 'Không đủ tiền làm thủ tục.' };
     G.spend(D.TRAINEE_HIRE_FEE, `Thủ tục tuyển ${a.realName}`);
     s.recruit.trainees = s.recruit.trainees.filter((x) => x.id !== a.id);
@@ -191,7 +197,7 @@
   /* Ký nghệ sĩ tự do: bỏ qua thời gian thực tập (đã có kinh nghiệm) */
   Co.signFreeAgent = function (a, opts) {
     const s = G.state;
-    if (!Co.hasRoom()) return { ok: false, msg: `Văn phòng chỉ đủ ${Co.capacity()} người.` };
+    if (!Co.hasRoom('artist')) return { ok: false, msg: `Trụ sở chỉ đủ chỗ cho ${Co.capacity('artist')} nghệ sĩ. Hãy lên cấp công ty ở app Nhà đất.` };
     if (!G.canAfford(a.signFee)) return { ok: false, msg: `Cần ${U.money(a.signFee)} phí ký hợp đồng.` };
     G.spend(a.signFee, `Phí ký hợp đồng – ${a.realName}`);
     s.recruit.artists = s.recruit.artists.filter((x) => x.id !== a.id);
@@ -199,7 +205,7 @@
     A().recruit(a);
     a.fanCasual = fans.c; a.fanCore = fans.k; F().sync(a);
     A().debut(a, Object.assign({ force: true, noBoost: true }, opts));
-    G.Social.news({ title: `${A().name(a)} chính thức gia nhập ${s.ceo.companyName}`, body: `Sau khi rời ${a.prevAgency}, ${A().name(a)} chọn bến đỗ mới.`, heat: 25 + a.reputation / 2, tag: 'Chuyển nhà', ref: { type: 'artist', id: a.id } });
+    G.Social.newsT('transferIn', a, { prev: a.prevAgency || 'công ty cũ' }, { heat: 25 + a.reputation / 2, tag: 'Chuyển nhà', ref: { type: 'artist', id: a.id } });
     G.autosave();
     return { ok: true, msg: `Chào mừng ${A().name(a)} về công ty!` };
   };
@@ -207,8 +213,10 @@
   Co.hireStaff = function (st) {
     const s = G.state;
     if (st.role === 'manager' && s.officeLevel < D.MANAGER_MIN_LEVEL) return { ok: false, msg: `Quản lý chỉ tuyển được khi công ty đạt cấp ${D.MANAGER_MIN_LEVEL}.` };
+    if (st.role === 'stylist' && !G.Styling.roomOpen()) return { ok: false, msg: `Phòng Tạo Hình mở khi công ty đạt cấp ${D.STYLE_ROOM_LEVEL}.` };
     s.recruit.trainers = (s.recruit.trainers || []).filter((x) => x.id !== st.id);
     s.recruit.managers = (s.recruit.managers || []).filter((x) => x.id !== st.id);
+    if (st.role === 'stylist') s.recruit.stylists = (s.recruit.stylists || []).filter((x) => x.id !== st.id);
     st.hiredDay = s.day;
     s.staff.push(st);
     G.autosave();
@@ -258,7 +266,6 @@
     return { ok: true, msg: 'Đã phân công.' };
   };
 
-  const TRAIN_BY_STAT = { vocal: 'vocal', dance: 'dance', acting: 'acting', improv: 'improv', visual: 'posing' };
   Co.managerMorning = function () {
     const s = G.state;
     const logs = [];
@@ -272,9 +279,8 @@
           G.Schedule.add(a.id, 'rest', s.day, s.day);
           logs.push(`${m.name} cho ${A().name(a)} nghỉ hôm nay để giữ sức.`);
         } else if (!e) {
-          const weakest = D.TRAINER_STATS.slice().sort((x, y) => a.stats[x] - a.stats[y])[0];
-          G.Schedule.add(a.id, TRAIN_BY_STAT[weakest], s.day, s.day + 6);
-          logs.push(`${m.name} xếp ${D.ACTIVITIES[TRAIN_BY_STAT[weakest]].name.toLowerCase()} 7 ngày cho ${A().name(a)}.`);
+          const act = G.Facility.trainWeakest(a, s.day, s.day + 6);
+          if (act) logs.push(`${m.name} xếp ${D.ACTIVITIES[act].name.toLowerCase()} 7 ngày cho ${A().name(a)}.`);
         }
       });
     });
@@ -355,8 +361,8 @@
   Co.move = function (level, mode) {
     const s = G.state;
     const o = D.OFFICES.find((x) => x.level === level);
-    if (!o) return { ok: false, msg: 'Không có bất động sản này.' };
-    if (s.artists.length > o.capacity) return { ok: false, msg: `Nơi này chỉ đủ ${o.capacity} nghệ sĩ, công ty đang có ${s.artists.length}.` };
+    const chk = G.Facility.canMove(level);
+    if (!chk.ok) return chk;
     if (mode === 'buy') {
       if (Co.owns(level)) return { ok: false, msg: 'Đã sở hữu nơi này.' };
       if (!G.canAfford(o.price)) return { ok: false, msg: `Cần ${U.money(o.price)} để mua đứt.` };
@@ -372,6 +378,8 @@
     }
     const up = level > s.officeLevel;
     s.officeLevel = level;
+    s.peakLevel = Math.max(s.peakLevel || 1, level);
+    s.roomNo = 0;
     if (up) G.Social.news({ title: `${s.ceo.companyName} chuyển trụ sở tới ${o.name.toLowerCase()}`, body: mode === 'buy' ? 'Công ty mua đứt tòa nhà, khẳng định tiềm lực tài chính.' : 'Công ty đang mở rộng quy mô nhanh chóng.', heat: 20 + level * 6, tag: 'Doanh nghiệp' });
     G.autosave();
     return { ok: true, msg: mode === 'buy' ? `Đã mua đứt ${o.buyName.toLowerCase()}. Không còn phải trả tiền thuê!` : `Đã chuyển tới ${o.name.toLowerCase()}.` };

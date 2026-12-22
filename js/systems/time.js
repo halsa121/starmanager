@@ -62,7 +62,7 @@
       const ok = artists.filter(G.Artists.available);
       if (ok.length >= 2 && U.chance(0.35)) {
         const [a, b] = U.pickN(ok, 2);
-        const txt = U.pick(D.PAIR_EVENTS).replace('{a}', G.Artists.name(a)).replace('{b}', G.Artists.name(b));
+        const txt = U.pick(D.PAIR_EVENTS).replace(/\{a\}/g, () => G.Artists.name(a)).replace(/\{b\}/g, () => G.Artists.name(b));
         G.Artists.diary(a, txt); G.Artists.diary(b, txt);
         G.Artists.addCloseness(a, b.id, U.ri(4, 8));
       }
@@ -78,13 +78,16 @@
     s.dayEnded = true;
     s.artists.forEach((a) => G.Artists.evening(a));
     G.Works.evening();
+    G.Facility.tally();
     s.groups.forEach((g) => {
       G.Fans.daily(g);
-      if (g.status === 'debuted') G.addIncome(G.Fans.revenue(g) * G.Works.share(g.members), `Doanh thu fan – nhóm ${g.name}`);
       if (g.fandom) G.Fans.fandomDaily(g);
       if (!g.fandom && G.Fans.canFandom(g) && !s.seen['fd_' + g.id]) { s.seen['fd_' + g.id] = true; s.eventQueue.push({ type: 'fandomReady', ref: { type: 'group', id: g.id } }); }
     });
     G.Company.dormNight();
+    if (G.Rivals) G.Rivals.daily();
+    if (G.Drama) G.Drama.evening();
+    if (G.V4) G.V4.evening();
 
     // Cuối tháng: thuê văn phòng, lương, trợ cấp, lãi
     const lastDayOfMonth = U.monthOf(s.day + 1) !== U.monthOf(s.day);
@@ -104,6 +107,9 @@
         G.spend(amt, label);
         monthly.push({ label, amount: amt });
       });
+      if (G.Rivals) G.Rivals.monthly();
+      if (G.Drama) G.Drama.monthly();
+      if (G.V4) G.V4.monthly();
       if (s.bank.savings > 0) {
         const interest = Math.round(s.bank.savings * D.SAVING_RATE);
         s.bank.savings += interest;
@@ -124,6 +130,7 @@
       monthly,
     };
     G.save();
+    if (T.monthSkip) return; // đang tua cả tháng: không mở bảng tổng kết từng ngày
     if (G.Office) G.Office.refresh();
     if (G.UI) G.UI.showSummary();
   };
@@ -137,12 +144,15 @@
     s.ledger = { income: [], expense: [] };
     s.warnedToday = {};
     G.Schedule.prune();
-    s.artists.forEach((a) => G.Artists.morning(a));
+    s.artists.slice().forEach((a) => G.Artists.morning(a));
     G.Company.refreshPool();
     G.Works.morning();
     G.Company.managerMorning();
-    // Báo sáng: luôn hiện đầu tiên lúc 07:00
-    if (s.lastPressDay !== s.day) { s.lastPressDay = s.day; s.eventQueue.unshift({ type: 'press' }); }
+    G.Facility.tally();
+    if (G.Drama) G.Drama.morning();
+    if (G.V4) G.V4.morning();
+    // Báo tháng: phát hành sáng ngày 1 mỗi tháng, tổng hợp tin nóng của tháng trước
+    if (s.lastPressDay !== s.day && G.Social.isIssueDay(s.day)) { s.lastPressDay = s.day; s.eventQueue.unshift({ type: 'press' }); }
     T.acc = 0;
     G.save();
     if (G.Office) G.Office.refresh();
@@ -160,6 +170,56 @@
     } finally {
       T.skipping = false;
     }
+  };
+
+  /* Qua tháng: tua 30 ngày, tự dừng khi có sự kiện quan trọng */
+  const CRITICAL = ['hospital', 'contractNotice', 'contractEnd', 'scandal', 'terminate', 'quitRequest', 'dating', 'traineeEval', 'weight', 'castingOffer', 'schedReminder', 'cineTourInvite', 'marriage', 'awardShow', 'awardNoms'];
+  T.isCritical = function (ev) {
+    if (ev.critical || CRITICAL.includes(ev.type)) return true;
+    if (ev.type === 'invite') { const p = G.Works.partner(ev.partnerId); return !!(p && p.tier >= 3); }
+    return false;
+  };
+  T.skipMonth = function () {
+    const s = G.state;
+    if (G.UI.isBlocked()) return null;
+    const report = { from: s.day, money: s.money, income: 0, expense: 0, days: 0, done: [], declined: [], stopped: null, news: [] };
+    T.skipping = true;
+    T.monthSkip = true;
+    // Sự kiện còn tồn trong hàng đợi thì xử lý trước
+    try {
+      for (let i = 0; i < 30; i++) {
+        if (s.dayEnded) T.startNewDay();
+        let guard = 0;
+        while (!s.dayEnded && guard++ < 2000) T.tickMinute(true);
+        report.income += s.lastSummary ? s.lastSummary.totalIncome : 0;
+        report.expense += s.lastSummary ? s.lastSummary.totalExpense : 0;
+        report.days++;
+        T.startNewDay();
+        // Gom sự kiện: báo sáng bỏ qua, kết quả công việc ghi vào báo cáo, lời mời nhỏ tự từ chối
+        const keep = [];
+        s.eventQueue.forEach((ev) => {
+          if (ev.type === 'press' || ev.type === 'roommate' || ev.type === 'randomEv') return;
+          if (ev.type === 'criticism') { const a = G.Artists.byId(ev.artistId); if (a) report.done.push({ title: `📢 Fan ${G.Artists.name(a)} chỉ trích công ty`, lines: [G.D.CRITIC_REASON[ev.kind] || 'Fan không hài lòng.'] }); return; }
+          if (ev.type === 'workDone') { const w = G.Works.byId(ev.workId); report.done.push({ title: [ev.title, w && w.title].filter(Boolean).join(': ') || 'Công việc', lines: ev.lines }); return; }
+          if (ev.type === 'survivalRank') { report.done.push({ title: `⚔️ Tuần ${ev.week} · ${ev.round}`, lines: ev.rows.map((r) => `${r.name}: hạng ${r.rank}/${ev.field}${r.out ? ' · dừng chân' : ''}`) }); return; }
+          if (ev.type === 'support') { report.done.push({ title: '💝 ' + ev.name, lines: [ev.effect] }); return; }
+          if (ev.type === 'invite' && !T.isCritical(ev)) { G.Works.declineInvite(ev); const p = G.Works.partner(ev.partnerId); report.declined.push(p ? p.name : 'Đối tác'); return; }
+          keep.push(ev);
+        });
+        s.eventQueue = keep;
+        const crit = keep.find((ev) => T.isCritical(ev));
+        if (crit) { report.stopped = crit.type; break; }
+      }
+    } finally {
+      T.skipping = false;
+      T.monthSkip = false;
+    }
+    report.to = s.day;
+    report.news = s.news.filter((n) => n.day > report.from).sort((a, b) => b.heat - a.heat).slice(0, 5);
+    s.lastPressDay = s.day; // không bật báo sáng ngay sau khi tua
+    G.save();
+    if (G.Office) G.Office.refresh();
+    return report;
   };
 
   T.setSpeed = function (v) {

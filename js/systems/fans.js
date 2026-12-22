@@ -17,13 +17,21 @@
     F.sync(e);
   };
   /* Cộng fan "mới" theo tỷ lệ 88% fan thường, 12% fan cứng */
-  F.gain = (e, n, coreRate = 0.12) => { n = Math.max(0, Math.round(n)); const core = Math.round(n * coreRate); F.add(e, n - core, core, 0); return n; };
+  F.gain = (e, n, coreRate = 0.12) => { n = Math.max(0, Math.round(n * G.D.FAN_GAIN_MULT)); const core = Math.round(n * coreRate); F.add(e, n - core, core, 0); return n; };
 
   F.loyalty = (e) => (e.fandom ? e.fandom.loyalty : 25);
   F.isGroup = (e) => !!e.members;
   F.members = (e) => (F.isGroup(e) ? e.members.map((id) => G.Artists.byId(id)).filter(Boolean) : [e]);
-  F.name = (e) => (F.isGroup(e) ? e.name : G.Artists.name(e));
-  F.entity = (ref) => (!ref ? null : ref.type === 'group' ? G.Company.group(ref.id) : G.Artists.byId(ref.id));
+  F.name = (e) => (F.isGroup(e) || e.kind ? e.name : G.Artists.name(e));
+  const PAGES = { hongbien: () => ({ id: 'hongbien', kind: 'page', name: G.D.HONGBIEN.name, color: '#2F2F3A', icon: '🍿' }), fansite: () => ({ id: 'fansite', kind: 'page', name: G.D.FANSITE.name, color: '#B79CF0', icon: '📸' }) };
+  F.entity = (ref) => {
+    if (!ref) return null;
+    if (ref.type === 'group') return G.Company.group(ref.id);
+    if (ref.type === 'rival') return G.Rivals ? G.Rivals.artist(ref.id) : null;
+    if (ref.type === 'agency') return G.Rivals ? G.Rivals.byId(ref.id) : null;
+    if (ref.type === 'page') return PAGES[ref.id] ? PAGES[ref.id]() : G.Media ? G.Media.page(ref.id) : null;
+    return G.Artists.byId(ref.id);
+  };
   F.ref = (e) => ({ type: F.isGroup(e) ? 'group' : 'artist', id: e.id });
 
   /* Mức công khai: chỉ người đã ra mắt hoặc đã công khai mới có fan */
@@ -51,10 +59,11 @@
     const idle = s.day - (e.lastWorkDay ?? -999);
     const worked = idle <= 0;
     const groupBoost = F.isGroup(e) ? 1 + Math.min(1.5, e.members.length * 0.12) : 1;
-    let base = (1.2 + e.reputation * 0.35 + visual * 0.05 + skill * 0.04) * pub * cam * groupBoost;
+    const own = F.members(e).some((m) => m.account) ? 1.25 : 1; // tài khoản cá nhân: fan lên nhanh hơn
+    let base = (1.2 + e.reputation * 0.35 + visual * 0.05 + skill * 0.04) * pub * cam * groupBoost * own * G.D.FAN_RATE;
     if (worked) base *= 1.8;
     const antiRatio = e.anti / (e.fans + e.anti + 1);
-    const wom = e.fanCasual * 0.0012 * (1 - antiRatio) * (worked ? 1.5 : 1); // truyền miệng
+    const wom = e.fanCasual * 0.0012 * G.D.FAN_RATE * (1 - antiRatio) * (worked ? 1.5 : 1); // truyền miệng
     let casual = Math.round((base + wom) * U.rf(0.5, 1.3) * (1 - antiRatio * 0.8));
     if (e.hospital) casual = Math.round(casual * 0.3);
     // Lâu không hoạt động: fan thường rời đi

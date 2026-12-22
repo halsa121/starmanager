@@ -36,7 +36,7 @@ window.ASEPRITE_MANIFEST = {
   */
   layers: { body: {}, outfit: {}, hair: {}, face: {} },
 
-  /* Ảnh nền phòng, kích thước khuyến nghị 192 x 128 px.
+  /* Ảnh nền phòng, kích thước khuyến nghị 288 x 192 px.
      Khóa: ceo, vocal, dance, acting, improv, lounge.
      Ví dụ: rooms: { ceo: 'rooms/basement_ceo.png' }
   */
