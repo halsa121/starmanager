@@ -17,6 +17,49 @@
   Setup.spriteCanvas = spriteCanvas;
 
   /* ---------- Màn hình tiêu đề ---------- */
+  /* Câu mở đầu: mỗi lần mở một câu, không trùng câu lần trước */
+  const TITLE_LINES = {
+    // Lúc nào cũng dùng được
+    any: [
+      'Ngôi sao nào cũng từng là một người tập hát dưới tầng hầm.',
+      'Có những giấc mơ chỉ cần một người chịu tin trước.',
+      'Hôm nay còn hát lạc nhịp, ngày mai cả sân vận động hát theo.',
+      'Phía sau mỗi sân khấu sáng đèn là một phòng tập sáng đèn tới khuya.',
+      'Khán giả thấy ba phút trên sân khấu. Sếp thấy cả ngàn ngày trước đó.',
+      'Tài năng cần thời gian, còn thời gian thì cần trả tiền thuê nhà.',
+      'Tiếng vỗ tay đầu tiên luôn là tiếng khó quên nhất.',
+      'Trồng cây thì tưới nước. Trồng ngôi sao thì tưới cả thanh xuân.',
+      'Không ai sinh ra đã tỏa sáng. Phải có người bật đèn trước đã.',
+      'Một bản hợp đồng, một phòng tập, và rất nhiều ly cà phê.',
+    ],
+    // Chưa có bản lưu
+    fresh: [
+      'Một tầng hầm, hai thực tập sinh và một giấc mơ hơi quá khổ.',
+      'Trần hơi thấp, tiền hơi ít, nhưng ước mơ thì không ai đo.',
+      'Căn hầm này chưa có gì cả. Chính vì thế mà cái gì cũng có thể bắt đầu.',
+      'Công ty nhỏ xíu, giấc mơ to đùng. Mình bắt đầu từ đâu đây, sếp?',
+      'Ngoài kia có người đang chờ được gọi tên. Sếp chọn ai?',
+    ],
+    // Đã có bản lưu
+    back: [
+      'Sếp về rồi! Phòng tập vẫn còn sáng đèn.',
+      'Mọi người đang chờ sếp, có người giả vờ như không chờ.',
+      'Lịch hôm nay kín rồi, chỉ còn thiếu mỗi sếp thôi.',
+      'Cà phê đã pha, nhạc đã bật, sếp vào là mình bắt đầu.',
+      'Lúc sếp đi vắng, tụi nhỏ vẫn tập chăm lắm. Gần như vậy.',
+    ],
+  };
+  const LINE_KEY = 'uomMamNgoiSao.titleLine';
+  function titleLine(has) {
+    let last = null;
+    try { last = localStorage.getItem(LINE_KEY); } catch (e) { /* trình duyệt chặn lưu trữ */ }
+    // Nửa số lần dùng câu hợp với người mới hoặc người quay lại
+    const pool = (U.chance(0.5) ? TITLE_LINES[has ? 'back' : 'fresh'] : TITLE_LINES.any).filter((x) => x !== last);
+    const line = U.pick(pool);
+    try { localStorage.setItem(LINE_KEY, line); } catch (e) { /* bỏ qua */ }
+    return line;
+  }
+
   Setup.showTitle = function () {
     const has = G.hasSave();
     screen().innerHTML = `
@@ -24,7 +67,7 @@
         <div class="w-full text-center">
           <p class="font-pixel text-[16px] tracking-widest text-ink/60">MÔ PHỎNG CÔNG TY GIẢI TRÍ</p>
           <h1 class="font-pixel mt-2 text-[52px] leading-[0.9] text-ink" style="text-shadow:3px 3px 0 #FFD6CC">Ươm Mầm<br/>Ngôi Sao</h1>
-          <p class="mt-3 text-sm font-semibold text-ink/70">Từ tầng hầm thuê 8 triệu/tháng, bạn sẽ đưa ai lên đỉnh?</p>
+          <p class="mt-3 text-sm font-semibold text-ink/70" id="titleLine" style="text-wrap:balance">${U.esc(titleLine(has))}</p>
         </div>
         <div class="relative my-6 w-full">
           <div class="px-card relative overflow-hidden bg-peach">
