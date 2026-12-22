@@ -156,7 +156,8 @@
     if (!o) return { ok: false, msg: 'Không có bất động sản này.' };
     const na = Fc.artists().length, nt = Fc.trainees().length;
     if (na > o.capacity) return { ok: false, small: true, msg: `Nơi này chỉ đủ ${o.capacity} nghệ sĩ, công ty đang có ${na}.` };
-    if (nt > o.trainees) return { ok: false, small: true, msg: `Nơi này chỉ đủ ${o.trainees} thực tập sinh, công ty đang có ${nt}.` };
+    // Đang đông hơn mức mới vẫn được chuyển lên nơi rộng hơn, chỉ chặn khi chuyển về nơi nhỏ
+    if (nt > o.trainees && level < s.officeLevel) return { ok: false, small: true, msg: `Nơi này chỉ đủ ${o.trainees} thực tập sinh, công ty đang có ${nt}.` };
     if (!Fc.reached(level)) {
       if (level > (s.peakLevel || 1) + 1) return { ok: false, far: true, msg: `Phải lên cấp ${level - 1} trước đã.` };
       const miss = Fc.needs(level).filter((x) => !x.ok);

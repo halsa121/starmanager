@@ -59,7 +59,7 @@ tools/sprite-exporter.html    ← xuất sprite sheet mẫu đúng quy cách đ�
 |---|---|
 | Vốn ban đầu | 100.000.000 ₫ |
 | Trụ sở cấp 1 | Tầng hầm ẩm thấp, 8.000.000 ₫/tháng, tối đa 2 nghệ sĩ và 4 thực tập sinh |
-| Trụ sở cấp 10 | Tối đa 15 nghệ sĩ và 60 thực tập sinh, mỗi môn 3 phòng tập |
+| Trụ sở cấp 10 | Tối đa 15 nghệ sĩ và 30 thực tập sinh, mỗi môn 3 phòng tập |
 | Phòng | Mỗi phòng tập 5 người, phòng nghỉ 15 người; phòng tập nâng tới cấp 10 (+2,5% cơ hội lên điểm mỗi cấp) |
 | Thời gian | 07:00 → 22:00, x1 = 0,6 giây thật mỗi phút; có Dừng, x1, x2, x4, x8, Qua ngày |
 | Lịch tập | 08:00–18:00, 4 buổi (9h, 11h, 14h, 16h), nghỉ trưa 12h |
