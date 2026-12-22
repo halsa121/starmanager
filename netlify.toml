@@ -1,4 +1,0 @@
-# Trang tĩnh: chỉ đưa lên những file game cần khi chạy
-[build]
-  command = "rm -rf dist && mkdir dist && cp -r index.html css js assets dist/"
-  publish = "dist"
