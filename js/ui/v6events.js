@@ -46,7 +46,7 @@
   UI.EVENTS.note = function (ev, done, a) {
     const body = U.el(`<div>${a ? '<div class="mb-2 flex justify-center" data-fig></div>' : ''}<ul class="space-y-1">${(ev.lines || []).map(li).join('')}</ul><button class="btn btn-peach mt-3 w-full" data-close>Tiếp tục</button></div>`);
     if (a) body.querySelector('[data-fig]').appendChild(V.figure(a.appearance, 96, 'joy'));
-    UI.modal({ title: ev.title, body, headClass: 'bg-mint', onClose: () => { redraw(); done(); } });
+    UI.modal({ title: U.esc(ev.title), body, headClass: 'bg-mint', onClose: () => { redraw(); done(); } });
   };
 
   /* ======================= XIN TẠM NGƯNG ======================= */
@@ -159,8 +159,8 @@
       title: '🍼 Tin vui!', head: 'bg-[#FFE6EF]', figs: [[a.appearance, 'joy']].concat(other ? [[other.appearance, 'joy']] : []), name: nm(a), tag: other ? `Vợ chồng với ${nm(other)}` : '',
       text: U.esc(fill(U.pick(D.BABY_SAY), { role: dad ? 'bố' : 'mẹ' })),
       options: [
-        { icon: '🍼', name: 'Nghỉ thai sản 3 tháng', cls: 'btn-mint', fn: go(3) },
-        { icon: '🍼', name: 'Nghỉ thai sản 6 tháng', cls: 'btn-sky', desc: 'Được khóa lịch, fan không chê trách công ty trong thời gian này.', fn: go(6) },
+        { icon: '🍼', name: `${G.Leave.kind(a, 'parental')} 3 tháng`, cls: 'btn-mint', fn: go(3) },
+        { icon: '🍼', name: `${G.Leave.kind(a, 'parental')} 6 tháng`, cls: 'btn-sky', desc: 'Được khóa lịch, fan không chê trách công ty trong thời gian này.', fn: go(6) },
       ],
     });
   };
@@ -228,10 +228,10 @@
     if (act === 'home') return UI.confirm({ title: 'Cho ra ở riêng?', message: `${nm(a)} sẽ trả giường ký túc xá và dọn ra căn hộ riêng.`, confirm: 'Đồng ý' }).then((ok) => { if (ok) { G.Home.start(a); say({ ok: true, msg: `${A().name(a)} đã dọn ra nhà riêng.` }); } });
     const why = G.Leave.why(a);
     if (why) return UI.toast(why + '.', 'warn');
+    if (a.leaveCool > G.state.day) return UI.toast(`Mới nghỉ dài xong, ${a.leaveCool - G.state.day} ngày nữa hãy bàn tiếp.`, 'warn');
     if (act === 'study') {
       return UI.confirm({ title: 'Cho nghỉ tạm để học?', message: `${nm(a)} sẽ nghỉ 3 tháng để tập trung thi cử, giữ nguyên lớp và chỗ ở.`, confirm: 'Cho nghỉ 3 tháng' }).then((ok) => { if (ok) { G.Parents.grant(a, 3); say({ ok: true, msg: `${A().name(a)} nghỉ tới ${U.fmtDate(a.leave.until)}.` }); } });
     }
-    if (a.leaveCool > G.state.day) return UI.toast(`Mới nghỉ dài xong, ${a.leaveCool - G.state.day} ngày nữa hãy bàn tiếp.`, 'warn');
     const body = U.el('<div class="space-y-1.5"></div>'), m = UI.modal({ title: `🌿 Tạm ngưng: ${nm(a)}`, body, headClass: 'bg-[#DDF3E4]' });
     let long = 6;
     const add = (icon, name, sub, fn) => { const b = U.el(`<button class="btn w-full justify-between bg-white text-left text-[13px]"><span>${icon} ${name}</span><span class="shrink-0 text-[12px]">${sub}</span></button>`); b.onclick = fn; body.appendChild(b); };

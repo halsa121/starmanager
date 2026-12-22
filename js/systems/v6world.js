@@ -119,7 +119,7 @@
     Fm.list().filter((e) => !e.done && s.day >= e.end).forEach((e) => {
       e.done = true;
       if (e.type === 'promo') { const lines = G.Label.promoDone(e); if (lines) G.note(`🤝 ${e.title}`, lines); return; }
-      const ms = e.ids.map((id) => A().byId(id)).filter((a) => a && A().available(a));
+      const ms = e.ids.map((id) => A().byId(id)).filter((a) => a && A().available(a) && !G.ProjectGroup.away(a));
       if (ms.length < 2) { G.note(`😶 ${e.title}`, ['Gần như không ai tới được, sự kiện phải hủy.']); return; }
       const lines = e.type === 'concert' ? Fm.concert(e, ms) : Fm.sports(e, ms);
       e.lines = lines; e.came = ms.map((a) => a.id);
@@ -240,7 +240,7 @@
     A().addCloseness(own, 'ceo', 40); own.mood = U.clamp(own.mood + 20, 0, 100);
     if (other && !other.rival) { other.mood = U.clamp(other.mood + 18, 0, 100); A().diary(other, 'Mình sắp có con! Đi mua tạp dề, rồi mua luôn cái nôi, rồi mua luôn đôi giày bé bằng ngón tay.'); }
     G.autosave();
-    return [`🍼 ${A().name(own)} nghỉ thai sản tới ${U.fmtDate(own.leave.until)}, mọi lịch đã được dời.`, `👶 Bé dự kiến chào đời khoảng ${U.fmtDate(kid.due)}.`, '📰 Tin vui lên trang nhất, fan gửi lời chúc khắp Phở bò.'];
+    return [`🍼 ${A().name(own)} ${G.Leave.word(own, 'parental')} tới ${U.fmtDate(own.leave.until)}, mọi lịch đã được dời.`, `👶 Bé dự kiến chào đời khoảng ${U.fmtDate(kid.due)}.`, '📰 Tin vui lên trang nhất, fan gửi lời chúc khắp Phở bò.'];
   };
   F2.daily = function () {
     const s = G.state;

@@ -47,6 +47,7 @@
       people.forEach((a) => {
         for (let d = opts.start; d <= Math.min(opts.end, opts.start + 13); d++) {
           all++;
+          if (opts.start === opts.end && Sc().gone(d, i)) { bad++; text = text || 'Buổi này hôm nay đã qua'; continue; }
           if (Sc().isSchool(a, d, i)) { bad++; text = text || LOCK_WHY.school; continue; }
           if (i === D.EVENING && Sc().isMinor(a, d)) { bad++; text = text || LOCK_WHY.selfstudy; continue; }
           const c = Sc().clashes(a.id, [i], d, d);

@@ -15,13 +15,20 @@
   /* ======================= NGHỈ DÀI HẠN ======================= */
   const Lv = (G.Leave = {});
   Lv.land = (key) => D.STUDY_LANDS.find((x) => x.key === key) || null;
+  /* Tên loại nghỉ: mẹ thì nghỉ thai sản, bố thì nghỉ chăm con */
+  Lv.kind = (a, type) => (type === 'parental' && a.gender === 'Nam' ? 'Nghỉ chăm con' : D.LEAVE[type].name);
+  Lv.word = (a, type) => { const t = Lv.kind(a, type); return t.charAt(0).toLowerCase() + t.slice(1); };
   Lv.label = function (a) {
     if (!a || !a.leave) return '';
     const t = D.LEAVE[a.leave.type], l = Lv.land(a.leave.land);
-    return `${t.icon} ${t.name}${l ? ` ${l.land}` : ''}`;
+    return `${t.icon} ${Lv.kind(a, a.leave.type)}${l ? ` ${l.land}` : ''}`;
   };
   /* Tên không kèm biểu tượng, chữ thường: dùng giữa câu */
-  Lv.text = (a) => { const l = Lv.land(a.leave.land), t = D.LEAVE[a.leave.type].name; return t.charAt(0).toLowerCase() + t.slice(1) + (l ? ` ${l.land}` : ''); };
+  Lv.text = (a) => { const l = Lv.land(a.leave.land); return Lv.word(a, a.leave.type) + (l ? ` ${l.land}` : ''); };
+  /* Bé nhỏ nhất đã được bao nhiêu ngày tuổi (-1: chưa chào đời) */
+  const babyDays = (a) => { const k = G.F2.of(a).filter((x) => x.state === 'due' || x.born != null).pop(); return k && k.born != null ? G.state.day - k.born : -1; };
+  /* Nhật ký hợp hoàn cảnh: trước khi bé chào đời và sau đó khác nhau */
+  const pages = (a) => { const t = a.leave.type, B = D.LEAVE_DIARY; return t !== 'parental' ? B[t] : babyDays(a) >= 0 ? B.parentalBorn : B.parental.concat(a.gender === 'Nữ' ? B.parentalMom : []); };
   /* Vì sao chưa cho nghỉ được lúc này (null: được) */
   Lv.why = function (a) {
     const s = G.state;
@@ -48,16 +55,16 @@
       G.Social.news({ title: t, body: b, heat: 50 + Math.min(25, a.fans / 8000), tag: 'Tin nóng', ref: F().ref(a), force: true });
       if (F().loyalty(a) >= 55) G.Media.fansitePhoto(a, `💛 ${name} nghỉ ${months} tháng. ${U.pick(D.LEAVE_FAN)}`);
     }
-    A().diary(a, { heal: `Từ hôm nay nghỉ ${months} tháng. Tắt chuông báo thức.`, abroad: `Bay sang ${land && land.city}. ${months} tháng tới là học sinh.`, school: `Được nghỉ ${months} tháng để học. Cất giày nhảy vào tủ, lấy cặp ra.`, parental: `Bắt đầu nghỉ thai sản ${months} tháng. Cả công ty ra tiễn tận cửa.` }[type]);
+    A().diary(a, { heal: `Từ hôm nay nghỉ ${months} tháng. Tắt chuông báo thức.`, abroad: `Bay sang ${land && land.city}. ${months} tháng tới là học sinh.`, school: `Được nghỉ ${months} tháng để học. Cất giày nhảy vào tủ, lấy cặp ra.`, parental: `Bắt đầu ${Lv.word(a, 'parental')} ${months} tháng. Cả công ty ra tiễn tận cửa.` }[type]);
     G.autosave();
     return a.leave;
   };
   /* Một ngày trong thời gian nghỉ (thay cho phần cuối ngày bình thường) */
   Lv.nightly = function (a) {
     const s = G.state, l = a.leave, loyal = F().loyalty(a);
-    if (U.chance(0.12)) A().diary(a, U.pick(D.LEAVE_DIARY[l.type].filter((x) => !a.diary.some((d) => d.text === x)).concat(D.LEAVE_DIARY[l.type][0])));
+    if (U.chance(0.12)) { const all = pages(a), left = all.filter((x) => !a.diary.some((d) => d.text === x)); if (left.length) A().diary(a, U.pick(left)); }
     if (U.chance(0.09)) mood(a, U.ri(2, 5));
-    if (U.chance(0.022)) G.Inbox.send(a, { abroad: 'abroadhi', school: 'studyhi', parental: 'babyhi' }[l.type] || 'healhi');
+    if (U.chance(0.022) && (l.type !== 'parental' || babyDays(a) >= 30)) G.Inbox.send(a, { abroad: 'abroadhi', school: 'studyhi', parental: 'babyhi' }[l.type] || 'healhi');
     if (l.type === 'abroad') {
       const land = Lv.land(l.land), half = s.day - l.start;
       if (half > 0 && half % 12 === 0) { const k = U.chance(0.6) ? land.stat : U.pick(['vocal', 'dance', 'acting', 'improv']); a.stats[k] = Math.min(100, a.stats[k] + 1); A().talentTop(a); }

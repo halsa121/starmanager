@@ -202,7 +202,11 @@
   };
   Lb.promoDone = function (ev) {
     const [a, b] = ev.ids.map((id) => A().byId(id));
-    if (!a || !b) return null;
+    // Có người nghỉ dài hạn, nằm viện hay đã rời công ty: buổi quảng bá không diễn ra, bên tổ chức hoàn tiền
+    if (!a || !b || !A().available(a) || !A().available(b)) {
+      G.addIncome(D.PROMO_COST, `Hoàn tiền – ${ev.title}`);
+      return ['😶 Có người không tới được nên buổi quảng bá phải hủy.', `💰 Được hoàn lại ${U.money(D.PROMO_COST)}.`];
+    }
     const lines = [];
     [[a, b], [b, a]].forEach(([x, y]) => { const g = F().gain(x, 500 + y.fans * 0.035 + x.stats.improv * 12, 0.15); lines.push(`💗 ${A().name(x)} thêm ${g.toLocaleString('vi-VN')} fan`); x.mood = U.clamp(x.mood + 6, 0, 100); A().diary(x, `Hai ngày đi quảng bá với ${A().name(y)}. Hợp nhau hơn mình nghĩ.`); });
     A().addCloseness(a, b.id, 14);

@@ -17,6 +17,8 @@
     const i = D.SLOTS.findIndex((x) => h >= x.from && h < x.to);
     return i < 0 ? null : i;
   };
+  /* Buổi này của hôm nay đã qua rồi */
+  Sc.gone = (day, slot) => day === G.state.day && G.state.minute >= D.SLOTS[slot].to * 60;
   const hh = (h) => `${U.p2(h)}:00`;
   Sc.slotTime = (i) => `${hh(D.SLOTS[i].from)}–${hh(D.SLOTS[i].to)}`;
   Sc.slotShort = (i) => `${U.p2(D.SLOTS[i].from)}–${U.p2(D.SLOTS[i].to)}`;
@@ -251,6 +253,11 @@
       } else if (G.Height && G.Height.noNight(a)) slots = slots.filter((i) => i !== D.EVENING);
     }
     if (!slots.length) return { ok: false, msg: 'Chọn ít nhất một buổi.' };
+    if (start === end) {
+      const left = slots.filter((i) => !Sc.gone(start, i));
+      if (!left.length) return { ok: false, past: true, msg: `Hôm nay đã qua ${Sc.timeText(slots)} rồi, chọn buổi sau hoặc ngày mai nhé.` };
+      slots = left;
+    }
     // Buổi sáng ngày thường của người dưới 18 tuổi là giờ học ở trường
     let open = 0;
     for (let d = start; d <= end && !open; d++) open = slots.filter((i) => !Sc.isSchool(a, d, i)).length;
@@ -263,7 +270,7 @@
     const parts = [];
     for (let d = start; d <= end; d++) {
       const ok = slots.filter((i) => {
-        if (Sc.isSchool(a, d, i)) return false;
+        if (Sc.isSchool(a, d, i) || Sc.gone(d, i)) return false;
         if (busyAt(d, i)) { busy++; return false; }
         if (practice && G.Facility.freeOn(act.room, d, artistId, i) <= 0) { room++; return false; }
         return true;

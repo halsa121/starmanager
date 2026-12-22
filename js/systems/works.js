@@ -216,6 +216,11 @@
     return { base: t.base, song, arr, mv, guest, total: t.base + song + arr + mv + guest, days };
   };
 
+  /* Ai đang vắng mặt và vì sao */
+  W.awayMsg = function (ids) {
+    const a = ids.map((id) => A().byId(id)).find((x) => x && !A().available(x));
+    return a ? `${A().name(a)} ${a.hospital ? 'đang nằm viện' : a.leave ? `đang ${G.Leave.text(a)}` : 'đang hồi phục'} tới ${U.fmtDate(Sc().backDay(a.id))}.` : 'Có thành viên đang vắng mặt.';
+  };
   W.startAlbum = function (o) {
     const s = G.state;
     const e = o.e;
@@ -223,7 +228,7 @@
     const ids = o.members && o.members.length ? o.members : F().active(e).map((m) => m.id);
     if (e.status !== 'debuted') return { ok: false, msg: 'Cần ra mắt trước khi phát hành nhạc.' };
     if (!ids.length || (o.members && !o.members.length)) return { ok: false, msg: 'Chưa chọn thành viên nào cho đội hình.' };
-    if (ids.some((id) => !A().available(A().byId(id)))) return { ok: false, msg: 'Có thành viên đang nằm viện hoặc hồi phục.' };
+    if (ids.some((id) => !A().available(A().byId(id)))) return { ok: false, msg: W.awayMsg(ids) };
     if (!G.Music5.typeOk(e, o.type)) return { ok: false, msg: `Album đầu tay (Debut) chỉ được chọn ${D.DEBUT_TYPES.map((k) => D.ALBUM_TYPES[k].name).join(', ')}. Full Album mở từ lần Comeback.` };
     if (o.mvs > o.titles) return { ok: false, msg: 'Số MV không vượt quá số bài chủ đề.' };
     if ((o.crew.song === 'self' || o.crew.arr === 'self') && selfSkill(ids) < 35) return { ok: false, msg: 'Chưa ai đủ khả năng tự sáng tác (cần Thanh nhạc + Ứng biến tốt hơn).' };
@@ -357,7 +362,7 @@
     const ids = F().active(e).map((m) => m.id);
     if (e.status !== 'debuted') return { ok: false, msg: 'Cần ra mắt trước khi biểu diễn.' };
     if (e.fans < t.fans) return { ok: false, msg: `Cần ít nhất ${t.fans.toLocaleString('vi-VN')} fan.` };
-    if (ids.some((id) => !A().available(A().byId(id)))) return { ok: false, msg: 'Có thành viên đang nằm viện hoặc hồi phục.' };
+    if (ids.some((id) => !A().available(A().byId(id)))) return { ok: false, msg: W.awayMsg(ids) };
     if (!G.canAfford(t.venue)) return { ok: false, msg: `Cần ${U.money(t.venue)} thuê địa điểm.` };
     const len = t.prep + t.perform;
     const plan = Sc().findPlan(ids, [{ act: 'rehearse', days: t.prep }, { act: 'perform', kind: D.SHOW_TIME[key], days: t.perform }], s.day + 1);

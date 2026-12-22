@@ -240,7 +240,7 @@
     if (a.status !== 'debuted') return 'Nghệ sĩ của mình cần ra mắt trước';
     if (!G.Rivals.isPublic(r) || r.status !== 'debuted') return 'Bên kia chưa ra mắt';
     if (G.Drama.bond(a, r) === 'dislike') return 'Hai bên đang không ưa nhau';
-    if (!A().available(a)) return 'Đang nằm viện hoặc hồi phục';
+    if (!A().available(a)) return a.leave ? `Đang ${G.Leave.text(a)}` : 'Đang nằm viện hoặc hồi phục';
     if (G.ProjectGroup && G.ProjectGroup.away(a)) return 'Đang hoạt động cùng nhóm dự án';
     if (G.Drama.active(a).length) return 'Đang dính scandal, bên kia ngại';
     if ((a.collabCool || 0) > s.day) return `Vừa hợp tác hoặc vừa bị từ chối, ${a.collabCool - s.day} ngày nữa mới gửi tiếp`;

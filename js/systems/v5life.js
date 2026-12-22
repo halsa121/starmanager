@@ -26,7 +26,7 @@
   };
   St.nightly = function (a) {
     const s = G.state;
-    if (a.hospital) { St.add(a, -1.5); a.workStreak = 0; return; }
+    if (a.hospital || a.recovery) { St.add(a, -1.5); a.workStreak = 0; return; } // không tập, không làm theo thời khóa biểu
     if (a.leave) { St.add(a, -(a.leave.type === 'school' ? 1.2 : 1.8)); a.workStreak = 0; a.burn = 0; return; } // đang tạm nghỉ dài hạn
     // Cộng dồn theo từng buổi: bốn buổi ban ngày bằng một ngày đủ, buổi tối tính thêm
     const items = Sc().day(a.id, s.day), keys = items.map((x) => (x ? x.activity : null));
