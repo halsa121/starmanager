@@ -77,12 +77,12 @@
       <canvas class="absolute inset-0 h-full w-full" data-wall></canvas>
       ${statusBar(true)}
       <div class="relative z-10 flex min-h-0 flex-1 flex-col px-5 pb-10">
-        <div class="mt-4 text-center text-white" style="text-shadow:0 2px 0 rgba(0,0,0,.4)">
+        <div class="mt-4 text-center text-white" style="text-shadow:0 2px 6px rgba(80,40,80,.45)">
           <p class="font-pixel text-[52px] leading-none">${U.fmtTime(s.minute)}</p>
           <p class="mt-1 text-xs font-bold">${U.weekday(s.day)}, ${U.fmtDate(s.day)}</p>
         </div>
         <div class="mt-4 grid grid-cols-4 gap-x-2 gap-y-3" data-grid></div>
-        <div class="mt-auto rounded-3xl border-2 border-white/40 bg-white/25 p-2 backdrop-blur-sm">
+        <div class="mt-auto rounded-[30px] border-2 border-white/50 bg-white/30 p-2 shadow-[0_6px_16px_rgba(60,30,60,.18)] backdrop-blur-sm">
           <div class="grid grid-cols-3 justify-items-center gap-2" data-dock></div>
         </div>
       </div>`;
@@ -231,7 +231,9 @@
         const s0 = Math.max(e.start, from), e0 = Math.min(e.end, to);
         if (e0 < s0) return;
         const soft = e.activity === 'filming' || e.activity === 'cinetour';
-        const b = U.el(`<button class="tl-bar ${e.end < today ? 'opacity-50' : ''}" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:${soft ? 4 : 14}px;height:${soft ? 12 : ROW - 20}px;background:${act.color};outline:2px dashed #3B2B2B;outline-offset:-4px" title="${U.esc(w ? w.title : act.name)}"><span class="truncate">${act.icon} ${U.esc(w ? w.title : act.short)}</span></button>`);
+        const pgx = !w && String(e.workId).startsWith('pg_') && G.ProjectGroup ? G.ProjectGroup.byId(e.workId.slice(3)) : null;
+        const wl = w ? (w.kind === 'survival' && w.status === 'active' && G.Broadcast.survivalStatus ? `${w.title} · ${G.Broadcast.survivalStatus(w, null).round}` : w.title) : pgx ? `Nhóm dự án ${pgx.name}` : null;
+        const b = U.el(`<button class="tl-bar ${e.end < today ? 'opacity-50' : ''}" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:${soft ? 4 : 14}px;height:${soft ? 12 : ROW - 20}px;background:${act.color};outline:2px dashed #3B2B2B;outline-offset:-4px" title="${U.esc(wl || act.name)}"><span class="truncate">${act.icon} ${U.esc(wl || act.short)}</span></button>`);
         b.onclick = () => scheduleDetail(e);
         track.appendChild(b);
       });

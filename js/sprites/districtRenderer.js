@@ -18,6 +18,47 @@
   /* Ô đứng cho 4 mặt tiền (tính theo pixel) */
   const STORES = [0, 1, 2, 3].map((i) => ({ x: 3 + i * 47, w: 45 }));
 
+  /* Pha màu: k < 0 tối hơn, k > 0 sáng hơn (dùng làm viền mềm thay cho màu mực đen) */
+  function tone(hex, k) {
+    const n = parseInt(hex.slice(1), 16);
+    const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k));
+    return '#' + c.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+  }
+  /* Hộp bo góc kiểu pixel: góc khuyết 1–2 ô, viền cùng tông màu */
+  function rbox(x, y, w, h, fill, line, rad = 2) {
+    line = line || tone(fill, -0.38);
+    for (let i = 0; i < h; i++) {
+      const cut = i < rad ? rad - i : i >= h - rad ? i - (h - rad) + 1 : 0;
+      r(x + cut, y + i, w - cut * 2, 1, line);
+    }
+    for (let i = 1; i < h - 1; i++) {
+      const cut = i < rad ? rad - i : i >= h - rad ? i - (h - rad) + 1 : 0;
+      r(x + 1 + cut, y + i, w - 2 - cut * 2, 1, fill);
+    }
+  }
+  function blob(cx, cy, rx, ry, c) { // hình tròn/elip pixel
+    for (let y = -ry; y <= ry; y++) {
+      const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + 0.01))));
+      r(cx - half, cy + y, half * 2 + 1, 1, c);
+    }
+  }
+  function cloud(x, y, k = 1) {
+    blob(x + 6 * k, y + 4, 6 * k, 3, '#FFFFFF');
+    blob(x + 13 * k, y + 2, 6 * k, 4, '#FFFFFF');
+    blob(x + 20 * k, y + 4, 5 * k, 3, '#FFFFFF');
+    r(x + 2, y + 6, 22 * k, 2, '#FFFFFF');
+    r(x + 4, y + 8, 18 * k, 1, 'rgba(200,215,240,.7)');
+  }
+  function tree(x, y) {
+    r(x + 4, y + 12, 3, 14, '#9B7550'); r(x + 4, y + 12, 1, 14, '#B98F66');
+    blob(x + 5, y + 7, 8, 7, '#6FC08A');
+    blob(x + 3, y + 4, 5, 4, '#8ED6A2');
+    blob(x + 8, y + 9, 4, 3, '#5DAE79');
+    r(x + 1, y + 2, 2, 1, '#B8EBC4'); r(x + 5, y + 1, 2, 1, '#B8EBC4');
+    // chậu bo tròn
+    rbox(x, y + 24, 11, 4, '#E8B59A', '#B98068', 1);
+  }
+
   function drawDistrict(canvas, key) {
     canvas.width = RW; canvas.height = RH;
     ctx = canvas.getContext('2d');
@@ -25,48 +66,79 @@
     const img = G.Aseprite && G.Aseprite.roomImage && G.Aseprite.roomImage('out_' + key);
     if (img) { ctx.drawImage(img, 0, 0, RW, RH); return; }
     const t = THEMES[key] || THEMES.press;
-    // Bầu trời + mây
-    r(0, 0, RW, 50, t.sky[0]); r(0, 30, RW, 20, t.sky[1]);
-    [[18, 10], [92, 6], [150, 14]].forEach(([x, y]) => { r(x, y + 2, 22, 4, '#FFFFFF'); r(x + 4, y, 12, 3, '#FFFFFF'); });
-    // Tòa nhà xa
-    for (let x = 0; x < RW; x += 16) { const h = 16 + ((x * 37) % 19); r(x, 46 - h, 14, h + 8, 'rgba(110,98,140,.25)'); }
+    // Bầu trời chuyển màu nhẹ (dither thưa) + mây bồng
+    r(0, 0, RW, 56, t.sky[0]);
+    r(0, 26, RW, 30, t.sky[1]);
+    for (let x = 0; x < RW; x += 2) { r(x, 25, 1, 1, t.sky[1]); r(x + 1, 22, 1, 1, t.sky[1]); r(x, 28, 1, 1, t.sky[0]); }
+    cloud(14, 6); cloud(86, 3, 1.2); cloud(150, 10, 0.9);
+    // Đồi & nhà xa dạng vòm mềm
+    const far = tone(t.sky[0], -0.14);
+    for (let x = -6; x < RW; x += 22) { const h = 12 + ((x * 37) % 13); blob(x + 10, 50 - h / 2, 11, Math.round(h / 2) + 2, far); }
+    r(0, 48, RW, 10, far);
     // Mặt tiền
     const partners = G.D.PARTNERS.filter((p) => p.district === key && !p.extra);
     STORES.forEach((st, i) => {
       const p = partners[i];
       const top = p && p.tier >= 4 ? 8 : p && p.tier === 3 ? 14 : 20;
-      const wall = t.walls[i];
       const dark = i === 3;
-      box(st.x, top, st.w, 94 - top, wall);
-      // Cửa sổ tầng trên
-      for (let y = top + 4; y < 34; y += 9) for (let x = st.x + 4; x < st.x + st.w - 6; x += 10) box(x, y, 7, 6, dark ? '#FFE48A' : '#CFEBFF');
-      // Biển hiệu
-      box(st.x + 3, 36, st.w - 6, 9, t.signs[i]);
-      for (let x = st.x + 7; x < st.x + st.w - 8; x += 4) r(x, 39, 2, 3, dark || i === 2 && key === 'press' ? '#FFF1B8' : '#FFFFFF');
-      // Mái hiên sọc
+      const lum = (h) => { const n = parseInt(h.slice(1), 16); return (((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
+      const wall = lum(t.walls[i]) < 0.4 ? tone(t.walls[i], 0.28) : t.walls[i];
+      const line = tone(wall, dark ? -0.45 : -0.32);
+      // mái bo tròn + thân nhà
+      rbox(st.x, top, st.w, 96 - top, wall, line, 3);
+      r(st.x + 2, top + 2, st.w - 4, 1, tone(wall, 0.35));
+      // Cửa sổ vòm tầng trên, có rèm & chậu hoa
+      for (let y = top + 4; y < 33; y += 9) for (let x = st.x + 5; x < st.x + st.w - 7; x += 10) {
+        rbox(x, y, 7, 7, dark ? '#FFE9A8' : '#D8F0FF', tone(wall, -0.4), 2);
+        r(x + 1, y + 2, 2, 1, '#FFFFFF');
+        r(x + 1, y + 6, 5, 1, dark ? '#F7B7C8' : '#9ED9A8');
+      }
+      // Biển hiệu bo tròn
+      rbox(st.x + 3, 35, st.w - 6, 10, t.signs[i], tone(t.signs[i], -0.35), 2);
+      r(st.x + 5, 36, st.w - 10, 1, tone(t.signs[i], 0.3));
+      for (let x = st.x + 8; x < st.x + st.w - 9; x += 4) r(x, 39, 2, 3, dark || (i === 2 && key === 'press') ? '#FFF1B8' : '#FFFFFF');
+      // Mái hiên sọc, mép dưới lượn sóng
       for (let x = st.x + 1; x < st.x + st.w - 1; x += 4) { r(x, 46, 2, 5, t.awn[i]); r(x + 2, 46, 2, 5, '#FFFFFF'); }
-      r(st.x + 1, 51, st.w - 2, 1, '#3B2B2B');
-      // Tủ kính + cửa
-      box(st.x + 3, 55, 15, 22, '#D9F0FF');
+      r(st.x + 1, 46, st.w - 2, 1, tone(t.awn[i], -0.2));
+      for (let x = st.x + 1; x < st.x + st.w - 2; x += 4) { blob(x + 1, 51, 1, 1, t.awn[i]); r(x + 3, 51, 1, 1, '#FFFFFF'); }
+      r(st.x + 1, 53, st.w - 2, 1, 'rgba(59,43,43,.12)'); // bóng mềm dưới mái hiên
+      // Tủ kính bo góc + cửa vòm
+      rbox(st.x + 3, 56, 15, 21, '#DDF2FF', tone(wall, -0.4), 2);
+      r(st.x + 5, 58, 2, 6, '#FFFFFF');
       r(st.x + 4, 70, 13, 6, t.awn[i]);
-      box(st.x + 22, 58, 14, 36, dark ? '#5A4B6E' : '#B88A62');
-      r(st.x + 33, 75, 2, 2, '#FFD34D');
-      box(st.x + 38, 55, 5, 22, '#D9F0FF');
-      // Đối tác chỉ nhận lời mời: viền vàng + dây nhung
+      const door = dark ? '#7A6A92' : '#C89A72';
+      rbox(st.x + 22, 58, 14, 38, door, tone(door, -0.35), 4);
+      r(st.x + 24, 62, 10, 1, tone(door, 0.25));
+      r(st.x + 33, 77, 2, 2, '#FFD34D');
+      rbox(st.x + 38, 56, 5, 21, '#DDF2FF', tone(wall, -0.4), 1);
+      // bậc thềm & chậu hoa nhỏ
+      r(st.x + 20, 95, 18, 1, tone(wall, -0.2));
+      blob(st.x + 10, 90, 3, 2, '#8ED6A2'); r(st.x + 9, 88, 1, 1, '#FF9DB0'); r(st.x + 12, 89, 1, 1, '#FFD34D');
+      rbox(st.x + 6, 91, 9, 5, '#E8B59A', '#B98068', 1);
+      // Đối tác chỉ nhận lời mời: viền vàng mềm + dây nhung
       if (p && p.invitedOnly) {
-        r(st.x, top, st.w, 1, '#FFD34D'); r(st.x, top, 1, 94 - top, '#FFD34D'); r(st.x + st.w - 1, top, 1, 94 - top, '#FFD34D');
-        r(st.x + 19, 86, 2, 8, '#C9A227'); r(st.x + 37, 86, 2, 8, '#C9A227'); r(st.x + 21, 88, 16, 2, '#C0394A');
+        r(st.x + 3, top, st.w - 6, 1, '#F2C94C'); r(st.x, top + 3, 1, 93 - top - 6, '#F2C94C'); r(st.x + st.w - 1, top + 3, 1, 93 - top - 6, '#F2C94C');
+        r(st.x + 19, 87, 2, 9, '#C9A227'); r(st.x + 37, 87, 2, 9, '#C9A227'); r(st.x + 21, 89, 16, 2, '#D9576A');
       }
     });
-    // Vỉa hè + đường
-    r(0, 94, RW, 12, '#E9DFD3');
-    for (let x = 0; x < RW; x += 12) r(x, 94, 1, 12, '#D2C5B6');
-    r(0, 105, RW, 2, '#9A8B80');
-    r(0, 107, RW, 21, '#6E6A72');
-    for (let x = 6; x < RW; x += 24) r(x, 117, 12, 2, '#FFF1B8');
-    // Cây & đèn đường
-    [44, 138].forEach((x) => { r(x + 2, 80, 2, 16, '#7A5A3A'); r(x - 4, 70, 14, 10, '#5FB878'); r(x - 2, 66, 10, 5, '#7ED6A5'); });
-    [92].forEach((x) => { r(x, 60, 2, 36, '#3B2B2B'); box(x - 3, 56, 8, 5, '#FFF1B8'); });
+    // Vỉa hè gạch pastel + mép bo
+    r(0, 96, RW, 11, '#F1E7DA');
+    for (let x = 0; x < RW; x += 12) r(x + (x % 24 ? 6 : 0), 101, 1, 5, '#E2D4C3');
+    r(0, 101, RW, 1, '#E8DCCD');
+    r(0, 106, RW, 1, '#D8C8B6');
+    r(0, 107, RW, 2, '#B9AEB2');
+    // Đường nhựa dịu màu
+    r(0, 109, RW, 19, '#8A8796');
+    r(0, 109, RW, 1, '#9C99A8');
+    for (let x = 6; x < RW; x += 24) rbox(x, 117, 12, 3, '#FFF1B8', '#FFF1B8', 1);
+    // Cây tròn & đèn đường bo
+    [40, 134].forEach((x) => tree(x, 70));
+    [92].forEach((x) => {
+      r(x, 60, 2, 36, '#6E6078'); r(x, 60, 1, 36, '#8C7E96');
+      blob(x + 1, 58, 4, 3, '#FFF1B8'); r(x - 2, 56, 6, 1, '#6E6078');
+      blob(x + 1, 58, 2, 1, '#FFFFFF');
+      rbox(x - 2, 94, 6, 3, '#6E6078', '#5A4E64', 1);
+    });
   }
 
   G.Rooms.drawDistrict = drawDistrict;

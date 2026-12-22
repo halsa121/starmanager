@@ -436,7 +436,10 @@
     let info = '';
     if (w.kind === 'reality' && w.type === 'fixed') info = `Đã quay ${w.eps.filter((x) => x.done).length}/${w.eps.length} tập · Cát-xê ${U.moneyShort(w.earned || 0)}`;
     else if (w.kind === 'reality') info = `Quay ${U.fmtDM(w.start)}${w.end > w.start ? `–${U.fmtDM(w.end)}` : ''}`;
-    else if (w.kind === 'survival') info = w.entrants.map((x) => { const e = x.group ? G.Company.group(x.id) : A().byId(x.id); return e ? `${F().name(e)}: ${x.out ? `dừng tuần ${x.outWeek}` : x.final ? `hạng ${x.final} chung cuộc` : x.rank ? `hạng ${x.rank}/${w.field}` : 'chờ phát sóng'}` : ''; }).filter(Boolean).join(' · ') + ` · tuần ${w.week}/${D.SURVIVAL_SHOWS[w.type].weeks}`;
+    else if (w.kind === 'survival') {
+      const st0 = G.Broadcast.survivalStatus(w, null);
+      info = (w.status === 'active' ? `${st0.round} · ` : '') + w.entrants.map((x) => { const e = x.group ? G.Company.group(x.id) : A().byId(x.id); if (!e) return ''; const st = G.Broadcast.survivalStatus(w, x); return `${F().name(e)}: ${x.out ? `dừng ở ${x.outRound || `tuần ${x.outWeek}`}` : x.final ? `hạng ${x.final} chung cuộc` : `${x.rank ? `hạng ${x.rank}/${st.field}` : 'chờ công bố hạng'} – ${st.activity.charAt(0).toLowerCase() + st.activity.slice(1)}`}`; }).filter(Boolean).join(' · ') + ` · tuần ${Math.min(w.week + (w.status === 'active' && G.state.day >= w.start ? 1 : 0), D.SURVIVAL_SHOWS[w.type].weeks)}/${D.SURVIVAL_SHOWS[w.type].weeks}`;
+    }
     return `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1.5 text-[11px] font-bold"><p class="truncate text-[12px] font-extrabold">${w.status === 'active' ? '🔴' : '✓'} ${U.esc(w.title)}</p><p class="text-ink/60">${U.esc(info)}</p></div>`;
   }
   function artistPicker(host, list, label) {
@@ -654,7 +657,9 @@
       out.push(row('Chiều cao', `${on.length ? on.join(' · ') : '<span class="text-ink/50">Chưa có kế hoạch</span>'} <button class="ml-1 rounded border-2 border-ink bg-sky2 px-1 text-[11px] font-bold" data-height>📏 Kế hoạch</button>`));
     }
     if ((a.trophies || []).length) out.push(row('Giải thưởng', a.trophies.slice(-5).reverse().map((t) => `<span class="block">🏆 ${t.y} · ${U.esc(t.award)}: ${U.esc(t.cat)}</span>`).join('')));
-    if (a.projectGroup && a.projectGroup.until > s.day) out.push(row('Nhóm dự án', `⭐ Thành viên nhóm dự án "${U.esc(a.projectGroup.show)}" tới ${U.fmtDate(a.projectGroup.until)}`));
+    if (a.projectGroup && UI.projectGroupLine) { const l = UI.projectGroupLine(a); if (l) out.push(row('Nhóm dự án', l)); }
+    if (UI.survivalLine) { const l = UI.survivalLine(a); if (l) out.push(row('Show sống còn', l)); }
+    if ((a.pgHistory || []).length) out.push(row('Từng hoạt động', a.pgHistory.map((h) => `<span class="block">⭐ Nhóm dự án ${U.esc(h.name)} (${U.fmtDM(h.start)}/${U.dateParts(h.start).y}–${U.fmtDM(h.end)}/${U.dateParts(h.end).y})${h.albums.length ? ` · ${h.albums.map(U.esc).join(', ')}` : ''}</span>`).join('')));
     if (a.critic) out.push(row('Fan lên tiếng', `<span class="text-rose">📢 ${U.esc(D.CRITIC_REASON[a.critic.type] || '')}</span>`));
     const fs = G.Media.fansitesOf(a);
     if (fs.length) out.push(row('Fansite', fs.map((f) => `<span class="block">${f.big ? '💗' : '📸'} ${U.esc(f.name)}${f.status === 'rest' ? ' <span class="text-ink/50">(tạm nghỉ)</span>' : f.status === 'closed' ? ' <span class="text-rose">(đã đóng)</span>' : ''}</span>`).join('')));

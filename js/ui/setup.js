@@ -125,7 +125,7 @@
       G.pendingSecretary = G.Secretary.create();
       G.Secretary.intro(ceo, () => Setup.showRoster(ceo));
     };
-    setTimeout(() => document.getElementById('fLast').focus(), 50);
+    setTimeout(() => { const f = document.getElementById('fLast'); if (f && (!document.activeElement || document.activeElement === document.body)) f.focus(); }, 50);
   };
 
   /* ---------- Chọn thực tập sinh ---------- */

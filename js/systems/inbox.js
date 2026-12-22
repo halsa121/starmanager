@@ -34,6 +34,14 @@
     if (v.hasRoom) opts.push('roommate', 'roommate');
     if (a.status === 'trainee' && G.state.day - (a.joinDay || 0) > 120) opts.push('debut', 'debut');
     if (a.fans > 5000) opts.push('fans');
+    const I = D.INBOX;
+    if (I.sick && (a.stats.stamina < 25 || U.chance(0.06))) opts.push('sick');
+    if (I.diet && U.chance(0.12)) opts.push('diet');
+    if (I.idea && a.stats.improv >= 45) opts.push('idea');
+    if (I.pet && U.chance(0.08)) opts.push('pet');
+    if (I.thanks && A().hearts(a.closeness.ceo || 0) >= 4) opts.push('thanks', 'thanks');
+    if (I.study && A().age(a) < 20) opts.push('study');
+    if (I.rumor && (G.Drama && G.Drama.active(a).length || U.chance(0.04))) opts.push('rumor', 'rumor');
     opts.push('chat');
     return U.pick(opts);
   }

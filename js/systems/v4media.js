@@ -206,6 +206,11 @@
     s.fansites.push(f);
     fsPost(f, e, big ? `💗 Chào mọi người! Tài khoản ${f.name} chính thức hoạt động, cập nhật mọi tin tức về ${name}.` : `📸 Trạm ${f.name} mở cửa! Từ nay sẽ theo chân ${name} ở mọi lịch trình công khai.`, 'fansite');
   }
+  /* Ảnh fansite cho một nghệ sĩ (nếu có trạm đang hoạt động) */
+  Md.fansitePhoto = function (e, text) {
+    const f = Md.fansitesOf(e).find((x) => x.status === 'active');
+    return f ? fsPost(f, e, text, 'fansite') : null;
+  };
   function fsPost(f, e, text, pool = 'fansite', k = 1) {
     const s = G.state;
     f.last = s.day;
@@ -384,7 +389,7 @@
     const inYear = (d) => d != null && d >= from && d < to;
     const albums = s.works.filter((w) => w.kind === 'album' && w.sales && inYear(w.sales.start));
     const acts = s.works.filter((w) => w.kind === 'acting' && w.result && inYear(w.releasedDay));
-    const ents = [...s.groups.filter((g) => g.status === 'debuted'), ...s.artists.filter((a) => a.status === 'debuted')];
+    const ents = [...s.groups.filter((g) => g.status === 'debuted'), ...s.artists.filter((a) => a.status === 'debuted'), ...(G.ProjectGroup ? G.ProjectGroup.awardEnts(from, to) : [])];
     const mine = (e, work, score) => ({ kind: F().isGroup(e) ? 'group' : 'artist', id: e.id, name: F().name(e), work: work || '', score, mine: true });
     const rivalPool = (s.rivalArtists || []).filter((r) => G.Rivals.isPublic(r) && !r.veteran || r.veteran && U.chance(0.5));
     const R = (r, work, score) => ({ kind: 'rival', id: r.id, name: A().name(r), work, score, mine: false, agency: (G.Rivals.of(r) || {}).name || '' });
@@ -415,6 +420,10 @@
       if (!best && e.fans < 30000) return;
       o.push(mine(e, best ? best.name || best.title : '', Math.log10(e.fans + 10) * 9 + e.reputation * 0.5 + (best ? best.quality * 0.35 + Math.log10(best.sales.copies + best.sales.streams / 80 + 10) * 5 : 0) + (F().power(e) || 0) * 0.15));
     }), (r) => r.reputation >= 40 ? R(r, rAlbum(), Math.log10(r.fans + 10) * 9 + r.reputation * 0.5 + r.stats.vocal * 0.3 + U.ri(-5, 8)) : null);
+    P.groupBest = music((o) => ents.filter((e) => F().isGroup(e)).forEach((e) => {
+      const best = albums.filter((w) => w.ref.id === e.id).sort((a, b) => b.quality - a.quality)[0];
+      if (best) o.push(mine(e, best.name || best.title, Math.log10(e.fans + 10) * 12 + e.reputation * 0.4 + best.quality * 0.3));
+    }), () => null);
     // Điện ảnh
     const film = (fnMine, fnRival) => { const out = []; fnMine(out); rivalPool.forEach((r) => { const v = fnRival(r); if (v) out.push(v); }); return out; };
     const actOf = (w) => A().byId(w.ref.id);
@@ -458,7 +467,7 @@
   /* Ngôi sao trong ngành (không thuộc công ty nào trong game) để đủ 5 đề cử */
   function filler(kind, cat) {
     const film = kind === 'film';
-    const name = U.pick(D.AWARD_FILLERS[film ? 'film' : 'music']);
+    const name = U.pick(D.AWARD_FILLERS[film ? 'film' : cat.by === 'groupBest' && D.AWARD_FILLERS.groups ? 'groups' : 'music']);
     const work = film ? U.pick(D.ACTING_TITLES) : U.pick(cat.by === 'streams' || cat.by === 'vocal' || cat.by === 'writer' ? D.AWARD_FILLERS.song : D.AWARD_FILLERS.album);
     return { kind: 'filler', id: 'f_' + name, name, work: ['fans', 'viral', 'fandom', 'rookie', 'stage', 'actorFans'].includes(cat.by) ? '' : work, score: U.ri(...(D.AWARD_FILLER_SCORE || [45, 85])), mine: false };
   }

@@ -336,42 +336,88 @@
   }
   /* Hạng trong đấu trường ảo: điểm càng cao càng đứng đầu */
   const rankOf = (score, field) => U.clamp(Math.round(field * (1 - U.clamp((score - 30) / 55, 0, 1)) + U.ri(-1, 1)), 1, field);
+  /* Vòng thi theo số tuần (tính từ 0) */
+  B.roundAt = function (type, week) {
+    const plan = D.SURVIVAL_PLAN[type];
+    let acc = 0;
+    for (let i = 0; i < plan.length; i++) { acc += plan[i].weeks; if (week < acc) return { r: plan[i], idx: i, last: week === acc - 1, first: week === acc - plan[i].weeks }; }
+    return { r: plan[plan.length - 1], idx: plan.length - 1, last: true, first: false };
+  };
+  /* Trạng thái hiện tại của một người/nhóm trong show: vòng thi, đang làm gì, thứ hạng tạm thời */
+  B.survivalStatus = function (w, x) {
+    const s = G.state;
+    const def = D.SURVIVAL_SHOWS[w.type];
+    const plan = D.SURVIVAL_PLAN[w.type];
+    const field = w.fieldNow || w.field || def.field;
+    if (s.day < w.start) return { round: 'Chờ khởi quay', roundNo: 0, rounds: plan.length, activity: `Chuẩn bị vào trại huấn luyện từ ${U.fmtDM(w.start)}`, rank: null, field, week: 0, dow: -1 };
+    const d = s.day - w.start;
+    const week = Math.min(def.weeks - 1, Math.floor(d / 7));
+    const { r, idx, last } = B.roundAt(w.type, week);
+    const dow = d % 7;
+    const train = fill(r.train, { theme: w.theme || 'Chạm Tới Ước Mơ' });
+    let act;
+    if (x && x.out) act = `Đã dừng chân ở ${x.outRound || 'vòng trước'}`;
+    else if (w.status !== 'active') act = x && x.final ? `Kết thúc với hạng ${x.final} chung cuộc` : 'Chương trình đã kết thúc';
+    else if (w.type === 'idol' && dow < 4) act = `${train} (tập ở công ty)`;
+    else if (dow <= 3) act = train;
+    else if (dow <= 5) act = r.stage;
+    else act = w.type === 'trainee' && idx === plan.length - 1 ? D.SURVIVAL_WAIT.final : last && r.cut ? D.SURVIVAL_WAIT.cut : D.SURVIVAL_WAIT.normal;
+    return { round: r.name, roundNo: idx + 1, rounds: plan.length, activity: act, rank: x ? x.rank : null, field, week: week + 1, dow };
+  };
+  /* Người/nhóm của công ty đang thi (để hiện ở hồ sơ, lịch) */
+  B.survivalOf = function (e) {
+    const ids = new Set([e.id, ...(e.groupId ? [e.groupId] : [])]);
+    for (const w of W().active().filter((x) => x.kind === 'survival')) {
+      const x = w.entrants.find((en) => ids.has(en.id) || (en.group && F().members(G.Company.group(en.id) || { members: [] }).some((m) => m.id === e.id)));
+      if (x) return { w, x, st: B.survivalStatus(w, x) };
+    }
+    return null;
+  };
   B.survivalTick = function (w) {
     const s = G.state;
     const def = D.SURVIVAL_SHOWS[w.type];
-    const rounds = D.SURVIVAL_ROUNDS[w.type];
-    if ((s.day - w.start + 1) % 7 !== 0 || s.day < w.start) return s.day >= w.end ? B.survivalEnd(w) : null;
+    if (!w.theme) w.theme = U.pick(D.SURVIVAL_THEMES);
+    if (s.day < w.start || (s.day - w.start + 1) % 7 !== 0) return s.day >= w.end ? B.survivalEnd(w) : null;
+    const { r, last } = B.roundAt(w.type, w.week);
     w.week++;
-    const round = rounds[Math.min(rounds.length - 1, w.week - 1)];
+    const round = r.name;
+    const base = w.field || def.field;
+    const field = w.fieldNow || base;
+    const cut = last && r.cut ? r.cut : 99;
     const alive = w.entrants.filter((x) => !x.out);
+    const rows = [];
     alive.forEach((x) => {
       const e = x.group ? G.Company.group(x.id) : A().byId(x.id);
       if (!e) { x.out = true; return; }
       const prev = x.rank;
-      x.rank = rankOf(survScore(e, w.type) + (prev ? (w.field - prev) / w.field * 6 : 0), w.field);
+      // Thứ hạng tính trên toàn bộ thí sinh ban đầu, rồi gói lại trong số người còn trụ lại
+      x.rank = Math.min(field, rankOf(survScore(e, w.type) + (prev ? (field - prev) / field * 6 : 0), base));
       x.best = Math.min(x.best, x.rank);
       x.hist.push(x.rank);
       // Phát sóng: fan tăng theo thứ hạng
-      const k = x.rank <= 3 ? 3 : x.rank <= 10 ? 1.8 : 1;
+      const k = x.rank <= 3 ? 3 : x.rank <= 11 ? 1.8 : 1;
       const g = F().gain(e, (w.type === 'trainee' ? 1200 : 1800) * k * U.rf(0.8, 1.2), 0.2);
       x.fans = (x.fans || 0) + g;
       F().members(e).forEach((m) => { const st = U.pick(['vocal', 'dance', 'improv']); if (U.chance(0.6)) m.stats[st] = Math.min(100, m.stats[st] + 1); });
       if (x.rank <= 5 || U.chance(0.3)) {
-        const move = prev ? (x.rank < prev ? 'bật' : x.rank > prev ? 'tụt' : 'giữ') : 'xếp';
-        G.Social.news({ title: fill(U.pick(D.SURVIVAL_TEXT.rank), { week: w.week, show: w.show, name: F().name(e), rank: x.rank, move }), body: `${round}: ${x.rank <= 3 ? 'màn trình diễn được khen hết lời' : x.rank >= w.field * 0.7 ? 'cần bứt phá ở vòng sau' : 'phong độ ổn định'}.`, heat: 30 + Math.max(0, 20 - x.rank), tag: 'Truyền hình', ref: F().ref(e), rookie: true });
+        const move = prev ? (x.rank < prev ? 'vươn lên' : x.rank > prev ? 'tụt xuống' : 'giữ vững') : 'đứng';
+        G.Social.news({ title: fill(U.pick(D.SURVIVAL_TEXT.rank), { week: w.week, show: w.show, name: F().name(e), rank: x.rank, move }), body: `${round}: ${x.rank <= 3 ? 'màn trình diễn được khen hết lời' : x.rank >= field * 0.7 ? 'cần bứt phá ở vòng sau' : 'phong độ ổn định'}.`, heat: 30 + Math.max(0, 20 - x.rank), tag: 'Truyền hình', ref: F().ref(e), rookie: true });
       }
+      const row = { id: x.id, name: F().name(e), rank: x.rank, prev, out: false };
       // Vòng loại trừ
-      const cut = w.type === 'trainee' ? (w.week === 7 ? 20 : w.week === 9 ? 12 : 99) : (w.week === 3 ? 8 : w.week === 5 ? 4 : 99);
       if (x.rank > cut) {
-        x.out = true; x.outWeek = w.week;
-        F().members(e).forEach((m) => { dropSched(m.id, w.id, s.day + 1); m.mood = U.clamp(m.mood - 8, 0, 100); A().diary(m, `Dừng chân ở ${round.toLowerCase()} "${w.show}". Tiếc lắm, nhưng mình đã cố hết sức.`); });
+        x.out = true; x.outWeek = w.week; x.outRound = round; row.out = true;
+        F().members(e).forEach((m) => { dropSched(m.id, w.id, s.day + 1); m.mood = U.clamp(m.mood - 8, 0, 100); A().diary(m, `Dừng chân ở ${round.toLowerCase()} "${w.show}" với hạng ${x.rank}. Tiếc lắm, nhưng mình đã cố hết sức.`); });
         if (w.type === 'idol') { F().add(e, 0, 0, Math.round(e.fans * 0.01)); if (G.Media) G.Media.post('hongbien', `🍿 ${fill(U.pick(D.SURVIVAL_TEXT.lowIdol), { name: F().name(e), show: w.show })}`, e.members ? null : e); }
-      }
+      } else F().members(e).forEach((m) => A().diary(m, `Tuần ${w.week} "${w.show}" (${round}): xếp hạng ${x.rank}/${field}.`));
+      rows.push(row);
     });
+    if (cut < 99) w.fieldNow = cut;
+    if (rows.length && s.day < w.end) s.eventQueue.push({ type: 'survivalRank', workId: w.id, week: w.week, round, field, cut: cut < 99 ? cut : null, final: s.day >= w.end, rows });
     if (G.Media && alive.length && U.chance(0.6)) {
-      const top = alive.slice().sort((a, b) => a.rank - b.rank)[0];
-      const e = top.group ? G.Company.group(top.id) : A().byId(top.id);
-      if (e) G.Media.post('hautruong', `🎒 "${w.show}" tuần ${w.week}: ${F().name(e)} hạng ${top.rank}. Hậu trường tập luyện tới 3 giờ sáng!`, e.members ? null : e, { pool: 'praise' });
+      const top = alive.filter((x) => x.rank).sort((a, b) => a.rank - b.rank)[0];
+      const e = top && (top.group ? G.Company.group(top.id) : A().byId(top.id));
+      if (e) G.Media.post('hautruong', `🎒 "${w.show}" tuần ${w.week} (${round}): ${F().name(e)} hạng ${top.rank}. Hậu trường tập luyện tới 3 giờ sáng!`, e.members ? null : e, { pool: 'praise' });
     }
     return s.day >= w.end ? B.survivalEnd(w) : null;
   };
@@ -385,13 +431,13 @@
       if (!e) return;
       const final = x.out ? x.rank : x.rank;
       if (w.type === 'trainee') {
-        if (!x.out && final <= 7) {
-          e.projectGroup = { show: w.show, until: s.day + D.PROJECT_GROUP_DAYS };
+        if (!x.out && final <= (D.SURVIVAL_TOP || 11)) {
           e.debutHype = 1.6;
           e.reputation = U.clamp(e.reputation + 8, 0, 100);
-          F().gain(e, 6000 + (8 - final) * 1500, 0.25);
-          G.Social.news({ title: fill(U.pick(D.SURVIVAL_TEXT.winTrainee), { name: A().name(e), rank: final, show: w.show }), body: 'Nhóm dự án sẽ hoạt động khoảng bốn tháng trước khi các thành viên trở về công ty.', heat: 70, tag: 'Truyền hình', ref: F().ref(e), force: true });
-          lines.push(`🏆 ${A().name(e)}: hạng ${final} chung cuộc, vào nhóm dự án · được chú ý cực lớn khi ra mắt`);
+          F().gain(e, 6000 + (12 - final) * 1500, 0.25);
+          G.Social.news({ title: fill(U.pick(D.SURVIVAL_TEXT.winTrainee), { name: A().name(e), rank: final, show: w.show }), body: 'Nhóm dự án Top 11 sẽ hoạt động 6 tháng trước khi các thành viên trở về công ty.', heat: 70, tag: 'Truyền hình', ref: F().ref(e), force: true });
+          lines.push(`🏆 ${A().name(e)}: hạng ${final} chung cuộc, ra mắt nhóm dự án Top 11 trong 6 tháng`);
+          (w.top11 = w.top11 || []).push({ id: e.id, rank: final });
         } else {
           e.debutHype = Math.max(e.debutHype || 1, x.best <= 15 ? 1.35 : 1.15);
           e.reputation = U.clamp(e.reputation + (x.best <= 15 ? 4 : 2), 0, 100);
@@ -420,6 +466,7 @@
       x.final = final;
     });
     if (G.Drama) G.Drama.archive(w, lines[1] ? lines[1].replace(/^\S+\s/, '') : '');
+    if (w.type === 'trainee' && G.ProjectGroup) { const pg = G.ProjectGroup.form(w); if (pg) lines.push(`🌟 Nhóm dự án "${pg.name}" ra mắt ngày ${U.fmtDM(pg.debutDay)}, hoạt động 6 tháng`); }
     return lines;
   };
 

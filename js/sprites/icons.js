@@ -315,36 +315,47 @@
     ctx.imageSmoothingEnabled = false;
     const img = G.Aseprite && G.Aseprite.wallpaperImage();
     if (img) { ctx.drawImage(img, 0, 0, Wd, Ht); return; }
-    const bands = ['#3C2E5E', '#5A3E78', '#7E4E8C', '#B0608E', '#E0808A', '#F5A88A', '#FFD08A'];
+    // Hoàng hôn pastel: chuyển màu mịn (dither thưa), mây bông, đồi tròn, nhà mái vòm
+    const bands = ['#5C4C86', '#7A64A0', '#A07CB4', '#C893BE', '#EDA9BE', '#F8C3B4', '#FFDDB5'];
     const bh = 18;
+    ctx.fillStyle = bands[bands.length - 1]; ctx.fillRect(0, 0, Wd, Ht);
     bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * bh, Wd, bh + 1); });
-    // dải chuyển kiểu dither
     for (let i = 1; i < bands.length; i++) {
       ctx.fillStyle = bands[i];
-      for (let x = 0; x < Wd; x += 2) ctx.fillRect(x + (i % 2), i * bh - 1, 1, 1);
+      for (let x = 0; x < Wd; x += 2) ctx.fillRect(x, i * bh - 1, 1, 1);
+      for (let x = 1; x < Wd; x += 4) ctx.fillRect(x, i * bh - 2, 1, 1);
       ctx.fillStyle = bands[i - 1];
       for (let x = 1; x < Wd; x += 2) ctx.fillRect(x, i * bh, 1, 1);
+      for (let x = 3; x < Wd; x += 4) ctx.fillRect(x, i * bh + 1, 1, 1);
     }
     const rnd = G.U.seeded(20260101);
-    ctx.fillStyle = '#FFFFFF';
-    for (let i = 0; i < 26; i++) ctx.fillRect(Math.floor(rnd() * Wd), Math.floor(rnd() * 60), 1, 1);
-    // mặt trăng
-    ctx.fillStyle = '#FFF4D0'; ctx.beginPath(); ctx.arc(68, 28, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = bands[1]; ctx.beginPath(); ctx.arc(72, 25, 7, 0, Math.PI * 2); ctx.fill();
-    // tòa nhà
-    const layers = [['#4A3A66', 108, 0.5], ['#2E2440', 128, 1]];
-    layers.forEach(([c, base, dens]) => {
-      let x = 0;
-      while (x < Wd) {
-        const w = 8 + Math.floor(rnd() * 12);
-        const h = 20 + Math.floor(rnd() * 40);
-        ctx.fillStyle = c; ctx.fillRect(x, base - h + 40, w, Ht);
-        ctx.fillStyle = '#FFE48A';
-        for (let yy = base - h + 44; yy < Ht - 8; yy += 5) for (let xx = x + 2; xx < x + w - 2; xx += 3) if (rnd() < 0.35 * dens) ctx.fillRect(xx, yy, 1, 2);
-        x += w + 1;
-      }
-    });
-    ctx.fillStyle = '#1E1830'; ctx.fillRect(0, Ht - 10, Wd, 10);
+    const dot = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); };
+    for (let i = 0; i < 22; i++) { const x = Math.floor(rnd() * Wd), y = Math.floor(rnd() * 52); dot(x, y, i % 4 ? '#FFFFFF' : '#FFE9A8'); if (i % 6 === 0) { dot(x - 1, y, 'rgba(255,255,255,.5)'); dot(x + 1, y, 'rgba(255,255,255,.5)'); dot(x, y - 1, 'rgba(255,255,255,.5)'); dot(x, y + 1, 'rgba(255,255,255,.5)'); } }
+    const blob = (cx, cy, rx, ry, c) => { ctx.fillStyle = c; for (let y = -ry; y <= ry; y++) { const h = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + 0.01)))); ctx.fillRect(cx - h, cy + y, h * 2 + 1, 1); } };
+    // mặt trăng tròn có quầng sáng
+    blob(68, 26, 11, 11, 'rgba(255,240,210,.18)');
+    blob(68, 26, 7, 7, '#FFF4D6');
+    blob(66, 24, 2, 2, '#F6E2BC'); dot(71, 29, '#F6E2BC');
+    // mây bông
+    const cloud = (x, y, c) => { blob(x, y, 6, 3, c); blob(x + 7, y - 2, 6, 4, c); blob(x + 14, y, 5, 3, c); ctx.fillStyle = c; ctx.fillRect(x - 4, y + 2, 22, 2); };
+    cloud(10, 46, 'rgba(255,232,240,.75)'); cloud(56, 70, 'rgba(255,236,236,.7)'); cloud(18, 92, 'rgba(255,240,230,.65)');
+    // đồi tròn xa và gần
+    ctx.fillStyle = '#9A7BB4'; ctx.fillRect(0, 136, Wd, Ht);
+    [[8, 134, 26, 12], [52, 130, 30, 14], [92, 136, 24, 10]].forEach(([cx, cy, rx, ry]) => blob(cx, cy, rx, ry, '#9A7BB4'));
+    ctx.fillStyle = '#7E64A0'; ctx.fillRect(0, 152, Wd, Ht);
+    [[24, 150, 30, 10], [76, 152, 26, 9]].forEach(([cx, cy, rx, ry]) => blob(cx, cy, rx, ry, '#7E64A0'));
+    // nhà nhỏ mái vòm, cửa sổ sáng ấm
+    let x = 2;
+    while (x < Wd - 6) {
+      const w = 9 + Math.floor(rnd() * 7), h = 12 + Math.floor(rnd() * 14), base = 166;
+      ctx.fillStyle = '#5F4A80'; ctx.fillRect(x, base - h, w, h + 14);
+      blob(x + Math.floor(w / 2), base - h, Math.floor(w / 2), 3, '#5F4A80');
+      ctx.fillStyle = '#FFD99A';
+      for (let yy = base - h + 3; yy < base + 6; yy += 5) for (let xx = x + 2; xx < x + w - 2; xx += 3) if (rnd() < 0.4) ctx.fillRect(xx, yy, 1, 2);
+      x += w + 2 + Math.floor(rnd() * 3);
+    }
+    ctx.fillStyle = '#4C3A68'; ctx.fillRect(0, Ht - 8, Wd, 8);
+    ctx.fillStyle = '#5A4776'; ctx.fillRect(0, Ht - 8, Wd, 1);
   }
 
   G.Icons = { drawIcon, drawWallpaper, ICONS };

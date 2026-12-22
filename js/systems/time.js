@@ -199,6 +199,7 @@
           if (ev.type === 'press' || ev.type === 'roommate' || ev.type === 'randomEv') return;
           if (ev.type === 'criticism') { const a = G.Artists.byId(ev.artistId); if (a) report.done.push({ title: `📢 Fan ${G.Artists.name(a)} chỉ trích công ty`, lines: [G.D.CRITIC_REASON[ev.kind] || 'Fan không hài lòng.'] }); return; }
           if (ev.type === 'workDone') { const w = G.Works.byId(ev.workId); report.done.push({ title: (ev.title ? ev.title + ': ' : '') + (w ? w.title : 'Công việc'), lines: ev.lines }); return; }
+          if (ev.type === 'survivalRank') { report.done.push({ title: `⚔️ Tuần ${ev.week} · ${ev.round}`, lines: ev.rows.map((r) => `${r.name}: hạng ${r.rank}/${ev.field}${r.out ? ' · dừng chân' : ''}`) }); return; }
           if (ev.type === 'support') { report.done.push({ title: '💝 ' + ev.name, lines: [ev.effect] }); return; }
           if (ev.type === 'invite' && !T.isCritical(ev)) { G.Works.declineInvite(ev); const p = G.Works.partner(ev.partnerId); report.declined.push(p ? p.name : 'Đối tác'); return; }
           keep.push(ev);
