@@ -6,6 +6,7 @@
   const U = G.U, D = G.D, UI = G.UI;
   const A = () => G.Artists;
   const F = () => G.Fans;
+  const AArt = () => G.AwardArt;
   const Ph = G.Phone;
   const V = (G.V4UI = {});
   const fill = (t, o = {}) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o[k] !== undefined ? o[k] : m));
@@ -62,41 +63,36 @@
     c.className = 'pixelated block w-full rounded-xl border-[3px] border-ink';
     c.style.imageRendering = 'pixelated';
     const ctx = c.getContext('2d');
+    const art = AArt().ART[d.key];
+    const [envD, envC, envS] = art.env;
     const confetti = [];
     let t = 0, alive = true, burst = 0, env = 0, cup = 0;
     const sprites = people.map((ap, i) => ({ ap, x: -20 - i * 26, target: 40 + i * 24 }));
     const frames = sprites.map((sp) => G.Sprites.frameCanvas(sp.ap, 'joy', 0, false));
+    const cupY = () => 25 + Math.max(0, cup - 80) * 0.4;
     function draw() {
       if (!alive || !c.isConnected && t > 5) { alive = false; return; }
       t++;
-      // nền & rèm
-      ctx.fillStyle = '#2A1838'; ctx.fillRect(0, 0, Wd, Ht);
-      ctx.fillStyle = '#3B2450'; for (let x = 0; x < Wd; x += 8) ctx.fillRect(x, 0, 4, 46);
-      ctx.fillStyle = '#B3263A'; ctx.fillRect(0, 0, 26, 80); ctx.fillRect(Wd - 26, 0, 26, 80);
-      ctx.fillStyle = '#8A1C2D'; for (let x = 2; x < 26; x += 6) { ctx.fillRect(x, 0, 2, 80); ctx.fillRect(Wd - 26 + x, 0, 2, 80); }
-      ctx.fillStyle = '#D9A62E'; ctx.fillRect(0, 0, Wd, 5);
-      // bảng tên lễ trao giải
-      ctx.fillStyle = d.color; ctx.fillRect(56, 9, 80, 16);
-      ctx.fillStyle = '#2B1D1D'; ctx.fillRect(56, 9, 80, 1); ctx.fillRect(56, 24, 80, 1); ctx.fillRect(56, 9, 1, 16); ctx.fillRect(135, 9, 1, 16);
-      [59, 125].forEach((x) => { ctx.fillStyle = '#FFF4D0'; ctx.fillRect(x, 12, 8, 10); ctx.fillStyle = '#FFD34D'; ctx.fillRect(x + 1, 13, 6, 5); ctx.fillRect(x + 3, 18, 2, 3); });
+      AArt().stage(ctx, d.key, t);
       // đèn chiếu
-      ctx.fillStyle = 'rgba(255,244,190,0.16)';
+      ctx.fillStyle = 'rgba(255,244,190,0.13)';
       [[46, Math.sin(t / 30) * 18], [146, Math.cos(t / 34) * 18]].forEach(([x0, dx]) => {
         ctx.beginPath(); ctx.moveTo(x0 - 3, 0); ctx.lineTo(x0 + 3, 0); ctx.lineTo(x0 + 26 + dx, 86); ctx.lineTo(x0 - 26 + dx, 86); ctx.closePath(); ctx.fill();
       });
-      // sân khấu
-      ctx.fillStyle = '#5A3E2B'; ctx.fillRect(20, 80, Wd - 40, 8);
-      ctx.fillStyle = '#7A563C'; ctx.fillRect(20, 80, Wd - 40, 2);
-      // thảm đỏ
-      ctx.fillStyle = '#C62839'; ctx.beginPath(); ctx.moveTo(70, 88); ctx.lineTo(122, 88); ctx.lineTo(142, Ht); ctx.lineTo(50, Ht); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#E8505B'; ctx.fillRect(72, 88, 48, 2);
+      AArt().floor(ctx, d.key);
+      AArt().plinth(ctx, d.key, 156, !cup);
       // khán giả + lightstick
       for (let i = 0; i < 26; i++) {
         const x = 4 + i * 7.4, y = 98 + (i % 2) * 4;
         if (x > 46 && x < 142) continue;
         ctx.fillStyle = '#1B1226'; ctx.fillRect(x, y, 6, 18);
-        ctx.fillStyle = ['#FF9DB0', '#8EC5FF', '#FFE48A', '#B79CF0', '#7ED6A5'][i % 5];
+        ctx.fillStyle = art.sticks[i % art.sticks.length];
         ctx.fillRect(x + 2, y - 4 - ((t / 6 + i) % 4 < 2 ? 1 : 0), 2, 3);
+      }
+      // quầng sáng của cúp nằm sau lưng nghệ sĩ để không che mặt
+      if (cup > 0) {
+        ctx.fillStyle = 'rgba(43,29,38,.35)'; ctx.beginPath(); ctx.arc(96, cupY() + 17, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,233,150,.45)'; ctx.beginPath(); ctx.arc(96, cupY() + 17, 21 + (t % 16 < 8 ? 1 : 0), 0, Math.PI * 2); ctx.fill();
       }
       // nghệ sĩ bước lên thảm đỏ
       sprites.forEach((sp, i) => {
@@ -115,32 +111,29 @@
           ctx.fillStyle = '#FFFFFF'; ctx.fillRect(ex + 4, ey - up, 20, 12);
           ctx.fillStyle = '#E8B93C'; ctx.fillRect(ex + 8, ey - up + 3, 12, 1); ctx.fillRect(ex + 8, ey - up + 6, 9, 1);
         }
-        ctx.fillStyle = '#C94F6A'; ctx.fillRect(ex, ey, 28, 18);
-        ctx.fillStyle = '#E26A84'; ctx.fillRect(ex + 1, ey + 1, 26, 16);
-        ctx.fillStyle = '#C94F6A';
+        ctx.fillStyle = '#2B1D26'; ctx.fillRect(ex - 1, ey - 1, 30, 20);
+        ctx.fillStyle = envD; ctx.fillRect(ex, ey, 28, 18);
+        ctx.fillStyle = envC; ctx.fillRect(ex + 1, ey + 1, 26, 16);
+        ctx.fillStyle = envD;
         for (let i = 0; i < 14; i++) { const fy = open ? ey - Math.floor(i / 2) : ey + Math.floor(i / 2) + 1; ctx.fillRect(ex + i, fy, 1, 1); ctx.fillRect(ex + 27 - i, fy, 1, 1); }
-        ctx.fillStyle = '#FFD34D'; ctx.fillRect(ex + 12, ey + 7, 4, 4);
+        ctx.fillStyle = envS; ctx.fillRect(ex + 12, ey + 7, 4, 4);
       }
-      // cúp vàng bay lên khi công ty bạn thắng
+      // cúp riêng của lễ bay lên khi công ty bạn thắng
       if (cup > 0) {
         cup--;
-        const cy = 30 + Math.max(0, cup - 80) * 0.5;
-        ctx.fillStyle = 'rgba(255,233,150,.3)'; ctx.beginPath(); ctx.arc(96, cy + 8, 16, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#B8860B'; ctx.fillRect(88, cy, 16, 2); ctx.fillRect(89, cy + 2, 14, 7); ctx.fillRect(94, cy + 9, 4, 4); ctx.fillRect(90, cy + 13, 12, 3);
-        ctx.fillStyle = '#FFD34D'; ctx.fillRect(90, cy + 2, 12, 6); ctx.fillRect(95, cy + 9, 2, 4); ctx.fillRect(91, cy + 13, 10, 2);
-        ctx.fillStyle = '#FFF4D0'; ctx.fillRect(91, cy + 3, 2, 3);
-        ctx.fillRect(86, cy + 2, 2, 4); ctx.fillRect(104, cy + 2, 2, 4);
+        const cy = cupY();
+        ctx.drawImage(AArt().trophyCanvas(d.key), 83, cy);
         if (t % 6 < 3) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(84 + (t % 24), cy - 3, 1, 1); ctx.fillRect(108 - (t % 20), cy + 10, 1, 1); }
       }
       // pháo giấy
       if (burst > 0) {
         burst--;
-        for (let i = 0; i < 6; i++) confetti.push({ x: U.ri(20, Wd - 20), y: -2, vy: U.rf(0.6, 1.6), vx: U.rf(-0.4, 0.4), c: U.pick(['#FFD34D', '#FF9DB0', '#8EC5FF', '#7ED6A5', '#FFFFFF']) });
+        for (let i = 0; i < 4; i++) confetti.push({ x: U.ri(20, Wd - 20), y: -2, vy: U.rf(0.6, 1.6), vx: U.rf(-0.4, 0.4), c: U.pick(art.paper) });
       }
       for (let i = confetti.length - 1; i >= 0; i--) {
         const p = confetti[i];
         p.x += p.vx; p.y += p.vy;
-        ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
+        AArt().bit(ctx, d.key, Math.round(p.x), Math.round(p.y), p.c);
         if (p.y > Ht) confetti.splice(i, 1);
       }
       requestAnimationFrame(draw);
@@ -180,12 +173,12 @@
     const res = aw.results[key] || G.Awards.run(key) || [];
     const att = (aw.attend[key] || []).map((id) => A().byId(id) || G.Company.group(id)).filter(Boolean).flatMap((e) => F().members(e)).slice(0, 5);
     const body = U.el(`<div class="stage-split space-y-2">
-      <div class="relative" data-stage><p class="award-sign font-pixel"><span>${U.esc(d.short)}</span></p></div>
+      <div class="relative" data-stage>${AArt().sign(key)}</div>
       <p class="text-center text-[11px] font-bold text-ink/60">${U.weekday(s.day)}, ${U.fmtDate(s.day)} · ${U.esc(d.desc)}</p>
       <div data-step></div>
       <div class="flex gap-2"><button class="btn flex-1" data-skip>Xem nhanh kết quả</button><button class="btn btn-peach flex-[2]" data-next>🎬 Bước lên thảm đỏ</button></div>
     </div>`);
-    const m = UI.modal({ title: `🏆 ${U.esc(d.name)}`, body, closable: false, headClass: 'bg-butter', className: 'modal-stage', onClose: () => { sc.stop(); done && done(); } });
+    const m = UI.modal({ title: AArt().label(d.name), body, closable: false, headClass: 'award-head-' + key, className: 'modal-stage', onClose: () => { sc.stop(); done && done(); } });
     const sc = stageCanvas(d, att.map((x) => x.appearance));
     body.querySelector('[data-stage]').appendChild(sc.canvas);
     const step = body.querySelector('[data-step]');
@@ -194,7 +187,7 @@
     const nomList = (r, reveal) => `<div class="rounded-xl border-[3px] border-ink bg-white p-2">
       <p class="text-[13px] font-extrabold">${r.grand ? '👑 ' : '🏅 '}${U.esc(r.cat)}</p>
       <ul class="mt-1 space-y-0.5">${r.list.map((n) => `<li class="flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[12px] font-bold ${reveal && n === r.winner ? 'bg-butter outline outline-2 outline-ink' : ''}">
-        <span>${reveal && n === r.winner ? '🏆' : '•'}</span><span class="min-w-0 flex-1 truncate">${U.esc(n.name)}${n.work ? ` <span class="text-ink/50">– ${U.esc(n.work)}</span>` : ''}</span>${n.mine ? chip('Công ty bạn', 'bg-peach') : n.agency ? `<span class="text-[10px] text-ink/40">${U.esc(n.agency)}</span>` : ''}</li>`).join('')}</ul>
+        <span>${reveal && n === r.winner ? AArt().icon(key) : '•'}</span><span class="min-w-0 flex-1 truncate">${U.esc(n.name)}${n.work ? ` <span class="text-ink/50">– ${U.esc(n.work)}</span>` : ''}</span>${n.mine ? chip('Công ty bạn', 'bg-peach') : n.agency ? `<span class="text-[10px] text-ink/40">${U.esc(n.agency)}</span>` : ''}</li>`).join('')}</ul>
       ${reveal && r.winner.mine && r.winner.reward ? `<p class="mt-1.5 rounded-lg border-2 border-ink bg-mint px-2 py-1 text-[12px] font-extrabold">🎉 ${U.esc(r.winner.name)} thắng giải! Danh tiếng +${r.winner.reward.rep} · +${r.winner.reward.fans.toLocaleString('vi-VN')} fan</p>` : ''}
     </div>`;
     const speech = (r) => {
@@ -212,7 +205,7 @@
       if (i >= res.length) {
         const wins = res.filter((r) => r.winner.mine);
         step.innerHTML = `<div class="rounded-xl border-[3px] border-ink ${wins.length ? 'bg-mint' : 'bg-white'} p-2"><p class="text-[13px] font-extrabold">${wins.length ? `🎉 ${s.ceo.companyName} mang về ${wins.length} giải!` : 'Năm nay chưa có giải nào, nhưng được đề cử đã là thành công.'}</p>
-          ${wins.map((r) => `<p class="text-[12px] font-bold">🏆 ${U.esc(r.cat)}: ${U.esc(r.winner.name)}</p>`).join('')}
+          ${wins.map((r) => `<p class="text-[12px] font-bold">${AArt().icon(key)} ${U.esc(r.cat)}: ${U.esc(r.winner.name)}</p>`).join('')}
           <p class="mt-1 text-[11px] font-bold text-ink/60">Tin tức về lễ trao giải đã lên Phở bò và báo tháng sau.</p></div>`;
         next.textContent = 'Kết thúc lễ';
         return;
@@ -260,8 +253,8 @@
   UI.EVENTS.awardNoms = function (ev, done) {
     const noms = G.Awards.mineNominees();
     const total = noms.reduce((t, x) => t + x.cats.length, 0);
-    const detail = `<div class="space-y-1 rounded-xl border-[3px] border-ink bg-white p-2">${noms.length ? noms.map(({ e, cats }) => `<p class="text-[12px] font-bold">🏅 <b>${U.esc(F().name(e))}</b>: ${cats.map((c) => `${U.esc(c.cat)} <span class="text-ink/50">(${U.esc(G.Awards.def(c.award).short)})</span>`).join(', ')}</p>`).join('') : '<p class="text-[12px] font-bold text-ink/60">Năm nay công ty chưa có đề cử nào. Ra sản phẩm và đóng phim nhiều hơn để năm sau góp mặt nha!</p>'}
-      <p class="pt-1 text-[11px] font-bold text-ink/60">Lịch lễ: ${D.AWARDS.slice().sort((a, b) => a.day - b.day).map((x) => `${x.short} ${x.day}/12`).join(' · ')}</p></div>`;
+    const detail = `<div class="space-y-1 rounded-xl border-[3px] border-ink bg-white p-2">${noms.length ? noms.map(({ e, cats }) => `<p class="text-[12px] font-bold">🏅 <b>${U.esc(F().name(e))}</b>: ${cats.map((c) => `${U.esc(c.cat)} <span class="text-ink/50">(</span>${AArt().label(G.Awards.def(c.award).short)}<span class="text-ink/50">)</span>`).join(', ')}</p>`).join('') : '<p class="text-[12px] font-bold text-ink/60">Năm nay công ty chưa có đề cử nào. Ra sản phẩm và đóng phim nhiều hơn để năm sau góp mặt nha!</p>'}
+      <p class="pt-1 text-[11px] font-bold text-ink/60">Lịch lễ: ${D.AWARDS.slice().sort((a, b) => a.day - b.day).map((x) => `<span class="whitespace-nowrap">${AArt().label(x.short)} ${x.day}/12</span>`).join(' · ')}</p></div>`;
     G.NPC.dialog('dept', {
       closable: false,
       finalLabel: noms.length ? '🏆 Chọn người dự lễ' : 'Đã hiểu',
@@ -278,12 +271,15 @@
     if (noms.length && !(aw.decided && aw.decided[ev.key])) {
       const d = G.Awards.def(ev.key);
       const host = U.el('<div></div>');
-      const body = U.el(`<div class="space-y-2"><p class="text-sm font-semibold">Tối nay là <b>${U.esc(d.name)}</b>. Chọn ai sẽ bước lên thảm đỏ nhé.</p></div>`);
+      const body = U.el(`<div class="stage-split space-y-2"><p class="text-sm font-semibold">Tối nay là ${AArt().name(d.name)}. Chọn ai sẽ bước lên thảm đỏ nhé.</p></div>`);
       body.appendChild(host);
       const skip = U.el('<button class="btn mt-1 w-full">Không ai đi, chỉ xem truyền hình</button>');
       body.appendChild(skip);
       let moved = false;
-      const m = UI.modal({ title: `💄 Chuẩn bị dự ${U.esc(d.short)}`, body, closable: false, headClass: 'bg-butter' });
+      const m = UI.modal({ title: `${AArt().icon(d.key)} Chuẩn bị dự ${AArt().name(d.short)}`, body, closable: false, headClass: 'award-head-' + ev.key, className: 'modal-stage' });
+      const banner = AArt().banner(ev.key);
+      banner.dataset.stage = '';
+      body.prepend(banner);
       const go = () => { if (moved) return; moved = true; m.close(); V.ceremony(ev.key, done); };
       V.attendForm(ev.key, host, go);
       skip.onclick = () => { G.Awards.setAttend(ev.key, []); go(); };
@@ -306,24 +302,25 @@
       if (!aw) {
         el.innerHTML = `<div class="space-y-2 p-3">
           <div class="rounded-xl border-[3px] border-ink bg-white p-3"><p class="text-sm font-extrabold">📅 Mùa giải ${y}</p>
-          <p class="mt-1 text-[12px] font-semibold text-ink/70">Đề cử công bố ngày <b>${D.AWARD_NOM_DAY.d}/${D.AWARD_NOM_DAY.m}</b>. Các lễ diễn ra trong tháng 12: ${D.AWARDS.slice().sort((a, b) => a.day - b.day).map((d) => `${d.short} (${d.day}/12)`).join(', ')}.</p></div>
-          <div class="grid grid-cols-2 gap-2">${D.AWARDS.map((d) => `<div class="rounded-xl border-2 border-ink p-2" style="background:${d.color}33"><p class="text-[12px] font-extrabold">${d.kind === 'music' ? '🎵' : '🎬'} ${U.esc(d.short)}</p><p class="text-[10px] font-bold text-ink/60">${U.esc(d.desc)}</p></div>`).join('')}</div>
+          <p class="mt-1 text-[12px] font-semibold text-ink/70">Đề cử công bố ngày <b>${D.AWARD_NOM_DAY.d}/${D.AWARD_NOM_DAY.m}</b>. Các lễ diễn ra trong tháng 12: ${D.AWARDS.slice().sort((a, b) => a.day - b.day).map((d) => `${AArt().name(d.short)} (${d.day}/12)`).join(', ')}.</p></div>
+          <div class="grid grid-cols-2 gap-2">${D.AWARDS.map((d) => `<div class="rounded-xl border-2 border-ink p-2 text-center" style="background:${AArt().ART[d.key].head}"><div class="flex justify-center">${AArt().trophy(d.key, 68)}</div><p class="mt-1 text-[13px] leading-tight">${AArt().name(d.short)}</p><p class="text-[10px] font-bold text-ink/60">${d.kind === 'music' ? '🎵' : '🎬'} ${U.esc(d.desc)}</p></div>`).join('')}</div>
           ${histHtml(hist)}</div>`;
         return;
       }
       if (!awTab || !aw.noms[awTab]) awTab = D.AWARDS.slice().sort((a, b) => a.day - b.day).find((d) => !aw.done[d.key])?.key || D.AWARDS[0].key;
-      const tabs = U.el(`<div class="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b-2 border-ink/20 bg-cream px-3 py-2">${D.AWARDS.slice().sort((a, b) => a.day - b.day).map((d) => `<button class="chip-select shrink-0 px-2 py-0.5 text-[11px]" data-k="${d.key}" aria-pressed="${awTab === d.key}">${aw.done[d.key] ? '✓ ' : ''}${U.esc(d.short)}</button>`).join('')}</div>`);
+      const tabs = U.el(`<div class="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b-2 border-ink/20 bg-cream px-3 py-2">${D.AWARDS.slice().sort((a, b) => a.day - b.day).map((d) => `<button class="chip-select shrink-0 px-2 py-0.5 text-[11px]" data-k="${d.key}" aria-pressed="${awTab === d.key}">${aw.done[d.key] ? '✓ ' : ''}${AArt().label(d.short)}</button>`).join('')}</div>`);
       tabs.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { awTab = b.dataset.k; Ph.refresh(); }));
       el.appendChild(tabs);
       const d = G.Awards.def(awTab);
       const day = G.Awards.dayOf(aw.year, awTab);
       const box = U.el(`<div class="space-y-2 p-3">
-        <div class="rounded-xl border-[3px] border-ink p-2" style="background:${d.color}44"><p class="text-sm font-extrabold">${U.esc(d.name)}</p>
+        <div class="rounded-xl border-[3px] border-ink p-2" style="background:${AArt().ART[awTab].head}"><div data-banner></div><p class="mt-1.5 text-sm">${AArt().label(d.name)}</p>
           <p class="text-[11px] font-bold text-ink/70">${U.weekday(day)}, ${U.fmtDate(day)} · ${U.esc(d.desc)}</p></div>
         ${aw.done[awTab] ? '' : '<div class="rounded-xl border-[3px] border-ink bg-white p-2"><p class="mb-1 text-[12px] font-extrabold">💄 Người dự lễ</p><div data-att></div></div>'}
         <div class="space-y-2" data-cats></div>
       </div>`);
       el.appendChild(box);
+      box.querySelector('[data-banner]').replaceWith(AArt().banner(awTab));
       const att = box.querySelector('[data-att]');
       if (att) V.attendForm(awTab, att, () => Ph.refresh());
       const res = aw.results[awTab];
@@ -331,14 +328,14 @@
       (aw.noms[awTab] || []).forEach((c, k) => {
         const r = res && res[k];
         cats.appendChild(U.el(`<div class="rounded-xl border-2 border-ink bg-white p-2"><p class="text-[12px] font-extrabold">${c.grand ? '👑 ' : '🏅 '}${U.esc(c.name)}</p>
-          <ul class="mt-0.5">${c.list.map((n) => `<li class="flex items-center gap-1 text-[11px] font-bold ${r && r.winner === n ? 'text-[#C2410C]' : ''}">${r && r.winner.id === n.id && r.winner.name === n.name ? '🏆' : '•'} <span class="min-w-0 flex-1 truncate">${U.esc(n.name)}${n.work ? ` <span class="text-ink/45">– ${U.esc(n.work)}</span>` : ''}</span>${n.mine ? chip('Của bạn', 'bg-peach') : ''}</li>`).join('')}</ul></div>`));
+          <ul class="mt-0.5">${c.list.map((n) => `<li class="flex items-center gap-1 text-[11px] font-bold ${r && r.winner === n ? 'text-[#C2410C]' : ''}">${r && r.winner.id === n.id && r.winner.name === n.name ? AArt().icon(awTab) : '•'} <span class="min-w-0 flex-1 truncate">${U.esc(n.name)}${n.work ? ` <span class="text-ink/45">– ${U.esc(n.work)}</span>` : ''}</span>${n.mine ? chip('Của bạn', 'bg-peach') : ''}</li>`).join('')}</ul></div>`));
       });
       box.insertAdjacentHTML('beforeend', histHtml(hist));
     },
   });
   function histHtml(hist) {
     if (!hist.length) return '';
-    return `<div class="rounded-xl border-2 border-ink bg-white p-2"><p class="text-[12px] font-extrabold">🏆 Tủ cúp của công ty (${hist.length})</p>${hist.slice(0, 20).map((h) => `<p class="text-[11px] font-bold">${h.y} · ${U.esc(h.award)} · ${U.esc(h.cat)}: <b>${U.esc(h.name)}</b></p>`).join('')}</div>`;
+    return `<div class="rounded-xl border-2 border-ink bg-white p-2"><p class="text-[12px] font-extrabold">🏆 Tủ cúp của công ty (${hist.length})</p>${hist.slice(0, 20).map((h) => `<p class="text-[11px] font-bold">${AArt().icon(h.award)} ${h.y} · ${AArt().name(h.award)} · ${U.esc(h.cat)}: <b>${U.esc(h.name)}</b></p>`).join('')}</div>`;
   }
 
   /* ===================================================================
@@ -707,7 +704,7 @@
       const on = [g.nutrition && '🥛 dinh dưỡng', g.sleep && '🌙 ngủ sớm', (g.sessions || 0) > 0 && `🏀 ${g.sessions} buổi thể thao`].filter(Boolean);
       out.push(row('Chiều cao', `${on.length ? on.join(' · ') : '<span class="text-ink/50">Chưa có kế hoạch</span>'} <button class="ml-1 rounded border-2 border-ink bg-sky2 px-1 text-[11px] font-bold" data-height>📏 Kế hoạch</button>`));
     }
-    if ((a.trophies || []).length) out.push(row('Giải thưởng', a.trophies.slice(-5).reverse().map((t) => `<span class="block">🏆 ${t.y} · ${U.esc(t.award)}: ${U.esc(t.cat)}</span>`).join('')));
+    if ((a.trophies || []).length) out.push(row('Giải thưởng', a.trophies.slice(-5).reverse().map((t) => `<span class="block">${AArt().icon(t.award)} ${t.y} · ${AArt().name(t.award)}: ${U.esc(t.cat)}</span>`).join('')));
     if (a.projectGroup && UI.projectGroupLine) { const l = UI.projectGroupLine(a); if (l) out.push(row('Nhóm dự án', l)); }
     if (UI.survivalLine) { const l = UI.survivalLine(a); if (l) out.push(row('Show sống còn', l)); }
     if ((a.pgHistory || []).length) out.push(row('Từng hoạt động', a.pgHistory.map((h) => `<span class="block">⭐ Nhóm dự án ${U.esc(h.name)} (${U.fmtDM(h.start)}/${U.dateParts(h.start).y}–${U.fmtDM(h.end)}/${U.dateParts(h.end).y})${h.albums.length ? ` · ${h.albums.map(U.esc).join(', ')}` : ''}</span>`).join('')));

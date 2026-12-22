@@ -41,6 +41,7 @@ js/
   sprites/streetRenderer.js   ← con phố có xe và người qua lại, mặt tiền trụ sở 10 cấp
   sprites/buildingRenderer.js ← bản đồ công ty: tầng hầm nhìn từ trên xuống, từ cấp 3 là mặt cắt dọc
   sprites/pixelIcons.js       ← bộ icon pixel 16×16 vẽ tay thay emoji
+  sprites/awardRenderer.js    ← cúp, sân khấu, biển tên riêng cho 6 lễ trao giải
   sprites/icons.js            ← icon ứng dụng 12×12 + hình nền điện thoại
   systems/artists.js          ← tạo nghệ sĩ, tập luyện, sức khỏe, thân thiết, ra mắt
   systems/schedule.js         ← lịch trình theo ngày
@@ -80,5 +81,5 @@ Phím tắt: **Phím cách** để dừng hoặc chạy tiếp thời gian trên
 
 ## Font chữ
 
-- **Itim** (Google Fonts, giấy phép OFL): chữ thường. Nhúng sẵn phần chữ Latinh + tiếng Việt ở `assets/fonts/`.
+- **Patrick Hand** (Google Fonts, giấy phép OFL): chữ thường. Nhúng sẵn phần chữ Latinh + tiếng Việt ở `assets/fonts/`.
 - **VT323** (Google Fonts): tiêu đề, đồng hồ, con số.

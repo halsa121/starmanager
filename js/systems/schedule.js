@@ -6,8 +6,9 @@
   const Sc = (G.Schedule = {});
 
   Sc.forArtist = (id) => G.state.schedules.filter((e) => e.artistId === id).sort((a, b) => a.start - b.start);
-  /* Lịch trong ngày: lịch công việc được ưu tiên hơn lịch tập; quay phim nhường cho việc khác */
-  const rank = (e) => (!e.workId ? 0 : e.activity === 'filming' || e.activity === 'cinetour' ? 1 : 2);
+  /* Lịch trong ngày: lịch công việc được ưu tiên hơn lịch tập; quay phim nhường cho việc khác;
+     ngày dự lễ trao giải thì lễ được ưu tiên nhất */
+  const rank = (e) => (!e.workId ? 0 : e.activity === 'filming' || e.activity === 'cinetour' ? 1 : e.activity === 'award' ? 3 : 2);
   Sc.on = (id, day) => {
     let best = null;
     G.state.schedules.forEach((e) => { if (e.artistId === id && e.start <= day && e.end >= day && (!best || rank(e) > rank(best))) best = e; });

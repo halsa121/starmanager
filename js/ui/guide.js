@@ -63,8 +63,8 @@
       ].join('');
     } },
     { key: 'awards', icon: '🏆', title: 'Giải thưởng', body: () => [
-      box('📅 Mùa giải', li([`Đề cử công bố ngày ${D.AWARD_NOM_DAY.d}/${D.AWARD_NOM_DAY.m}. Sáu lễ trong tháng 12: ${D.AWARDS.slice().sort((a, b) => a.day - b.day).map((d) => `${d.short} ${d.day}/12`).join(', ')}.`, 'Album, phim phát hành từ 01/12 năm trước tới trước ngày công bố đề cử đều được xét.', 'Đạt điều kiện mới được xét, sau đó còn phải vượt các ngôi sao gạo cội trong ngành để vào top 5 đề cử.', 'Người dự lễ trả phí làm tóc, trang điểm, trang phục và mất 10 thể lực. Giải bình chọn: vắng mặt khó thắng; giải chuyên môn: có mặt được thêm thiện cảm.'])),
-      ...D.AWARDS.map((d) => box(`${d.kind === 'music' ? '🎵' : '🎬'} ${U.esc(d.name)} · ${d.day}/12`, `<p class="text-[11px] text-ink/60">${U.esc(d.desc)} Phí dự lễ ${U.moneyShort(d.fee)}/người.</p>` + li(d.cats.map((c) => `${c.grand ? '👑 ' : ''}<b>${U.esc(c.name)}</b>: ${U.esc(G.Awards.reqText(c.by))}`)))),
+      box('📅 Mùa giải', li([`Đề cử công bố ngày ${D.AWARD_NOM_DAY.d}/${D.AWARD_NOM_DAY.m}. Sáu lễ trong tháng 12: ${D.AWARDS.slice().sort((a, b) => a.day - b.day).map((d) => `${G.AwardArt.name(d.short)} ${d.day}/12`).join(', ')}.`, 'Album, phim phát hành từ 01/12 năm trước tới trước ngày công bố đề cử đều được xét.', 'Đạt điều kiện mới được xét, sau đó còn phải vượt các ngôi sao gạo cội trong ngành để vào top 5 đề cử.', 'Người dự lễ trả phí làm tóc, trang điểm, trang phục và mất 10 thể lực. Giải bình chọn: vắng mặt khó thắng; giải chuyên môn: có mặt được thêm thiện cảm.'])),
+      ...D.AWARDS.map((d) => box(`${G.AwardArt.label(d.name)} · ${d.day}/12`, `<p class="text-[11px] text-ink/60">${U.esc(d.desc)} Phí dự lễ ${U.moneyShort(d.fee)}/người.</p>` + li(d.cats.map((c) => `${c.grand ? '👑 ' : ''}<b>${U.esc(c.name)}</b>: ${U.esc(G.Awards.reqText(c.by))}`)))),
     ].join('') },
     { key: 'fans', icon: '💖', title: 'Fan & fansite', body: () => {
       const R = D.FANSITE_REQ;

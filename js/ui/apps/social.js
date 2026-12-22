@@ -84,7 +84,7 @@
           ${head || `<div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${p.ref.type === 'rival' ? `<button class="font-extrabold underline decoration-dotted underline-offset-2" data-rivalp="${p.ref.id}">${U.esc(F().name(e))}</button>` : U.esc(F().name(e))} ${e.fandom || e.kind === 'agency' || e.media || (e.fansite && e.big) ? '<span class="text-[#5F86BF]" title="Đã xác minh">✔</span>' : ''}${e.media && e.tag ? ` <span class="rounded border border-ink/40 px-1 text-[9px] font-bold text-ink/60">${U.esc(e.tag)}</span>` : ''}${e.fansite ? ` <span class="rounded border border-ink/40 px-1 text-[9px] font-bold ${e.status === 'active' ? 'text-ink/60' : 'text-rose'}">${e.big ? 'Fan lớn' : 'Fansite'}${e.status === 'rest' ? ' · tạm nghỉ' : e.status === 'closed' ? ' · đã đóng' : ''}</span>` : ''}${p.ref.type === 'rival' && G.Rivals.of(e) ? ` <span class="text-[10px] font-bold text-ink/50">· ${U.esc(G.Rivals.of(e).name)}</span>` : ''}</p>
             <p class="text-[10px] font-bold text-ink/50">@${U.esc(F().name(e).toLowerCase().replace(/\s+/g, ''))} · ${ago(p)} · ${typ.icon} ${typ.name}${p.auto ? ' · tài khoản riêng' : ''}</p></div>`}
         </div>
-        <p class="px-2.5 py-1.5 text-[13px] font-semibold leading-snug">${U.esc(p.text)}</p>
+        <p class="px-2.5 py-1.5 text-[13px] font-semibold leading-snug">${G.AwardArt.bold(p.text)}</p>
         <div class="relative mx-2.5 flex h-[120px] items-end justify-center overflow-hidden rounded-xl border-2 border-ink" style="background:${col || '#FFE6DF'}" data-pic></div>
         <div class="flex items-center gap-4 px-2.5 py-2 text-[12px] font-extrabold">
           <span>❤️ ${G.Fans.fmt(live.likes)}</span><span>🔁 ${G.Fans.fmt(live.shares)}</span><span>💬 ${G.Fans.fmt(live.comments)}</span>
@@ -250,13 +250,13 @@
       </div>
       <div class="mt-2 border-b-2 border-ink/30 pb-2">
         <span class="chip bg-rose text-white">🔥 Tin nóng nhất tháng</span>
-        <p class="mt-1 text-[17px] font-extrabold leading-tight">${U.esc(top.title)}</p>
-        <p class="mt-1 text-xs font-semibold leading-snug text-ink/80">${U.esc(top.body)}</p>
+        <p class="mt-1 text-[17px] font-extrabold leading-tight">${G.AwardArt.bold(top.title)}</p>
+        <p class="mt-1 text-xs font-semibold leading-snug text-ink/80">${G.AwardArt.bold(top.body)}</p>
         <p class="mt-1 text-[10px] font-bold text-ink/50">${U.esc(top.tag)}${top.filler ? '' : ` · ${U.fmtDM(top.day)} · Độ nóng ${top.heat}`}</p>
       </div>
       <div class="mt-1 divide-y divide-dashed divide-ink/25">${rest.map((n, i) => `<div class="py-1.5">
-        <p class="text-[13px] font-extrabold leading-tight">${i < 2 && n.heat >= 40 ? '🔥 ' : ''}${U.esc(n.title)}</p>
-        <p class="text-[11px] font-semibold leading-snug text-ink/70">${U.esc(n.body)}</p>
+        <p class="text-[13px] font-extrabold leading-tight">${i < 2 && n.heat >= 40 ? '🔥 ' : ''}${G.AwardArt.bold(n.title)}</p>
+        <p class="text-[11px] font-semibold leading-snug text-ink/70">${G.AwardArt.bold(n.body)}</p>
         <p class="text-[10px] font-bold text-ink/40">${U.esc(n.tag)}${n.filler ? '' : ` · ${U.fmtDM(n.day)} · Độ nóng ${n.heat}`}</p></div>`).join('')}</div>
     </div>`);
     const wrap = U.el('<div></div>');
@@ -274,7 +274,7 @@
     el.innerHTML = `<div class="space-y-2 p-3">${list.map((d) => {
       const r = So.issueRange(d);
       const top = So.paper(d)[0];
-      return `<button class="px-card-flat block w-full bg-white p-2 text-left" data-d="${d}"><p class="text-[10px] font-bold text-ink/50">Số tháng ${r.m}/${r.y}</p><p class="truncate text-xs font-extrabold">${U.esc(top.title)}</p></button>`;
+      return `<button class="px-card-flat block w-full bg-white p-2 text-left" data-d="${d}"><p class="text-[10px] font-bold text-ink/50">Số tháng ${r.m}/${r.y}</p><p class="truncate text-xs font-extrabold">${G.AwardArt.bold(top.title)}</p></button>`;
     }).join('')}</div>`;
     el.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => Apps.openPress(null, Number(b.dataset.d))));
   } });

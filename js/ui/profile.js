@@ -47,7 +47,7 @@
               <div class="mt-1 flex flex-wrap gap-1">${UI.statusBadge(a)}${a.titles.map((t) => `<span class="chip bg-butter">🏆 ${D.MAX_TITLES[t]}</span>`).join('')}</div>
               ${preview ? '' : `<div class="mt-2">
                 <p class="text-[10px] font-extrabold uppercase text-ink/60">Thân thiết với sếp</p>
-                <div class="flex items-center gap-1">${UI.hearts(ceoPts)}<span class="text-[11px] font-bold text-ink/70">${A().heartLabel(hearts)}</span></div>
+                <div class="flex flex-wrap items-center gap-x-1">${UI.hearts(ceoPts)}<span class="whitespace-nowrap text-[11px] font-bold text-ink/70">${A().heartLabel(hearts)}</span></div>
               </div>`}
             </div>
           </div>
@@ -176,7 +176,7 @@
           html += `<p class="mt-3 text-[11px] font-extrabold text-ink/60">${U.weekday(e.day)}, ${U.fmtDate(e.day)}</p>`;
           lastDay = e.day;
         }
-        html += `<p class="mt-1 rounded-lg border-2 border-ink/80 bg-white px-2 py-1.5 text-[13px] font-semibold leading-snug">${U.esc(e.text)}</p>`;
+        html += `<p class="mt-1 rounded-lg border-2 border-ink/80 bg-white px-2 py-1.5 text-[13px] font-semibold leading-snug">${G.AwardArt.bold(e.text)}</p>`;
       });
       return `<div class="px-4 pb-4 pt-1" data-diary>${html}</div>`;
     }

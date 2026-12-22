@@ -118,7 +118,7 @@
     const h = G.Artists.hearts(pts);
     let s = '';
     for (let i = 1; i <= 6; i++) s += `<span class="${i <= h ? 'text-rose' : 'text-ink/20'}">♥</span>`;
-    return `<span class="${small ? 'text-sm' : 'text-lg'} leading-none tracking-tight" aria-label="${h}/6 tim">${s}</span>`;
+    return `<span class="${small ? 'text-sm' : 'text-lg'} whitespace-nowrap leading-none tracking-tight" aria-label="${h}/6 tim">${s}</span>`;
   };
 
   UI.statBar = function (key, value, opts = {}) {

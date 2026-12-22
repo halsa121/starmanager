@@ -14,9 +14,9 @@ module.exports = {
         rose: '#E8505B',
       },
       fontFamily: {
-        sans: ['Itim', 'system-ui', 'sans-serif'],
-        pixel: ['VT323', 'Itim', 'system-ui', 'sans-serif'],
-        serif: ['Itim', 'system-ui', 'sans-serif'],
+        sans: ['"Patrick Hand"', 'system-ui', 'sans-serif'],
+        pixel: ['VT323', '"Patrick Hand"', 'system-ui', 'sans-serif'],
+        serif: ['"Patrick Hand"', 'system-ui', 'sans-serif'],
         sign: ['"Dancing Script"', 'cursive'],
       },
     },

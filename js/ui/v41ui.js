@@ -95,7 +95,7 @@
       <ul class="space-y-1">
         <li class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-xs font-bold">💗 Fan của nhóm: ${F().fmt(pg.fans)}</li>
         ${albums.map((w) => `<li class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-xs font-bold">💿 ${U.esc(w.title)} · hạng cao nhất ${w.sales ? w.sales.peak : '?'}</li>`).join('')}
-        ${trophies.map((t) => `<li class="rounded-lg border-2 border-ink/70 bg-butter px-2 py-1 text-xs font-bold">🏆 ${t.y} · ${U.esc(t.award)}: ${U.esc(t.cat)}</li>`).join('')}
+        ${trophies.map((t) => `<li class="rounded-lg border-2 border-ink/70 bg-butter px-2 py-1 text-xs font-bold">${G.AwardArt.icon(t.award)} ${t.y} · ${G.AwardArt.name(t.award)}: ${U.esc(t.cat)}</li>`).join('')}
       </ul>
       <p class="mt-2 text-xs font-extrabold">Trở về công ty:</p>
       <div class="mt-1 flex flex-wrap gap-2" data-back></div>
