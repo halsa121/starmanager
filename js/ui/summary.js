@@ -149,6 +149,7 @@
         ['Công ty nhận', U.moneyShort(offer.pay * share), 'bg-mint'],
         ['Thời gian', `${offer.days} ngày`, 'bg-white'],
         ['Ngày làm việc', U.fmtDM(offer.start) + (offer.end > offer.start ? `–${U.fmtDM(offer.end)}` : ''), 'bg-white'],
+        ['Giờ làm việc', offer.slots ? G.Schedule.timeText(offer.slots) : 'Cả ngày', 'bg-white'],
         ['Danh tiếng', `+${offer.rep}`, 'bg-peach'],
         ['Fan dự kiến', `+${G.Fans.fmt(offer.fans * 0.8)}–${G.Fans.fmt(offer.fans * 1.3)}`, 'bg-lav'],
       ])}

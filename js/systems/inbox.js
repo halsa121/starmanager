@@ -100,7 +100,7 @@
     const s = G.state;
     let n = 0;
     U.shuffle(s.artists.slice()).forEach((a) => {
-      if (n >= D.INBOX_DAILY_MAX) return;
+      if (n >= D.INBOX_DAILY_MAX || a.leave) return; // đang nghỉ dài hạn thì có tin nhắn riêng
       const close = A().hearts(a.closeness.ceo || 0);
       const t = U.dateParts(s.day);
       const bday = a.dob.d === t.d && a.dob.m === t.m;
@@ -147,7 +147,7 @@
     if (!U.chance(0.12) || (s.staffMsgCool || 0) > s.day) return;
     const cands = [];
     s.artists.forEach((a) => {
-      if (a.hospital) return;
+      if (a.hospital || a.leave) return;
       const e = G.Schedule.on(a.id, s.day), w = e && e.workId && G.Works.byId(e.workId);
       if (w && e.activity === 'filming' && !(w.goodwill > 0.09)) cands.push(['mg_snack', { film: w.film }, a, w, 4]);
       const t = G.Schedule.on(a.id, s.day + 1);

@@ -311,11 +311,11 @@
   Md.prestige = () => Math.round(G.state.prestige ?? 50);
   function criticReason(a) {
     const s = G.state;
-    if (!isPublic(a)) return null;
+    if (!isPublic(a) || a.leave) return null; // nghỉ dài hạn có lý do: fan không trách công ty
     const upcoming = G.Works.forArtist(a.id).length;
     if (a.status === 'debuted' && !upcoming && s.day - (a.lastWorkDay ?? s.day) >= D.NEGLECT_DAYS) return { type: 'neglect', days: s.day - a.lastWorkDay };
     if ((a.hospLog || []).filter((d) => s.day - d <= 90).length >= 2) return { type: 'overwork', n: a.hospLog.filter((d) => s.day - d <= 90).length };
-    if (G.Company.roomOf(a) === undefined && s.day - a.joinDay >= 14) return { type: 'dorm' };
+    if (!G.Company.housed(a) && s.day - a.joinDay >= 14) return { type: 'dorm' };
     const sc = G.Drama.active(a).find((x) => !x.response && s.day - x.day >= 10);
     if (sc) return { type: 'scandal' };
     return null;
@@ -657,12 +657,14 @@
     if (cost) G.spend(cost, `Làm tóc & trang phục – ${d.short}`);
     // Bỏ lịch của người không đi nữa
     G.Schedule.removeWork('award_' + key, day);
+    // Lễ trao giải được ưu tiên: việc nào trong ngày phải nhường thì báo rõ
+    const yields = [...new Set(people(ids).flatMap((m) => G.Schedule.clashes(m.id, D.ALL_SLOTS, day, day, 'award_' + key).map((c) => c.title)))].slice(0, 3);
     people(ids).forEach((m) => G.Schedule.addWork(m.id, 'award', day, day, 'award_' + key));
     aw.attend[key] = ids.slice();
     aw.decided = aw.decided || {};
     aw.decided[key] = true;
     G.autosave();
-    return { ok: true, msg: ids.length ? `Đã chốt ${people(ids).length} người dự ${d.short} (${U.fmtDate(day)})${cost ? `, phí làm đẹp ${U.money(cost)}` : ''}.` : `Không ai dự ${d.short}.` };
+    return { ok: true, msg: ids.length ? `Đã chốt ${people(ids).length} người dự ${d.short} (${U.fmtDate(day)})${cost ? `, phí làm đẹp ${U.money(cost)}` : ''}.${yields.length ? ` Hôm đó tạm nhường giờ: ${yields.join(', ')}.` : ''}` : `Không ai dự ${d.short}.` };
   };
   /* Kết quả từng hạng mục: người có mặt được cộng điểm (nhất là giải bình chọn) */
   Aw.run = function (key) {
@@ -673,7 +675,7 @@
     aw.done[key] = true;
     // Người đang nằm viện thì không tới dự được
     const ent = (id) => A().byId(id) || G.Company.group(id);
-    const attend = new Set((aw.attend[key] || []).filter((id) => { const e = ent(id); return e && F().members(e).some((m) => !m.hospital); }));
+    const attend = new Set((aw.attend[key] || []).filter((id) => { const e = ent(id); return e && F().members(e).some((m) => !m.hospital && !m.leave); }));
     const res = [], won = {}, K = D.AWARD_RULES;
     (aw.noms[key] || []).forEach((c) => {
       const scored = c.list.map((n) => {
@@ -688,7 +690,7 @@
     });
     aw.results[key] = res;
     // Người dự lễ: thảm đỏ
-    const guests = [...new Set([...attend].flatMap((id) => F().members(ent(id))))].filter((m) => !m.hospital);
+    const guests = [...new Set([...attend].flatMap((id) => F().members(ent(id))))].filter((m) => !m.hospital && !m.leave);
     guests.forEach((m) => {
       m.stats.stamina = U.clamp(m.stats.stamina - 10, 0, 100);
       m.reputation = U.clamp(m.reputation + 1, 0, 100);

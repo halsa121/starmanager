@@ -15,7 +15,7 @@
       },
       {
         title: 'Lên lịch tập', expr: 'normal',
-        text: 'Bấm <b>Lên lịch nghệ sĩ</b>, chọn người, môn tập và số ngày. Mỗi phòng tập đủ chỗ cho <b>5 người</b>. Mỗi ngày có 4 buổi (9h, 11h, 14h, 16h). Mỗi buổi tăng tối đa <b>+1</b> chỉ số, <b>+2</b> nếu hợp tài năng.',
+        text: 'Bấm <b>Lên lịch nghệ sĩ</b>, chọn người, môn tập và số ngày. Mỗi phòng tập đủ chỗ cho <b>5 người</b>. Ban ngày có 4 buổi: <b>08–10, 10–12, 14–16, 16–18</b>. Mỗi bạn có sẵn thời khóa biểu, việc nào chen vào thì chỉ thay đúng buổi đó. Mỗi buổi tăng tối đa <b>+1</b> chỉ số, <b>+2</b> nếu hợp tài năng.',
         tip: `Mỗi buổi tập tốn phí đào tạo ${fee} (điện nước, phòng, dụng cụ), kể cả khi mình chưa có huấn luyện viên. Nghỉ ngơi thì miễn phí.`,
       },
       {

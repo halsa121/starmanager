@@ -266,13 +266,13 @@
       G.autosave();
       return { ok: false, refused: true, msg: `${ag ? ag.name : 'Công ty bên kia'} xin hẹn dịp khác vì ${U.pick(['lịch đã kín', 'đang tập trung cho dự án riêng', 'chưa thống nhất được concept'])}.` };
     }
-    const start = G.Schedule.firstFree([a.id], k.days, s.day + 3);
+    const plan = G.Schedule.findPlan([a.id], k.acts.map(([act, n]) => ({ act, days: n })), s.day + 3), start = plan ? plan.start : null;
     if (start === null) return { ok: false, msg: 'Lịch của nghệ sĩ kín quá.' };
     G.spend(k.cost, `${k.name} cùng ${A().name(r)}`);
     const title = G.Songs.duet();
     const w = W.create({ kind: 'xcollab', type: kind, title: `${k.name} "${title}" cùng ${A().name(r)}`, name: title, ref: F().ref(a), artistIds: [a.id], otherId: r.id, agency: ag ? ag.name : '', start, end: start + k.days - 1, cost: k.cost });
     let d = start;
-    k.acts.forEach(([act, n]) => { G.Schedule.addWork(a.id, act, d, d + n - 1, w.id); d += n; });
+    k.acts.forEach(([act, n], i) => { G.Schedule.addWork(a.id, act, d, d + n - 1, w.id, plan.slots[i]); d += n; });
     a.collabCool = s.day + D.COLLAB_GAP;
     G.Media.post('kenhsao', fill(U.pick(D.COLLAB_NEWS.announce), { name: A().name(a), other: A().name(r), company: s.ceo.companyName, agency: w.agency, kind: k.name.toLowerCase() }), a, { force: true, k: 1.3 });
     G.Social.news({ title: `${A().name(a)} và ${A().name(r)} công bố hợp tác`, body: `Hai công ty ${s.ceo.companyName} và ${w.agency} lần đầu bắt tay trong dự án ${k.name.toLowerCase()}.`, heat: 55, tag: kind === 'mega' ? 'Biểu diễn' : 'Âm nhạc', ref: F().ref(a) });

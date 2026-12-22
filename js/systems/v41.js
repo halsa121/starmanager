@@ -50,16 +50,7 @@
   }
 
   /* Gỡ lịch tập (không phải lịch công việc) trùng khoảng thời gian vắng mặt */
-  function clearTraining(id, start, end) {
-    const s = G.state;
-    const out = [];
-    s.schedules.forEach((e) => {
-      if (e.artistId !== id || e.workId || e.end < start || e.start > end) { out.push(e); return; }
-      if (e.start < start) out.push({ ...e, id: U.uid('s'), end: start - 1 });
-      if (e.end > end) out.push({ ...e, id: U.uid('s'), start: end + 1 });
-    });
-    s.schedules = out;
-  }
+  const clearTraining = (id, start, end) => G.Schedule.clearTraining(id, start, end);
 
   /* Thành lập nhóm dự án từ kết quả chung kết show sống còn thực tập sinh */
   PG.form = function (w) {
@@ -235,10 +226,10 @@
   const avail = A().available;
   A().available = (a) => avail(a) && !PG.away(a);
   const add = G.Schedule.add;
-  G.Schedule.add = function (artistId, activity, start, end) {
+  G.Schedule.add = function (artistId, activity, start, end, slots) {
     const a = A().byId(artistId);
     if (a && a.projectGroup && a.projectGroup.id && start < a.projectGroup.until && end >= (a.projectGroup.start || 0)) return { ok: false, msg: `${A().name(a)} đang hoạt động nhóm dự án ${a.projectGroup.name || D.PROJECT_GROUP_NAME} tới ${U.fmtDate(a.projectGroup.until)}.` };
-    return add.call(G.Schedule, artistId, activity, start, end);
+    return add.call(G.Schedule, artistId, activity, start, end, slots);
   };
   /* Ứng viên giải thưởng: nhóm dự án hoạt động trong năm */
   PG.awardEnts = (from, to) => PG.list().filter((g) => g.debutDay < to && (g.endDay || g.until) >= from);

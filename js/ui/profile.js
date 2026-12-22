@@ -112,6 +112,7 @@
       return `
         <div class="px-4 py-3">
           ${notes.length ? `<div class="mb-2 rounded-lg border-2 border-ink bg-[#FFF0F1] px-2 py-1.5 text-xs font-bold">${notes.join('<br/>')}</div>` : ''}
+          ${preview ? '' : `<div class="mb-2"><div class="mb-1 flex items-center justify-between"><span class="text-[12px] font-extrabold text-ink/60">Lịch hôm nay</span><button class="chip bg-lav" data-act="plan">📅 Thời khóa biểu</button></div><div data-slots></div></div>`}
           ${row('Tên thật', U.esc(a.realName))}
           ${row('Nghệ danh', stageVal)}
           ${roleRows()}
@@ -170,7 +171,8 @@
       out.push(row('Quản lý', mgr ? `🧑‍💼 ${U.esc(mgr.name)}` : '<span class="text-ink/50">Chưa có</span>'));
       const room = G.Company.roomOf(a);
       const mates = G.Company.roommates(a);
-      out.push(row('Ký túc xá', room === undefined ? '<span class="text-rose">Chưa có phòng</span>' : `Phòng ${room + 1}${mates.length ? ` · ở cùng ${mates.map((x) => U.esc(A().name(x))).join(', ')}` : ''}`));
+      out.push(row('Ký túc xá', a.label ? `Ở khu tập thể của ${U.esc(G.Label.name(a))}` : a.home ? 'Đang ở nhà riêng' : room === undefined ? '<span class="text-rose">Chưa có phòng</span>' : `Phòng ${room + 1}${mates.length ? ` · ở cùng ${mates.map((x) => U.esc(A().name(x))).join(', ')}` : ''}`));
+      out.push(G.V6UI.lifeRows(a, row));
       const ws = G.Works.forArtist(a.id).sort((x, y) => x.start - y.start).slice(0, 4);
       if (ws.length) out.push(row('Công việc', ws.map((w) => `<span class="block">• ${U.esc(w.title)} <span class="text-ink/50">(${U.esc(G.Works.phaseLabel(w))})</span></span>`).join('') + '<span class="text-[11px] text-ink/50">Xem đầy đủ ở tab Dự án</span>'));
       // V3: tài khoản riêng, mức hài lòng, scandal, hẹn hò, học ngoại ngữ
@@ -250,6 +252,8 @@
       c.style.width = '128px'; c.style.height = '192px';
       body.querySelector('[data-bigsprite]').appendChild(c);
       G.Anim.register(c, () => ({ ap: a.appearance, expr: exprOverride || A().expression(a) }));
+      const slots = body.querySelector('[data-slots]');
+      if (slots) slots.replaceWith(G.SlotUI.strip(a, s.day, () => G.SchedUI.dayModal(a, s.day, render)));
       if (tab === 'rel') UI.hydrateAvatars(body, (id) => A().anyById(id));
       if (tab === 'diary') requestAnimationFrame(() => { m.body.scrollTop = m.body.scrollHeight; });
       bind();
@@ -280,6 +284,7 @@
         nf.querySelector('[data-cancelname]').onclick = () => { editingName = false; render(); };
       }
       body.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => handle(b.dataset.act)));
+      body.querySelectorAll('[data-life]').forEach((b) => (b.onclick = () => G.V6UI.life(a, b.dataset.life, render)));
       const hb = body.querySelector('[data-height]');
       if (hb) hb.onclick = () => G.V4UI.heightModal(a, render);
       body.querySelectorAll('[data-visit]').forEach((b) => (b.onclick = (ev) => {
@@ -322,6 +327,8 @@
         const why = G.Vacation.can(a);
         if (why) return UI.toast(why + '.', 'warn');
         G.V5UI.vacation({ ids: [a.id], after: () => { setJoy(); render(); } });
+      } else if (act === 'plan') {
+        G.SlotUI.plan(a, render);
       } else if (act === 'counsel') {
         const r = G.Stress.counsel(a);
         UI.toast(r.msg, r.ok ? 'ok' : 'warn');

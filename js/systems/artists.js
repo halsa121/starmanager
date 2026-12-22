@@ -3,8 +3,10 @@
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D;
 
-  function makeName(gender, vnOnly) {
-    if (vnOnly || Math.random() < 0.78) {
+  /* nation: buộc theo một quốc tịch */
+  function makeName(gender, vnOnly, nation) {
+    const land = nation && D.FOREIGN.find((x) => x.nationality === nation);
+    if (!land && (vnOnly || Math.random() < 0.78)) {
       const female = gender === 'Nữ';
       const last = U.pick(D.VN_LAST);
       const first = U.pick(female ? D.VN_FIRST_F : D.VN_FIRST_M);
@@ -12,7 +14,7 @@
       for (let i = 0; i < 5 && mid === first; i++) mid = U.pick(female ? D.VN_MID_F : D.VN_MID_M);
       return { realName: `${last} ${mid} ${first}`, nationality: 'Việt Nam', hometown: U.pick(D.VN_HOMETOWNS), native: 'Tiếng Việt' };
     }
-    const f = U.pick(D.FOREIGN);
+    const f = land || U.pick(D.FOREIGN);
     return {
       realName: U.pick(gender === 'Nữ' ? f.female : f.male),
       nationality: f.nationality,
@@ -39,11 +41,11 @@
   }
 
   /* Tạo một ứng viên mới (tuổi 13–23) */
-  /* opts.vnOnly: chỉ người Việt, chỉ biết tiếng Việt (lứa thực tập sinh đầu tiên) */
+  /* opts.vnOnly: chỉ người Việt, chỉ biết tiếng Việt (lứa thực tập sinh đầu tiên) · nation, gender, age, talent: định sẵn (tuyển sinh toàn cầu, con của nghệ sĩ) */
   function generate(day = 0, opts = {}) {
-    const gender = Math.random() < 0.55 ? 'Nữ' : 'Nam';
-    const nm = makeName(gender, opts.vnOnly);
-    const age = U.ri(D.MIN_TRAINEE_AGE, 23);
+    const gender = opts.gender || (Math.random() < 0.55 ? 'Nữ' : 'Nam');
+    const nm = makeName(gender, opts.vnOnly, opts.nation);
+    const age = opts.age ?? U.ri(D.MIN_TRAINEE_AGE, 23);
     const t = U.dateParts(day);
     // Ngày sinh sao cho đủ `age` tuổi vào ngày hiện tại
     const birthMonth = U.ri(1, 12), birthDay = U.ri(1, 28);
@@ -53,7 +55,7 @@
     // ~25% rơi vào BMI 23–24.9 để có sự kiện giảm cân
     const bmi = Math.random() < 0.25 ? U.rf(23.1, 24.6) : U.rf(17.6, 22.6);
     const weight = Math.round(bmi * (height / 100) ** 2 * 10) / 10;
-    const talents = U.chance(D.TALENT_CHANCE) ? [U.pick(Object.keys(D.TALENTS))] : [];
+    const talents = U.chance(opts.talent ?? D.TALENT_CHANCE) ? [U.pick(Object.keys(D.TALENTS))] : [];
     const base = () => U.ri(...D.START_SKILL);
     const stats = { stamina: U.ri(70, 100), vocal: base(), dance: base(), improv: base(), acting: base(), visual: U.ri(...D.START_VISUAL) };
     if (talents.includes('iron')) stats.stamina = 100;
@@ -105,6 +107,7 @@
   const A = (G.Artists = {});
   A.generate = generateV2;
   A.talentTop = talentTop;
+  A.makeName = makeName;
   A.generateMany = (n, day, opts) => Array.from({ length: n }, () => generateV2(day, opts));
 
   A.recruit = function (a, s = G.state) {
@@ -116,6 +119,7 @@
     });
     G.migrateArtist(a);
     s.artists.push(a);
+    if (!a.plan) a.plan = G.Schedule.makePlan(a, s);
     if (G.Company) G.Company.autoDorm(a, s);
     A.diary(a, `Ngày đầu tiên vào công ty ${s.ceo.companyName}. Hồi hộp quá!`, s);
   };
@@ -143,7 +147,7 @@
   };
   A.isHospital = (a) => !!a.hospital;
   A.isRecovering = (a) => !!a.recovery;
-  A.available = (a) => !a.hospital && !a.recovery;
+  A.available = (a) => !a.hospital && !a.recovery && !a.leave;
   A.expression = (a) => (a.hospital ? 'sad' : G.Sprites.expressionFor(a));
 
   A.diary = function (a, text, s = G.state) {
@@ -253,12 +257,23 @@
   };
 
   /* ---- Một buổi tập / nghỉ ---- */
-  A.session = function (a, actKey) {
+  /* item: chi tiết lịch của buổi (Schedule.at) · slot: buổi thứ mấy (4 là buổi tối) */
+  A.session = function (a, actKey, item, slot = 0) {
     if (!A.available(a)) return;
     const act = actKey ? D.ACTIVITIES[actKey] : null;
+    const night = slot === D.EVENING;
+    a.today.log = a.today.log || [];
+    a.today.log[slot] = actKey || null;
     const iron = a.talents.includes('iron');
-    if (!act) { // không có lịch: ngồi chơi ở phòng nghỉ
-      a.stats.stamina = U.clamp(a.stats.stamina + 2, 0, 100);
+    if (actKey === 'live') return; // livestream tính riêng lúc cuối ngày
+    if (night && !act) return; // buổi tối ở nhà: nghỉ ngơi, tính lúc cuối ngày
+    if (actKey === 'school' || actKey === 'selfstudy') { // giờ học văn hóa, tự học buổi tối
+      a.stats.stamina = U.clamp(a.stats.stamina - act.drain, 0, 100);
+      if (actKey === 'school') a.today.school = (a.today.school || 0) + 1;
+      return;
+    }
+    if (!act) { // buổi trống: nghỉ nhẹ ở phòng nghỉ
+      a.stats.stamina = U.clamp(a.stats.stamina + D.FREE_STAMINA, 0, 100);
       a.mood = U.clamp(a.mood + (U.chance(0.4) ? 1 : 0), 0, 100);
       return;
     }
@@ -269,20 +284,28 @@
     a.today.activity = actKey;
     if (act.work) { // Đi làm: hao thể lực, không mất phí đào tạo, vẫn có chút kinh nghiệm
       const mgr = G.Company && G.Company.managerOf(a);
-      const drain = Math.max(1, Math.round(act.drain * (iron ? 0.6 : 1) * (mgr ? 0.8 : 1)));
+      const drain = Math.max(1, Math.round(act.drain * (iron ? 0.6 : 1) * (mgr ? 0.8 : 1) * (1 - A.fit(a) / 300)));
       a.stats.stamina = U.clamp(a.stats.stamina - drain, 0, 100);
       a.lastWorkDay = G.state.day;
       a.today.worked = true;
       const k = act.stat, c0 = a.stats[k];
       if (c0 < 100 && U.chance(U.clamp(0.15 - c0 / 700, 0.02, 0.15))) { a.stats[k] = c0 + 1; a.today.gains[k] = (a.today.gains[k] || 0) + 1; }
+      if (night && G.Schedule.isMinor(a)) A.curfew(a, actKey);
       A.checkStamina(a);
       return;
     }
     if (act.lang) { // Lớp ngoại ngữ
       if (act.fee) G.spend(act.fee, `Học phí ngoại ngữ – ${A.name(a)}`, true);
       a.stats.stamina = U.clamp(a.stats.stamina - act.drain, 0, 100);
-      const e = G.Schedule.on(a.id, G.state.day);
-      if (e && e.lang && G.Drama) G.Drama.langSession(a, e.lang);
+      const lang = item && item.e ? item.e.lang : a.plan && a.plan.lang;
+      if (lang && G.Drama) G.Drama.langSession(a, lang);
+      return;
+    }
+    if (act.fitness) { // Rèn thể lực: sức bền tốt lên thì làm gì cũng đỡ mệt
+      G.spend(act.fee, `Phí đào tạo – ${A.name(a)}`, true);
+      a.stats.stamina = U.clamp(a.stats.stamina - Math.round(act.drain * (night ? D.OVERTIME_K : 1)), 0, 100);
+      a.fit = Math.min(100, A.fit(a) + 0.5);
+      if (A.bmi(a) > 21.5) a.weight = Math.round((a.weight - 0.05) * 100) / 100;
       return;
     }
     if (act.growth) { // Thể thao tăng chiều cao: bơi, bóng rổ, giãn cơ
@@ -300,9 +323,9 @@
     }
     // Tập luyện: luôn mất phí đào tạo, kể cả khi chưa thuê huấn luyện viên
     if (act.fee) G.spend(act.fee, `Phí đào tạo – ${A.name(a)}`, true);
-    const drain = Math.max(1, Math.round(act.drain * (iron ? 0.6 : 1)));
+    const drain = Math.max(1, Math.round(act.drain * (iron ? 0.6 : 1) * (night ? D.OVERTIME_K : 1) * (1 - A.fit(a) / 300)));
     a.stats.stamina = U.clamp(a.stats.stamina - drain, 0, 100);
-    a.mood = U.clamp(a.mood - (U.chance(0.5) ? 1 : 0), 0, 100);
+    a.mood = U.clamp(a.mood - (U.chance(0.5) ? 1 : 0) - (night ? 1 : 0), 0, 100);
     const key = act.stat;
     const cur = a.stats[key];
     if (cur < 100) {
@@ -322,6 +345,27 @@
       }
     }
     A.checkStamina(a);
+  };
+
+  /* Sức bền 0–100, có được nhờ các buổi rèn thể lực */
+  A.fit = (a) => a.fit || 0;
+  /* Người dưới 18 tuổi đi làm qua giờ nghỉ tối: mệt, áp lực, dễ bị dư luận chỉ trích, bố mẹ thêm lo */
+  A.curfew = function (a, actKey) {
+    const s = G.state;
+    if (a.today.late) return;
+    a.today.late = true;
+    a.curfewLog = (a.curfewLog || []).filter((d) => s.day - d < 120).concat(s.day);
+    if (actKey === 'projectgroup' || actKey === 'survival') return; // nơi đó có người giám hộ riêng
+    if (G.Stress) G.Stress.add(a, D.CURFEW_STRESS * (G.Company.managerOf(a) ? 0.75 : 1), 95);
+    if (U.chance(0.6)) A.diary(a, U.pick(D.CURFEW_DIARY));
+    if (U.chance(0.35) && G.Inbox && G.Inbox.send) G.Inbox.send(a, 'curfew');
+    if ((a.status === 'debuted' || a.publicized) && !(s.curfewPost > s.day) && U.chance(D.CURFEW_GOSSIP)) {
+      s.curfewPost = s.day + 30;
+      const t = U.pick(D.CURFEW_POST).replace(/\{name\}/g, () => A.name(a)).replace(/\{age\}/g, A.age(a)).replace(/\{company\}/g, () => s.ceo.companyName);
+      if (G.Media) G.Media.post('hongbien', t, a, { force: true });
+      s.prestige = U.clamp((s.prestige ?? 50) - 2, 0, 100);
+      G.Fans.add(a, -Math.round((a.fanCasual || 0) * 0.004), 0, U.ri(3, 12));
+    }
   };
 
   /* Danh hiệu: kiểm tra sau buổi tập và mỗi sáng, nên điểm tăng từ sự kiện, quà hay chăm sóc nhan sắc cũng được tính */
@@ -348,10 +392,10 @@
   };
 
   /* Nghỉ tới ngày `until`: rút khỏi mọi lịch trong thời gian đó, các lịch sau ngày trở lại vẫn giữ */
-  A.standDown = function (a, until) {
+  A.standDown = function (a, until, planned) {
     if (G.Vacation) G.Vacation.drop(a, G.state.day, until);
     G.Schedule.cancelAll(a.id, until);
-    if (G.Works) G.Works.dropArtist(a, until);
+    if (G.Works) G.Works.dropArtist(a, until, planned);
   };
 
   A.hospitalize = function (a) {
@@ -368,7 +412,7 @@
   /* ---- Sáng mỗi ngày ---- */
   A.morning = function (a) {
     const s = G.state;
-    a.today = { gains: {}, sessions: 0 };
+    a.today = { gains: {}, sessions: 0, log: [] };
     if (a.hospital) {
       if (s.day >= a.hospital.until) {
         a.hospital = null;
@@ -396,7 +440,7 @@
     a.weight = Math.round((a.weight + U.rf(-0.12, 0.16)) * 10) / 10;
     // Kiểm tra BMI ngầm: 23.0–24.9 → bắt buộc chọn phương án giảm cân
     const bmi = A.bmi(a);
-    if (bmi >= 23.0 && bmi < 25.0 && s.day >= (a.weightCooldown || 0) && !s.eventQueue.some((e) => e.type === 'weight' && e.artistId === a.id)) {
+    if (bmi >= 23.0 && bmi < 25.0 && !G.Schedule.isMinor(a) && s.day >= (a.weightCooldown || 0) && !s.eventQueue.some((e) => e.type === 'weight' && e.artistId === a.id)) {
       s.eventQueue.push({ type: 'weight', artistId: a.id });
     }
     // Hợp đồng hết hạn: đã chọn không gia hạn thì rời công ty
@@ -417,9 +461,12 @@
     const gains = Object.entries(a.today.gains).filter(([, v]) => v > 0);
     const hospitalToday = a.hospital && a.hospital.start === s.day;
     if (a.today.sessions > 0 && a.today.activity && !hospitalToday) {
-      const act = D.ACTIVITIES[a.today.activity];
-      const txt = gains.length ? gains.map(([k, v]) => `${D.STATS[k].name} +${v}`).join(', ') : 'chưa thấy tiến bộ gì';
-      A.diary(a, act.restore ? 'Được nghỉ ngơi cả ngày, nạp lại năng lượng.' : `${act.name} ${a.today.sessions} buổi: ${txt}.`);
+      // Gộp các buổi trong ngày: "Tập thanh nhạc 2 buổi, Chụp ảnh nội trang 1 buổi: Thanh nhạc +1."
+      const cnt = new Map();
+      (a.today.log || []).forEach((k) => { if (k && !D.ACTIVITIES[k].lock && !D.ACTIVITIES[k].vacation) cnt.set(k, (cnt.get(k) || 0) + 1); });
+      const keys = cnt.size ? [...cnt.keys()] : [a.today.activity], learn = keys.some((k) => D.ACTIVITIES[k].fee && !D.ACTIVITIES[k].fitness);
+      const txt = gains.length ? `: ${gains.map(([k, v]) => `${D.STATS[k].name} +${v}`).join(', ')}` : learn ? ': chưa thấy tiến bộ gì' : '';
+      A.diary(a, keys.every((k) => D.ACTIVITIES[k].restore) ? ((cnt.get('rest') || 4) >= 4 ? 'Được nghỉ ngơi cả ngày, nạp lại năng lượng.' : 'Hôm nay được nghỉ ngơi, nạp lại năng lượng.') : `${keys.map((k) => `${D.ACTIVITIES[k].name} ${cnt.get(k) || a.today.sessions} buổi`).join(', ')}${txt}.`);
     }
     // Vài dòng tâm sự: ngày có tập thì thỉnh thoảng viết thêm, ngày rảnh hay ngày đặc biệt thì dễ viết hơn
     const td = U.dateParts(s.day);

@@ -87,7 +87,8 @@
       const d = Co().dorm();
       const next = D.DORMS.find((x) => x.level === d.level + 1);
       const rooms = Co().rooms();
-      const homeless = s.artists.filter((a) => Co().roomOf(a) === undefined);
+      const homeless = s.artists.filter((a) => !Co().housed(a));
+      const away = s.artists.filter((a) => a.home);
       el.innerHTML = `
         <div class="mx-3 mt-3 px-card bg-white p-3">
           <p class="text-sm font-extrabold">${U.esc(d.name)} <span class="chip bg-sky2">Cấp ${d.level}</span></p>
@@ -97,6 +98,7 @@
         </div>
         
         ${homeless.length ? `<div class="mx-3 mt-2 rounded-lg border-2 border-rose bg-[#FFE6E8] p-2"><p class="text-[11px] font-extrabold text-rose">Chưa có phòng (${homeless.length})</p><div class="mt-1 flex flex-wrap gap-1" data-homeless></div></div>` : ''}
+        ${away.length ? `<p class="mx-3 mt-2 rounded-lg border-2 border-ink/50 bg-white px-2 py-1 text-[12px] font-bold">🏡 Ở nhà riêng: ${away.map((a) => U.esc(A().name(a))).join(', ')}</p>` : ''}
         <div class="grid grid-cols-2 gap-2 p-3" data-rooms></div>`;
       const up = el.querySelector('[data-up]');
       if (up) up.onclick = async () => {

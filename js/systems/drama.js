@@ -90,7 +90,7 @@
     const sc = {
       id: U.uid('sc'), type, ref: F().ref(e), members: F().members(e).map((m) => m.id), sev, truth, day: s.day,
       title: fresh(G.Career.only(e, T.titles), txt, 'title'), body: fresh(G.Career.only(e, T.bodies), txt, 'body'),
-      resolved: false, until: s.day + 12 * sev, response: null, other: o.other || null, agency: o.agency || null,
+      resolved: false, until: s.day + 12 * sev, response: null, other: o.other || null, otherId: o.otherId || null, agency: o.agency || null,
     };
     // Thiệt hại ban đầu: fan thường & fan trung thành thấp rời đi, một phần quay sang anti; fandom mạnh thì đỡ đòn
     const def = Dr.defense(e);
@@ -145,7 +145,7 @@
     const add = (when, type, w, o) => { if (when) out.push([type, w, o || {}]); };
     const has = (...ps) => a.personality.some((p) => ps.includes(p));
     const age = A().age(a), g = a.groupId && G.Company.group(a.groupId);
-    const act = G.Schedule.todayActivity(a), work = act && D.ACTIVITIES[act] && D.ACTIVITIES[act].work;
+    const wk = G.Schedule.workOn(a.id, s.day), act = wk ? wk.activity : G.Schedule.todayActivity(a), work = !!wk;
     const stage = act === 'perform' || act === 'tour';
     const mine = s.works.filter((w) => w.artistIds.includes(a.id) && w.status !== 'cancelled');
     const album = mine.find((w) => w.kind === 'album' && w.sales && s.day - w.sales.start <= 45);
@@ -392,7 +392,7 @@
         a.contract.noticed = true;
         s.eventQueue.push({ type: 'contractNotice', artistId: a.id, critical: true });
       }
-      if (a.status !== 'trainee' || a.contract) return;
+      if (a.status !== 'trainee' || a.contract || a.leave) return;
       // Đánh giá tiến độ định kỳ: xem js/systems/v5eval.js
       // Chờ ra mắt quá lâu: xin nghỉ
       if (G.ProjectGroup.away(a) || G.Works.forArtist(a.id).some((w) => w.kind === 'survival')) return; // đang được lên sóng, chưa nghĩ tới chuyện nghỉ
@@ -410,9 +410,10 @@
     const s = G.state;
     const all = s.artists;
     all.forEach((a) => {
+      if (a.leave) return; // đang nghỉ dài hạn: không đi làm, không gây chuyện
       if (a.today && a.today.worked) a.workDays = (a.workDays || 0) + 1;
       // Đi làm bên ngoài: gặp gỡ nghệ sĩ công ty khác
-      const act = G.Schedule.todayActivity(a);
+      const act = (G.Schedule.workOn(a.id, s.day) || {}).activity;
       if (act && D.ACTIVITIES[act].work && act !== 'record' && !a.hospital && G.Rivals) G.Rivals.meet(a, act === 'filming' || act === 'presscon' || act === 'audition' ? 0.3 : 0.18, act);
       // Tài khoản cá nhân: tự đăng bài, fan tăng nhanh hơn, dễ lỡ lời
       if (a.account && (a.publicized || a.status === 'debuted') && !a.hospital) {
@@ -462,8 +463,8 @@
         // Nghệ sĩ đã ra mắt: có thể bị chụp lén
         if (x.status === 'debuted' && U.chance((x.account ? 0.008 : 0.005) * (x.warned ? 0.6 : 1) * (Dr.had(x, 'dating') ? 0.5 : 1))) {
           // Tin hẹn hò đã lộ rồi thì lần sau là chuyện khác: chia tay, giấu fan, cưới bí mật
-          const kind = Dr.had(x, 'dating') ? U.pick(['breakup', 'hidelove', 'secretwed'].filter((k) => !Dr.had(x, k) && (k !== 'secretwed' || A().age(x) >= 22))) : 'dating';
-          if (kind) Dr.scandal(x, kind, { other: G.Outsiders.alias(y, x) });
+          const kind = Dr.had(x, 'dating') || G.Couple.known(x, y) ? U.pick(['breakup', 'hidelove', 'secretwed'].filter((k) => !Dr.had(x, k) && (k !== 'secretwed' || A().age(x) >= 22))) : 'dating';
+          if (kind) Dr.scandal(x, kind, { other: G.Outsiders.alias(y, x), otherId: y.id });
         }
       });
       return;
@@ -489,7 +490,7 @@
     if (a.mood < 60) { v -= (60 - a.mood) * 0.5; if (a.mood < 35) reasons.push('mood'); }
     const wd = a.workDays || 0;
     if (wd > 24 || a.stats.stamina < 25) { v -= 20; reasons.push('overwork'); }
-    if (a.status === 'debuted' && wd === 0) { v -= 10; reasons.push('idle'); }
+    if (a.status === 'debuted' && wd === 0 && !a.leave) { v -= 10; reasons.push('idle'); }
     if (s.officeLevel >= D.MANAGER_MIN_LEVEL && G.Facility.isArtist(a) && !G.Company.managerOf(a)) { v -= 12; reasons.push('nomanager'); }
     if (a.datingBan > s.day) { v -= 18; reasons.push('dating'); }
     if (a.contract && a.contract.companyShare > 0.7) { v -= 8; reasons.push('pay'); }
@@ -503,7 +504,7 @@
   Dr.monthly = function () {
     const s = G.state;
     s.artists.forEach((a) => {
-      if (a.status === 'debuted' && a.contract && !a.contract.noRenew) {
+      if (a.status === 'debuted' && a.contract && !a.contract.noRenew && !a.leave) {
         const sat = Dr.satisfaction(a);
         a.satisfaction = sat.value;
         if (sat.value < 30 && sat.reasons.length && U.chance(0.55) && !s.eventQueue.some((e) => e.type === 'terminate' && e.artistId === a.id)) {
@@ -552,6 +553,8 @@
     // Đám cưới chưa diễn ra thì hoãn vô thời hạn
     (s.weddings || []).filter((w) => !w.done && (w.a === a.id || w.b === a.id)).forEach((w) => { w.done = true; G.Schedule.removeWork('wedding_' + w.a, s.day); });
     s.eventQueue = s.eventQueue.filter((e) => e.artistId !== a.id);
+    a.leave = null; a.home = null; a.label = null;
+    if (s.evalReport && reason === 'school') s.evalReport.rows = s.evalReport.rows.filter((r) => r.id !== a.id);
     a.wasDebuted = a.status === 'debuted';
     a.leftDay = s.day;
     a.prevAgency = s.ceo.companyName;
@@ -559,7 +562,7 @@
     a.status = a.wasDebuted ? 'debuted' : 'trainee';
     a.fandom = a.fandom || null;
     s.exArtists.push(a);
-    const why = { fire: 'bị cho thôi việc', dismiss: 'không vượt qua đợt đánh giá', quit: 'xin nghỉ vì chờ ra mắt quá lâu', terminate: 'chấm dứt hợp đồng trước hạn', expire: 'hết hạn hợp đồng và không gia hạn', retire: 'giải nghệ' }[reason] || 'rời công ty';
+    const why = { fire: 'bị cho thôi việc', dismiss: 'không vượt qua đợt đánh giá', quit: 'xin nghỉ vì chờ ra mắt quá lâu', terminate: 'chấm dứt hợp đồng trước hạn', school: 'trở lại trường học theo nguyện vọng của gia đình', expire: 'hết hạn hợp đồng và không gia hạn', retire: 'giải nghệ' }[reason] || 'rời công ty';
     A().diary(a, `Rời ${s.ceo.companyName} (${why}).`);
     if (reason !== 'retire' && (a.wasDebuted || a.publicized)) G.Social.news({ title: `${name} chính thức rời ${s.ceo.companyName}`, body: `Nghệ sĩ ${why}. Fan bày tỏ tiếc nuối.`, heat: 30 + Math.min(40, a.fans / 1500), tag: 'Tin nóng', force: a.wasDebuted });
     G.autosave();
@@ -587,14 +590,14 @@
     const chk = Dr.canPredebut(a);
     if (!chk.ok) return { ok: false, msg: chk.why };
     if (!G.canAfford(p.cost)) return { ok: false, msg: `Cần ${U.money(p.cost)}.` };
-    const start = G.Schedule.firstFree([a.id], p.days, s.day + 1);
+    const plan = G.Schedule.findPlan([a.id], [{ act: 'predebut', days: p.days }], s.day + 1), start = plan ? plan.start : null;
     if (start === null) return { ok: false, msg: 'Lịch quá kín.' };
     G.spend(p.cost, `${p.name} – ${A().name(a)}`);
     const w = G.Works.create({ kind: 'predebut', type: key, title: p.name, ref: { type: 'artist', id: a.id }, artistIds: [a.id], start, end: start + p.days - 1 });
-    G.Schedule.addWork(a.id, 'predebut', w.start, w.end, w.id);
+    G.Schedule.addWork(a.id, 'predebut', w.start, w.end, w.id, plan.slots[0]);
     A().diary(a, `Được giao dự án tiền ra mắt: ${p.name.toLowerCase()}.`);
     G.autosave();
-    return { ok: true, msg: `${A().name(a)} bắt đầu "${p.name}" từ ${U.fmtDM(start)}.` };
+    return { ok: true, msg: `${A().name(a)} bắt đầu "${p.name}" từ ${U.fmtDM(start)}, ${G.Schedule.timeText(plan.slots[0])} mỗi ngày.` };
   };
   Dr.completePredebut = function (w) {
     const a = A().byId(w.artistIds[0]);

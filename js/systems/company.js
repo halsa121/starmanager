@@ -279,7 +279,7 @@
         if (a.stats.stamina <= 30 + Math.round(m.skill * 10) && (!e || e.activity !== 'rest')) {
           G.Schedule.add(a.id, 'rest', s.day, s.day);
           logs.push(`${m.name} cho ${A().name(a)} nghỉ hôm nay để giữ sức.`);
-        } else if (!e) {
+        } else if (!e && !G.Schedule.hasPlan(a)) { // đã có thời khóa biểu thì cứ theo đó mà tập
           const act = G.Facility.trainWeakest(a, s.day, s.day + 6);
           if (act) logs.push(`${m.name} xếp ${D.ACTIVITIES[act].name.toLowerCase()} 7 ngày cho ${A().name(a)}.`);
         }
@@ -319,13 +319,15 @@
   };
   Co.unassign = (a) => { delete G.state.dorm.assign[a.id]; G.autosave(); };
   Co.autoDorm = function (a, s = G.state) {
-    if (s.dorm.assign[a.id] !== undefined) return true;
+    if (s.dorm.assign[a.id] !== undefined || a.home || a.label) return true;
     const rooms = Co.rooms(s);
     const pick = rooms.find((r) => r.gender === a.gender && r.members.length < r.beds) || rooms.find((r) => !r.members.length);
     if (!pick) return false;
     s.dorm.assign[a.id] = pick.idx;
     return true;
   };
+  /* Có chỗ ở: giường ký túc xá, nhà riêng hoặc ký túc xá của công ty con */
+  Co.housed = (a) => !!a.home || !!a.label || Co.roomOf(a) !== undefined;
   Co.roomOf = (a) => G.state.dorm.assign[a.id];
   Co.roommates = (a) => { const idx = Co.roomOf(a); return idx === undefined ? [] : Object.entries(G.state.dorm.assign).filter(([id, i]) => i === idx && id !== a.id).map(([id]) => A().byId(id)).filter(Boolean); };
   Co.upgradeDorm = function () {
@@ -343,6 +345,7 @@
   /* Hồi thể lực buổi sáng */
   Co.recovery = function (a) {
     const base = 25 + (a.talents.includes('iron') ? 5 : 0);
+    if (a.home || a.label) return base + 4;
     return Co.roomOf(a) === undefined ? base - D.NO_DORM_PENALTY : base + Co.dorm().bonus;
   };
   /* Bạn cùng phòng thân nhau dần, rất chậm */

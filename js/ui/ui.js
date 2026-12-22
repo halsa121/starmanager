@@ -164,6 +164,7 @@
     if (a.hospital) return '<span class="chip bg-[#FFD9DC]">🏥 Nằm viện</span>';
     if (a.recovery && a.recovery.ban) return '<span class="chip bg-[#FFD9DC]">⚠️ Tạm ngừng</span>';
     if (a.recovery) return '<span class="chip bg-sky2">🩹 Hồi phục</span>';
+    if (a.leave) return `<span class="chip bg-sky2">${U.esc(G.Leave.label(a))}</span>`;
     const g = G.Company && G.state && G.Company.groupOf(a);
     const gc = g ? ` <span class="chip bg-lav">👥 ${U.esc(g.name)}</span>` : '';
     const C = G.Career, tm = C.team(a), own = tm && g && tm.id === g.id;
@@ -176,10 +177,16 @@
   UI.activityLabel = function (a) {
     if (a.hospital) return `Nằm viện tới ${U.fmtDM(a.hospital.until)}`;
     if (a.recovery) return `${a.recovery.ban ? 'Tạm ngừng' : 'Hồi phục'} tới ${U.fmtDM(a.recovery.until)}`;
-    const e = G.Schedule.on(a.id, G.state.day);
-    if (!e) return 'Chưa có lịch';
-    const w = e.workId && G.Works.byId(e.workId);
-    return w ? `${D.ACTIVITIES[e.activity].short}: ${w.title}` : D.ACTIVITIES[e.activity].name;
+    if (a.leave) return `${G.Leave.label(a)} tới ${U.fmtDM(a.leave.until)}`;
+    // Đang làm gì ngay lúc này; giữa hai buổi thì nói buổi sắp tới
+    const Sc = G.Schedule, s = G.state, i = Sc.nowSlot();
+    const x = i === null ? null : Sc.at(a.id, s.day, i);
+    const name = (it) => { const w = it.e && it.e.workId && G.Works.byId(it.e.workId); return it.activity === 'school' ? Sc.schoolName(a) : w ? `${D.ACTIVITIES[it.activity].short}: ${w.title}` : D.ACTIVITIES[it.activity].name; };
+    if (x) return name(x);
+    if (i !== null) return i === D.EVENING ? 'Nghỉ ở nhà' : 'Buổi trống, đang nghỉ';
+    if (s.minute / 60 >= D.LUNCH[0] && s.minute / 60 < D.LUNCH[1]) return 'Nghỉ trưa';
+    const next = s.minute / 60 < 8 ? Sc.at(a.id, s.day, 0) : null;
+    return next ? `08:00 ${name(next)}` : 'Nghỉ ngơi';
   };
 
   /* Ô nhập tiền dạng số + hiển thị định dạng */

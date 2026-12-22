@@ -41,7 +41,7 @@
     const rest = (D.TOUR_REST || 0) - (s.day - last);
     if (rest > 0) miss.push(`Vừa kết thúc tour, nghỉ thêm ${rest} ngày`);
     if (G.Drama && F().members(e).some((m) => G.Drama.active(m).length) || G.Drama && G.Drama.active(e).length) miss.push('Đang dính scandal');
-    const ms = F().members(e);
+    const ms = F().active(e);
     const sta = ms.reduce((x, m) => x + m.stats.stamina, 0) / Math.max(1, ms.length);
     if (sta < (D.TOUR_MIN_STAMINA || 0)) miss.push(`Thể lực trung bình ${Math.round(sta)}/${D.TOUR_MIN_STAMINA}`);
     return miss;
@@ -76,7 +76,7 @@
     const miss = T.reqMiss(e, key);
     if (miss.length) return { ok: false, msg: `Chưa đủ điều kiện: ${miss.join(', ')}.` };
     if (T.active(e)) return { ok: false, msg: 'Đang có một tour chưa kết thúc.' };
-    const ids = F().members(e).map((m) => m.id);
+    const ids = F().active(e).map((m) => m.id);
     if (!avail(ids)) return { ok: false, msg: 'Có thành viên đang nằm viện hoặc hồi phục.' };
     stops = stops || T.plan(e, key);
     const est = T.estimate(e, key, scaleKey, stops);
@@ -88,7 +88,8 @@
     const first = start + t.prep;
     const st = stops.map((x, i) => ({ city: x.city, lang: x.lang, day: first + i * t.gap, done: false }));
     const w = W().create({ kind: 'tour', type: key, scale: scaleKey, title: `${t.name} – ${F().name(e)}`, ref: F().ref(e), artistIds: ids, start, end: st[st.length - 1].day, stops: st, cost: est.cost, est: est.rev, sold: 0, revenue: 0, fansGained: 0 });
-    ids.forEach((id) => { Sc().addWork(id, 'rehearse', start, first - 1, w.id); st.forEach((x) => Sc().addWork(id, 'tour', x.day, x.day, w.id)); });
+    const reh = Sc().bestSlots(ids, 'rehearse', null, start, first - 1).slots;
+    ids.forEach((id) => { Sc().addWork(id, 'rehearse', start, first - 1, w.id, reh); st.forEach((x) => Sc().addWork(id, 'tour', x.day, x.day, w.id)); });
     const [tt, bb] = U.pick(D.TOUR_NEWS.announce);
     G.Social.news({ title: fill(tt, { name: F().name(e), tour: t.name, n: st.length }), body: fill(bb, { region: t.region }), heat: 45 + D.TOUR_KEYS.indexOf(key) * 12, tag: 'Lưu diễn', ref: F().ref(e) });
     F().members(e).forEach((m) => A().diary(m, `Công ty chốt ${t.name}! ${st.length} điểm diễn, bắt đầu từ ${st[0].city} ngày ${U.fmtDM(st[0].day)}.`));
@@ -203,27 +204,27 @@
     const err = B.canReality(a, offer.type);
     if (err) return { ok: false, msg: err };
     if (offer.type === 'guest') {
-      const start = Sc().firstFree([a.id], offer.days, Math.max(fromDay || s.day + 1, s.day + 1));
+      const plan = Sc().findPlan([a.id], [{ act: 'reality', days: offer.days }], Math.max(fromDay || s.day + 1, s.day + 1)), start = plan ? plan.start : null;
       if (start === null) return { ok: false, msg: 'Lịch quá kín.' };
       const w = W().create({ kind: 'reality', type: 'guest', title: `Khách mời "${offer.show}"`, show: offer.show, ref: { type: 'artist', id: a.id }, artistIds: [a.id], start, end: start + offer.days - 1, pay: offer.pay });
-      Sc().addWork(a.id, 'reality', start, w.end, w.id);
+      Sc().addWork(a.id, 'reality', start, w.end, w.id, plan.slots[0]);
       a.realityOffers.list = a.realityOffers.list.filter((x) => x !== offer && x.show !== offer.show);
       A().diary(a, `Nhận lời làm khách mời "${offer.show}", quay ${offer.days} ngày từ ${U.fmtDM(start)}.`);
       G.autosave();
-      return { ok: true, work: w, msg: `Đã nhận lời: ${A().name(a)} quay "${offer.show}" từ ${U.fmtDM(start)} (${offer.days} ngày).` };
+      return { ok: true, work: w, msg: `Đã nhận lời: ${A().name(a)} quay "${offer.show}" từ ${U.fmtDM(start)} (${offer.days} ngày, ${Sc().timeText(plan.slots[0])}).` };
     }
     // Khách mời cố định: mỗi tuần quay một ngày
-    const first = Sc().firstFreeDays([a.id], Array.from({ length: offer.weeks }, (_, i) => i * 7), Math.max(fromDay || s.day + 2, s.day + 2));
+    const plan = Sc().findDays([a.id], Array.from({ length: offer.weeks }, (_, i) => i * 7), 'reality', Math.max(fromDay || s.day + 2, s.day + 2)), first = plan ? plan.start : null;
     if (first === null) return { ok: false, msg: 'Lịch quá kín.' };
     const eps = [];
     for (let i = 0; i < offer.weeks; i++) eps.push({ day: first + i * 7, done: false });
     const w = W().create({ kind: 'reality', type: 'fixed', title: `Khách mời cố định "${offer.show}"`, show: offer.show, ref: { type: 'artist', id: a.id }, artistIds: [a.id], start: first, end: eps[eps.length - 1].day, eps, perEp: offer.perEp, earned: 0, fansGained: 0 });
-    eps.forEach((ep) => Sc().addWork(a.id, 'reality', ep.day, ep.day, w.id));
+    eps.forEach((ep) => Sc().addWork(a.id, 'reality', ep.day, ep.day, w.id, plan.slots));
     a.realityOffers.list = a.realityOffers.list.filter((x) => x !== offer && x.show !== offer.show);
     A().diary(a, `Trở thành khách mời cố định của "${offer.show}" trong ${offer.weeks} tuần!`);
     G.Social.news({ title: `${A().name(a)} gia nhập dàn khách mời cố định "${offer.show}"`, body: `Chương trình ${offer.genre} được mong chờ nhất mùa này.`, heat: 34 + Math.min(20, a.fans / 5000), tag: 'Truyền hình', ref: F().ref(a) });
     G.autosave();
-    return { ok: true, work: w, msg: `${A().name(a)} quay "${offer.show}" mỗi ${U.weekday(first).toLowerCase()} trong ${offer.weeks} tuần.` };
+    return { ok: true, work: w, msg: `${A().name(a)} quay "${offer.show}" mỗi ${U.weekday(first).toLowerCase()}, ${Sc().timeText(plan.slots)}, trong ${offer.weeks} tuần.` };
   };
   function realityMoment(a, show) {
     const sc = a.stats.improv + U.ri(-15, 15);
@@ -303,7 +304,7 @@
     const SI = D.SURVIVAL_REQ.idol;
     if (e.fans < SI.fans) return `Cần ${F().fmt(SI.fans)} fan (hiện ${F().fmt(e.fans)})`;
     if ((e.reputation || 0) < SI.rep) return `Cần danh tiếng ${SI.rep} (hiện ${e.reputation || 0})`;
-    const ms = F().members(e);
+    const ms = F().active(e);
     if (!ms.every((m) => A().available(m))) return 'Có thành viên đang không khả dụng';
     return null;
   };
@@ -313,10 +314,10 @@
     if (!B.survivalOpen(type)) return { ok: false, msg: 'Mùa này công ty đã có người tham gia rồi.' };
     if (!ents.length) return { ok: false, msg: 'Chọn ít nhất một người tham gia.' };
     for (const e of ents) { const err = B.canSurvival(e, type); if (err) return { ok: false, msg: `${F().name(e)}: ${err}` }; }
-    const ids = ents.flatMap((e) => F().members(e).map((m) => m.id));
+    const ids = ents.flatMap((e) => F().active(e).map((m) => m.id));
     // Ca sĩ, nhóm nhạc chỉ ghi hình hai ngày mỗi tuần: chọn ngày mở màn để không buổi nào trùng việc đã nhận
     const tapes = Array.from({ length: def.weeks }, (_, k) => [k * 7 + 4, k * 7 + 5]).flat();
-    const start = type === 'trainee' ? Sc().firstFree(ids, def.weeks * 7, s.day + 3) : Sc().firstFreeDays(ids, tapes, s.day + 3);
+    const start = type === 'trainee' ? Sc().firstFree(ids, def.weeks * 7, s.day + 3) : ((Sc().findDays(ids, tapes, 'survival', s.day + 3, 'day') || {}).start ?? null);
     if (start === null) return { ok: false, msg: 'Lịch quá kín.' };
     const end = start + def.weeks * 7 - 1;
     const w = W().create({
@@ -325,7 +326,7 @@
     });
     if (type === 'trainee') {
       // Sống trong trại huấn luyện suốt mùa thi
-      ids.forEach((id) => Sc().addWork(id, 'survival', start, end, w.id));
+      ids.forEach((id) => Sc().addWork(id, 'survival', start, end, w.id, D.ALL_SLOTS));
       ents.forEach((a) => { if (!a.publicized) { a.publicized = true; A().diary(a, 'Tham gia show sống còn, mặt mình sắp lên sóng toàn quốc rồi!'); } });
     } else {
       // Mỗi tuần ghi hình hai ngày
@@ -502,23 +503,26 @@
      LIVESTREAM (1–2 giờ buổi tối, không chiếm cả ngày)
      s.lives = [{ id, artistId, day, hours, done }]
      =================================================================== */
+  /* Người lớn livestream 20:00; người dưới 18 tuổi livestream buổi chiều để không phạm giờ nghỉ tối */
+  B.liveSlot = (a, day) => (Sc().isMinor(a, day) || (G.Height && G.Height.noNight(a)) ? 3 : D.EVENING);
+  B.liveHour = (l) => ((l.slot ?? D.EVENING) === D.EVENING ? '20:00' : '16:00');
   B.canLive = function (a, day) {
-    const s = G.state;
+    const s = G.state, slot = B.liveSlot(a, day);
     if (!(a.status === 'debuted' || a.publicized)) return 'Cần công khai hoặc ra mắt trước';
-    if (G.Height && G.Height.noNight(a)) return 'Đang theo nội quy ngủ sớm (trước 22:00), không livestream buổi tối';
-    if (day < s.day || (day === s.day && s.minute >= 20 * 60)) return 'Đã quá giờ livestream hôm nay';
+    if (day < s.day || (day === s.day && s.minute >= (slot === D.EVENING ? 20 : 16) * 60)) return 'Đã quá giờ livestream hôm nay';
     if ((s.lives || []).some((l) => l.artistId === a.id && l.day === day)) return 'Ngày này đã có lịch livestream';
-    if (a.hospital && day < a.hospital.until) return 'Đang nằm viện';
-    return null;
+    if (day < Sc().backDay(a.id)) return a.hospital ? 'Đang nằm viện' : a.leave ? G.Leave.label(a) : 'Đang hồi phục';
+    const clash = Sc().clashes(a.id, [slot], day, day);
+    return clash.length ? Sc().clashText(clash) : null;
   };
   B.addLive = function (a, day, hours) {
     const s = G.state;
     const err = B.canLive(a, day);
     if (err) return { ok: false, msg: err };
     s.lives = (s.lives || []).filter((l) => !l.done || s.day - l.day < 30);
-    s.lives.push({ id: U.uid('lv'), artistId: a.id, day, hours: U.clamp(hours || 1, 1, 2), done: false });
+    s.lives.push({ id: U.uid('lv'), artistId: a.id, day, slot: B.liveSlot(a, day), hours: U.clamp(hours || 1, 1, 2), done: false });
     G.autosave();
-    return { ok: true, msg: `Đã hẹn livestream ${hours} giờ cho ${A().name(a)} lúc 20:00 ngày ${U.fmtDM(day)}.` };
+    return { ok: true, msg: `Đã hẹn livestream ${hours} giờ cho ${A().name(a)} lúc ${B.liveHour(s.lives[s.lives.length - 1])} ngày ${U.fmtDM(day)}.` };
   };
   B.livesOn = (id, day) => (G.state.lives || []).filter((l) => l.artistId === id && l.day === day);
   B.cancelLive = function (lid) { const s = G.state; s.lives = (s.lives || []).filter((l) => l.id !== lid); G.autosave(); };

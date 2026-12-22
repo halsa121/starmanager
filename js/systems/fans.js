@@ -21,6 +21,8 @@
 
   F.loyalty = (e) => (e.fandom ? e.fandom.loyalty : 25);
   F.isGroup = (e) => !!e.members;
+  /* Thành viên đang hoạt động: bỏ qua người tạm nghỉ dài hạn, để cả nhóm không phải dừng theo */
+  F.active = (e) => { const ms = F.members(e), on = ms.filter((m) => !m.leave); return on.length ? on : ms; };
   F.members = (e) => (F.isGroup(e) ? e.members.map((id) => G.Artists.byId(id)).filter(Boolean) : [e]);
   F.name = (e) => (F.isGroup(e) || e.kind ? e.name : G.Artists.name(e));
   const PAGES = { hongbien: () => ({ id: 'hongbien', kind: 'page', name: G.D.HONGBIEN.name, color: '#2F2F3A', icon: '🍿' }), fansite: () => ({ id: 'fansite', kind: 'page', name: G.D.FANSITE.name, color: '#B79CF0', icon: '📸' }) };
@@ -28,7 +30,7 @@
     if (!ref) return null;
     if (ref.type === 'group') return G.Company.group(ref.id);
     if (ref.type === 'rival') return G.Rivals ? G.Rivals.artist(ref.id) : null;
-    if (ref.type === 'agency') return G.Rivals ? G.Rivals.byId(ref.id) : null;
+    if (ref.type === 'agency') return (G.Rivals && G.Rivals.byId(ref.id)) || (G.state.labels || []).find((x) => x.id === ref.id || x.from === ref.id) || null;
     if (ref.type === 'page') return PAGES[ref.id] ? PAGES[ref.id]() : G.Media ? G.Media.page(ref.id) : null;
     return G.Artists.byId(ref.id);
   };
@@ -128,7 +130,7 @@
     // Dự án ủng hộ
     if (e.fanCore < 150) return;
     const bday = isBirthday(e, s.day);
-    const working = F.members(e).some((m) => { const act = G.Schedule.todayActivity(m); return act && D.ACTIVITIES[act].work; });
+    const working = F.members(e).some((m) => { return !!G.Schedule.workOn(m.id, s.day); });
     let pick = null;
     if (bday && fd.loyalty >= 25) pick = SUPPORT[1];
     else if (U.chance(0.015 + fd.loyalty / 2500)) {

@@ -252,7 +252,7 @@
       A().diary(a, `Em và ${A().name(b)} chia tay rồi.`);
       lines.push(`💔 Áp lực quá lớn, ${A().name(a)} và ${A().name(b)} đã chia tay.`);
     } else if (r < 0.48 && a.status === 'debuted') {
-      Dr().scandal(a, 'dating', { other: G.Outsiders.alias(b, a), sev: 2 });
+      Dr().scandal(a, 'dating', { other: G.Outsiders.alias(b, a), otherId: b.id, sev: 2 });
       const [t, body] = U.pick(D.MARRIAGE_NEWS.oppose);
       G.Social.news({ title: t.replace(/\{a\}/g, A().name(a)).replace(/\{company\}/g, s.ceo.companyName), body, heat: 75, tag: 'Scandal', ref: F().ref(a), force: true });
       lines.push('📰 Chuyện tình bị lộ ra ngoài, báo chí đưa tin rầm rộ.');
@@ -404,7 +404,7 @@
   };
   Rm.daily = function () {
     const s = G.state;
-    if (s.day - (s.lastRoommateDay ?? -99) < 3 || !U.chance(0.35)) return;
+    if (s.day - (s.lastRoommateDay ?? -99) < 9 || !U.chance(0.2)) return; // chuyện phòng ngủ chỉ thỉnh thoảng mới hiện lên
     const pairs = Rm.pairs();
     if (!pairs.length) return;
     const [a, b] = U.pick(pairs);
@@ -482,7 +482,7 @@
     },
     {
       key: 'ac', cat: 'Công ty', icon: '🥵',
-      need: () => { const c = avail().filter((a) => { const act = G.Schedule.todayActivity(a); return act && D.ACTIVITIES[act].room && !D.ACTIVITIES[act].work; }); return c.length ? { ms: c } : null; },
+      need: () => { const c = avail().filter((a) => { const x = G.Schedule.at(a.id, G.state.day, 2); return x && !x.lock && D.ACTIVITIES[x.activity].room && !D.ACTIVITIES[x.activity].work; }); return c.length ? { ms: c } : null; },
       text: () => 'Điều hòa phòng tập hỏng giữa trưa, nhiệt độ trong phòng lên tới 36 độ. Mọi người mồ hôi nhễ nhại, có bạn đã hoa mắt.',
       choices: [
         { label: '🔧 Gọi thợ sửa gấp', desc: 'Tốn 8.000.000₫ · mọi thứ bình thường', fx: () => { G.spend(8000000, 'Sửa điều hòa phòng tập'); return ['🔧 Thợ tới trong 30 phút, phòng mát lại rồi.']; } },
@@ -567,7 +567,7 @@
       const ctx = ev.need();
       if (!ctx) continue;
       s.lastRandomEv = s.day;
-      s.randomEvRecent = [ev.key].concat(recent).slice(0, 5);
+      s.randomEvRecent = [ev.key].concat(recent).slice(0, 9);
       const ids = {};
       Object.entries(ctx).forEach(([k, v]) => { ids[k] = Array.isArray(v) ? v.map((x) => (x && x.id ? x.id : x)) : v && v.id ? v.id : v; });
       s.eventQueue.push({ type: 'randomEv', key: ev.key, ctx: ids });
@@ -581,7 +581,7 @@
     const ctx = {};
     for (const [k, v] of Object.entries(ev.ctx || {})) {
       if (Array.isArray(v)) { ctx[k] = v.map((id) => any(id)).filter(Boolean); if (!ctx[k].length) return null; }
-      else if (typeof v === 'string' && /^(a|rv)_/.test(v)) { ctx[k] = any(v); if (!ctx[k]) return null; }
+      else if (typeof v === 'string' && /^(a|rv|f2)_/.test(v)) { ctx[k] = any(v); if (!ctx[k]) return null; }
       else ctx[k] = v;
     }
     return { def, ctx };

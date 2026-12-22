@@ -143,7 +143,8 @@
   }
 
   /* ---------- Lịch ---------- */
-  const COL = 40, ROW = 46, NAMEW = 78;
+  const COL = 40, LANE = 13, ROW = LANE * 5 + 6, NAMEW = 78; // mỗi hàng có 5 làn: 4 buổi ban ngày và buổi tối
+  let calDay = null; // ngày đang xem ở bảng theo buổi
   function calendar() {
     const s = G.state;
     const el = appShell('Lịch', 'bg-peach', '<button class="btn btn-sm" data-today>Hôm nay</button>');
@@ -174,11 +175,15 @@
             <div><label class="field-label" for="calStart">Bắt đầu</label><input class="field px-2 py-1.5 text-xs" type="date" id="calStart" name="start" min="${U.isoOf(today)}" value="${U.isoOf(today)}" /></div>
             <div><label class="field-label" for="calEnd">Kết thúc</label><input class="field px-2 py-1.5 text-xs" type="date" id="calEnd" name="end" min="${U.isoOf(today)}" value="${U.isoOf(today + 6)}" /></div>
           </div>
+          <p class="field-label">Buổi trong ngày</p><div data-slots></div>
           <p class="field-error hidden" data-err></p>
           <button class="btn btn-peach w-full" type="submit" ${artists.length ? '' : 'disabled'}>Thêm vào lịch</button>
         </form>
       </details>
-      ${artists.length ? '<button class="btn btn-sky mx-3 mt-2" style="width:calc(100% - 1.5rem)" data-vac>🏖️ Cho nghệ sĩ đi nghỉ dưỡng</button>' : ''}
+      ${artists.length ? `<section class="mx-3 mt-3 px-card bg-white p-2">
+        <div class="flex items-center gap-2"><button class="btn btn-sm px-2" data-dprev aria-label="Ngày trước">‹</button><p class="flex-1 text-center text-[13px] font-extrabold" data-dtitle></p><button class="btn btn-sm px-2" data-dnext aria-label="Ngày sau">›</button></div>
+        <div class="mt-2 max-h-[300px] space-y-2 overflow-y-auto" data-daylist></div></section>` : ''}
+      ${artists.length ? '<button class="btn btn-sky mx-3 mt-2" style="width:calc(100% - 1.5rem)" data-vac>🏖️ Cho nghệ sĩ đi nghỉ dưỡng</button><button class="btn btn-lav mx-3 mt-1.5" style="width:calc(100% - 1.5rem)" data-fam>🎪 Sự kiện đại gia đình</button>' : ''}
       <div class="mx-3 mt-3 flex flex-wrap gap-1">${D.ACTIVITY_KEYS.map((k) => `<span class="chip" style="background:${D.ACTIVITIES[k].color}">${D.ACTIVITIES[k].short}</span>`).join('')}<span class="chip hatch bg-[#FF9AA2]">Nằm viện</span><span class="chip hatch bg-[#BFD7EA]">Hồi phục</span><span class="chip border-dashed bg-white/60">⏳ Chờ xếp</span></div>
       
       <div class="relative mx-3 mt-2 overflow-x-auto rounded-xl border-[3px] border-ink bg-white" data-scroll>
@@ -215,22 +220,26 @@
         </div>
         <div class="tl-grid relative" style="width:${trackW}px">
           <div class="absolute inset-y-0 bg-butter/60" style="left:${todayX}px;width:${COL}px"></div>
+          ${[1, 2, 3, 4].map((i) => `<div class="absolute inset-x-0 border-t ${i === 2 || i === 4 ? 'border-ink/20' : 'border-ink/5'}" style="top:${3 + i * LANE}px"></div>`).join('')}
+          ${schoolBand(a, from, to)}
         </div>
       </div>`);
       row.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 24, A().expression(a), 'shrink-0 rounded bg-cream'));
       const track = row.querySelector('.tl-grid');
-      const bar = (start, end, label, style, cls, onClick) => {
+      const lanes = (e) => { const sl = G.Schedule.rawSlots(e).slice().sort((x, y) => x - y); return [3 + sl[0] * LANE, (sl[sl.length - 1] - sl[0] + 1) * LANE - 1]; };
+      const bar = (start, end, label, style, cls, onClick, box = [3, LANE * 5 - 1]) => {
         const s0 = Math.max(start, from), e0 = Math.min(end, to);
         if (e0 < s0) return;
-        const b = U.el(`<button class="tl-bar ${cls}" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:8px;height:${ROW - 16}px;${style}" title="${U.esc(label)} · ${U.fmtDate(start)} → ${U.fmtDate(end)}">
+        const b = U.el(`<button class="tl-bar ${cls}" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:${box[0]}px;height:${box[1]}px;${style}" title="${U.esc(label)} · ${U.fmtDate(start)} → ${U.fmtDate(end)}">
           <span class="truncate">${U.esc(label)} · ${U.fmtDM(start)}–${U.fmtDM(end)}</span></button>`);
+        if (box[1] < 20) b.classList.add('tl-thin');
         if (onClick) b.onclick = onClick;
         track.appendChild(b);
       };
       const list = G.Schedule.forArtist(a.id);
       list.filter((e) => !e.workId).forEach((e) => {
         const act = D.ACTIVITIES[e.activity];
-        bar(e.start, e.end, e.lang ? `${act.short} ${e.lang.replace('Tiếng ', '')}` : act.short, `background:${act.color}`, e.end < today ? 'opacity-50' : '', () => scheduleDetail(e));
+        bar(e.start, e.end, e.lang ? `${act.short} ${e.lang.replace('Tiếng ', '')}` : act.short, `background:${act.color}`, e.end < today ? 'opacity-50' : '', () => scheduleDetail(e), lanes(e));
       });
       // Lịch công việc nằm đè lên lịch tập, mảnh hơn
       list.filter((e) => e.workId).forEach((e) => {
@@ -238,10 +247,10 @@
         const w = G.Works.byId(e.workId);
         const s0 = Math.max(e.start, from), e0 = Math.min(e.end, to);
         if (e0 < s0) return;
-        const soft = e.activity === 'filming' || e.activity === 'cinetour';
         const pgx = !w && String(e.workId).startsWith('pg_') && G.ProjectGroup ? G.ProjectGroup.byId(e.workId.slice(3)) : null;
         const wl = w ? (w.kind === 'survival' && w.status === 'active' && G.Broadcast.survivalStatus ? `${w.title} · ${G.Broadcast.survivalStatus(w, null).round}` : w.title) : pgx ? `Nhóm dự án ${pgx.name}` : null;
-        const b = U.el(`<button class="tl-bar ${e.end < today ? 'opacity-50' : ''}" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:${soft ? 4 : 14}px;height:${soft ? 12 : ROW - 20}px;background:${act.color};outline:2px dashed #3B2B2B;outline-offset:-4px" title="${U.esc(wl || act.name)}"><span class="truncate">${act.icon} ${U.esc(wl || act.short)}</span></button>`);
+        const b = U.el(`<button class="tl-bar ${e.end < today ? 'opacity-50' : ''}" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:${lanes(e)[0]}px;height:${lanes(e)[1]}px;background:${act.color};border-width:2px;box-shadow:inset 0 0 0 1px #3B2B2B" title="${U.esc(wl || act.name)} · ${G.Schedule.timeText(G.Schedule.rawSlots(e))}"><span class="truncate">${act.icon} ${U.esc(wl || act.short)}</span></button>`);
+        if (lanes(e)[1] < 20) b.classList.add('tl-thin');
         b.onclick = () => scheduleDetail(e);
         track.appendChild(b);
       });
@@ -250,7 +259,8 @@
         const s0 = Math.max(sl.start, from), e0 = Math.min(sl.end, to);
         if (e0 < s0) return;
         const act = D.ACTIVITIES[sl.act];
-        const b = U.el(`<button class="tl-bar" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:8px;height:${ROW - 16}px;background:${act.color}66;border-style:dashed;color:#3B2B2B" title="Chưa xếp: ${U.esc(G.Works.slotLabel(w, sl))}"><span class="truncate">⏳ ${U.esc(act.short)} · chưa xếp</span></button>`);
+        const b = U.el(`<button class="tl-bar" style="left:${(s0 - from) * COL + 2}px;width:${(e0 - s0 + 1) * COL - 4}px;top:${lanes(sl)[0]}px;height:${lanes(sl)[1]}px;background:${act.color}66;border-style:dashed;color:#3B2B2B" title="Chưa xếp: ${U.esc(G.Works.slotLabel(w, sl))}"><span class="truncate">⏳ ${U.esc(act.short)} · chưa xếp</span></button>`);
+        if (lanes(sl)[1] < 20) b.classList.add('tl-thin');
         b.onclick = (ev) => { ev.stopPropagation(); G.SchedUI.dayModal(a, Math.max(sl.start, today), calendar); };
         track.appendChild(b);
       });
@@ -262,16 +272,39 @@
         const x = (ev.clientX - box.left) * (track.offsetWidth / box.width); // khung có thể đang được phóng to
         const day = from + Math.floor(x / COL);
         if (day < today) { UI.toast('Ngày đã qua, không xếp lịch được nữa.'); return; }
-        if (a.hospital && day < a.hospital.until) { UI.toast(`${A().name(a)} đang nằm viện tới ${U.fmtDate(a.hospital.until)}.`, 'warn'); return; }
-        G.SchedUI.dayModal(a, day, calendar);
+        const lane = U.clamp(Math.floor(((ev.clientY - box.top) * (track.offsetHeight / box.height) - 3) / LANE), 0, 4);
+        G.SchedUI.dayModal(a, day, calendar, null, lane);
       });
       track.classList.add('cursor-pointer');
       if (a.hospital) bar(a.hospital.start, a.hospital.until - 1, 'Nằm viện', 'background:#FF9AA2', 'hatch', null);
       if (a.recovery) bar(a.recovery.start, a.recovery.until - 1, a.recovery.ban ? 'Tạm ngừng' : 'Hồi phục', 'background:#BFD7EA', 'hatch', null);
+      if (a.leave) bar(a.leave.start, a.leave.until - 1, G.Leave.label(a), 'background:#CFE3F7', 'hatch', null);
       rows.appendChild(row);
     });
 
+    // Bảng theo buổi của từng ngày
+    const dl = el.querySelector('[data-daylist]');
+    if (dl) {
+      if (calDay === null || calDay < today) calDay = today;
+      const drawDay = () => {
+        el.querySelector('[data-dtitle]').textContent = `${calDay === today ? 'Hôm nay, ' : ''}${U.weekday(calDay)} ${U.fmtDate(calDay)}`;
+        el.querySelector('[data-dprev]').disabled = calDay <= today;
+        dl.innerHTML = '';
+        artists.forEach((a) => {
+          const r = U.el(`<div><div class="mb-0.5 flex items-center justify-between"><span class="text-[11px] font-extrabold">${U.esc(A().name(a))}</span><button class="text-[10px] font-extrabold text-[#7C5CFF] underline" data-p>Thời khóa biểu</button></div></div>`);
+          r.querySelector('[data-p]').onclick = () => G.SlotUI.plan(a, calendar);
+          r.appendChild(G.SlotUI.strip(a, calDay, (i, x) => { if (x && x.e && x.e.workId) scheduleDetail(x.e); else G.SchedUI.dayModal(a, calDay, calendar, null, i); }));
+          dl.appendChild(r);
+        });
+      };
+      el.querySelector('[data-dprev]').onclick = () => { calDay = Math.max(today, calDay - 1); drawDay(); };
+      el.querySelector('[data-dnext]').onclick = () => { calDay++; drawDay(); };
+      drawDay();
+    }
+
     const vb = el.querySelector('[data-vac]');
+    const fb = el.querySelector('[data-fam]');
+    if (fb) fb.onclick = () => G.V6UI.family();
     if (vb) vb.onclick = () => G.V5UI.vacation({ after: calendar });
     const ph = el.querySelector('[data-pending]');
     if (ph) pending.forEach(({ w, sl }) => ph.appendChild(G.SchedUI.slotRow(w, sl, calendar)));
@@ -286,17 +319,34 @@
     const startIn = form.start, endIn = form.end;
     startIn.addEventListener('change', () => { if (endIn.value < startIn.value) endIn.value = startIn.value; endIn.min = startIn.value; err.classList.add('hidden'); });
     endIn.addEventListener('change', () => err.classList.add('hidden'));
+    const picked = new Set(D.DAY_SLOTS);
+    const drawSlots = () => {
+      const x = U.dayFromIso(startIn.value) ?? today, h = form.querySelector('[data-slots]'), a = A().byId(form.artist.value);
+      h.innerHTML = '';
+      if (a) h.appendChild(G.SlotUI.picker({ people: [a], start: x, end: form.act.value.startsWith('lang:') ? x + 13 : Math.max(x, U.dayFromIso(endIn.value) ?? x), value: picked }));
+    };
+    [startIn, endIn, form.artist, form.act].forEach((i) => i.addEventListener('change', () => { if (i === form.artist) D.DAY_SLOTS.forEach((k) => picked.add(k)); drawSlots(); }));
+    drawSlots();
     form.act.addEventListener('change', () => { el.querySelector('[data-langnote]').classList.toggle('hidden', !form.act.value.startsWith('lang:')); endIn.disabled = form.act.value.startsWith('lang:'); });
     form.onsubmit = (e) => {
       e.preventDefault();
       const st = U.dayFromIso(startIn.value), en = U.dayFromIso(endIn.value);
       if (st === null || en === null) { err.textContent = 'Chọn đầy đủ ngày bắt đầu và kết thúc.'; err.classList.remove('hidden'); return; }
       const v = form.act.value;
-      const r = v.startsWith('lang:') ? G.Schedule.addLang(form.artist.value, v.slice(5), st) : G.Schedule.add(form.artist.value, v, st, en);
+      if (!picked.size) { err.textContent = 'Chọn ít nhất một buổi.'; err.classList.remove('hidden'); return; }
+      const r = v.startsWith('lang:') ? G.Schedule.addLang(form.artist.value, v.slice(5), st, [...picked]) : G.Schedule.add(form.artist.value, v, st, en, [...picked]);
       if (!r.ok) { err.textContent = r.msg; err.classList.remove('hidden'); return; }
       UI.toast('✅ ' + r.msg, 'ok');
       calendar();
     };
+  }
+
+  /* Giờ học buổi sáng thứ Hai – thứ Sáu của người dưới 18 tuổi: một dải nền lặp lại theo tuần */
+  function schoolBand(a, from, to) {
+    const end = Math.min(to + 1, G.Schedule.adultDay(a));
+    if (end <= from) return '';
+    const mon = from - ((U.dayToDate(from).getUTCDay() + 6) % 7), x = (mon - from) * COL;
+    return `<div class="pointer-events-none absolute overflow-hidden" style="left:0;width:${(end - from) * COL}px;top:3px;height:${LANE * 2 - 1}px" title="Giờ học văn hóa"><div class="absolute inset-y-0" style="left:${x}px;right:0;opacity:.75;background:repeating-linear-gradient(90deg,${D.ACTIVITIES.school.color} 0 ${5 * COL}px,transparent ${5 * COL}px ${7 * COL}px)"></div></div>`;
   }
 
   function scheduleDetail(e) {
@@ -313,7 +363,8 @@
       </div>
       <p>📅 Bắt đầu: <b>${U.weekday(e.start)}, ${U.fmtDate(e.start)}</b></p>
       <p>🏁 Kết thúc: <b>${U.weekday(e.end)}, ${U.fmtDate(e.end)}</b></p>
-      <p>⏱️ Thời lượng: <b>${e.end - e.start + 1} ngày</b> · ${D.SESSION_HOURS.length} buổi/ngày</p>
+      <p>⏱️ Thời lượng: <b>${e.end - e.start + 1} ngày</b> · mỗi ngày ${G.Schedule.lengthText(G.Schedule.rawSlots(e))}</p>
+      <p>🕘 Giờ: <b>${G.Schedule.timeText(G.Schedule.rawSlots(e))}</b></p>
       ${w ? `<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1 text-xs font-bold text-ink/70">${w.contract ? `Đã ký hợp đồng số ${String(w.contract.no).padStart(3, '0')}/HĐQB.<span class="note">Vắng mặt sẽ phải bồi thường ${Math.round((D.DEAL_PENALTY || 0.3) * 100)}% thù lao và bị báo chí chỉ trích.</span>` : 'Lịch công việc đã nhận, không thể tự hủy.<span class="note">Vắng mặt sẽ bị báo chí chỉ trích.</span>'}<span class="note">Ngày có công việc thì nghệ sĩ đi làm thay vì tập.</span></p>` : ''}
       <div class="flex gap-2 pt-2">
         <button class="btn flex-1" data-close>Đóng</button>

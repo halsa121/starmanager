@@ -27,16 +27,30 @@
   St.nightly = function (a) {
     const s = G.state;
     if (a.hospital) { St.add(a, -1.5); a.workStreak = 0; return; }
-    const e = Sc().on(a.id, s.day), key = e ? e.activity : null, act = key && D.ACTIVITIES[key];
-    if (key === 'vacation') { a.workStreak = 0; a.burn = 0; return; } // kỳ nghỉ tính riêng
-    if (!act) { St.add(a, -4); a.workStreak = 0; }
-    else {
-      const [n, cap] = D.STRESS_ACT[key] || (act.work ? [2, 75] : act.restore ? D.STRESS_ACT.rest : D.STRESS_TRAIN);
-      a.workStreak = n > 0.5 ? (a.workStreak || 0) + 1 : 0;
-      const mgr = G.Company.managerOf(a);
-      St.add(a, n * (n > 0 && mgr ? (mgr.retired ? 0.7 : 0.85) : 1), cap);
-      if (a.workStreak > D.STRESS_STREAK) St.add(a, Math.min(2.5, (a.workStreak - D.STRESS_STREAK) * 0.25), 82);
-    }
+    if (a.leave) { St.add(a, -(a.leave.type === 'school' ? 1.2 : 1.8)); a.workStreak = 0; a.burn = 0; return; } // đang tạm nghỉ dài hạn
+    // Cộng dồn theo từng buổi: bốn buổi ban ngày bằng một ngày đủ, buổi tối tính thêm
+    const items = Sc().day(a.id, s.day), keys = items.map((x) => (x ? x.activity : null));
+    if (keys.includes('vacation')) { a.workStreak = 0; a.burn = 0; return; } // kỳ nghỉ tính riêng
+    let up = 0, down = 0, cap = 0, busy = 0;
+    keys.forEach((key, i) => {
+      const act = key && D.ACTIVITIES[key];
+      if (!act) { down += i === D.EVENING ? D.STRESS_FREE_NIGHT : D.STRESS_FREE; return; }
+      const [n, c] = D.STRESS_ACT[key] || (act.work ? [2, 75] : act.restore ? D.STRESS_ACT.rest : D.STRESS_TRAIN);
+      if (n <= 0) { down -= n / 4; return; }
+      if (i < D.EVENING && key !== 'school') busy++; // giờ học ở trường không tính là kín lịch
+      up += n / 4 * (i === D.EVENING ? 1.6 : 1) * (act.work ? 1.25 : 1); cap = Math.max(cap, c);
+    });
+    if (busy >= 4) up += keys[D.EVENING] && !D.ACTIVITIES[keys[D.EVENING]].lock ? D.STRESS_PACKED_NIGHT : D.STRESS_PACKED;
+    // Tối được ở nhà, sáng được gặp bạn cùng lớp: tinh thần hồi lại dần
+    const eve = keys[D.EVENING];
+    if (a.mood < 60 && (!eve || eve === 'selfstudy') && U.chance(0.6)) a.mood++;
+    if (a.mood < 60 && keys.includes('school') && U.chance(0.4)) a.mood++;
+    if (busy >= 4) a.stats.stamina = U.clamp(a.stats.stamina - D.PACKED_DRAIN, 0, 100); // cả ngày không có lúc nghỉ
+    a.workStreak = busy >= 3 ? (a.workStreak || 0) + 1 : 0;
+    const mgr = G.Company.managerOf(a);
+    if (up) St.add(a, up * (mgr ? (mgr.retired ? 0.7 : 0.85) : 1), Math.min(100, cap + (busy >= 4 ? 8 : 0)));
+    if (down) St.add(a, -down);
+    if (a.workStreak > D.STRESS_STREAK) St.add(a, Math.min(2.5, (a.workStreak - D.STRESS_STREAK) * 0.25), 82);
     if (G.Drama && G.Drama.serious(a)) St.add(a, 2.2);
     if (a.mood < 30) St.add(a, 1, 85);
     if (a.stats.stamina < 25) St.add(a, 1, 85);
@@ -167,7 +181,7 @@
     s.artists.filter(pub).forEach((a) => Object.keys(a.closeness).forEach((id) => {
       if (id === 'ceo' || a.closeness[id] < D.HEART_CRUSH) return;
       const b = G.Drama.any(id);
-      if (!b || !pub(b) || (!b.rival && b.id < a.id) || !A().canLove(a, b) || G.Drama.bond(a, b) === 'dislike') return;
+      if (!b || !pub(b) || (!b.rival && b.id < a.id) || !A().canLove(a, b) || G.Drama.bond(a, b) === 'dislike' || G.Couple.known(a, b)) return;
       pairs.push([a, b]);
     }));
     if (!pairs.length || !U.chance(Math.min(0.02, pairs.length * 0.004))) return;
