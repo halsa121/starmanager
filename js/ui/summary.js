@@ -174,18 +174,22 @@
     if (!w) { done(); return; }
     const c = w.casting;
     const t = D.ACTING_TYPES[c.type];
-    const overlap = G.Works.active().some((x) => x.kind === 'acting' && x.artistIds.includes(a.id));
+    const span = G.Works.shootSpan(c);
+    const overlaps = G.Works.filmOverlaps(a.id, span.start, span.end);
+    const clash = overlaps.filter((o) => o.bad);
+    const listOf = (xs) => xs.map((o) => `trùng ${o.days} ngày với "${U.esc(o.w.film || o.w.title)}"`).join(', ');
     const detail = `<div class="rounded-xl border-[3px] border-ink bg-white p-2">
       <p class="text-sm font-extrabold">${U.esc(t.name)} "${U.esc(c.title)}"</p>
       <p class="mb-2 text-[11px] font-bold text-ink/60">Thể loại ${U.esc(c.genre)} · Vai ${U.esc(c.role.toLowerCase().replace(/^vai /, ""))}</p>
       ${UI.infoGrid([
         ['Cát-xê', U.moneyShort(c.pay), 'bg-butter'],
-        ['Khởi quay', U.fmtDM(Math.max(c.shootStart || 0, G.state.day + 2)), 'bg-peach'],
+        ['Khởi quay', U.fmtDM(span.start), 'bg-peach'],
         ['Thời gian quay', c.type === 'drama' ? `${c.episodes} tập · ${c.days} ngày` : c.type === 'film' ? U.duration(c.days) : '1 ngày', 'bg-white'],
         ['Thanh toán', '30% khi nhận · 70% khi xong', 'bg-white'],
         [c.tour ? 'Cine tour' : 'Fan dự kiến', c.tour ? `${c.tour} ngày sau đóng máy` : `+${G.Fans.fmt(t.fans * 0.6)}–${G.Fans.fmt(t.fans * 1.5)}`, 'bg-lav'],
       ])}
-      ${overlap ? `<p class="mt-2 rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1 text-[11px] font-bold text-rose">⚠️ ${U.esc(A().name(a))} đang có phim khác. Nhận thêm sẽ mất ${D.MULTI_FILM_REP} danh tiếng và tăng antifan.</p>` : ''}
+      ${clash.length ? `<p class="mt-2 rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1 text-[11px] font-bold text-rose">⚠️ ${U.esc(A().name(a))} sẽ quay ${clash.length + 1} phim cùng lúc: ${listOf(clash)}. Nhận vai này sẽ mất ${D.MULTI_FILM_REP} danh tiếng và tăng antifan.</p>`
+        : overlaps.length ? `<p class="mt-2 rounded-lg border-2 border-ink/60 bg-mint px-2 py-1 text-[11px] font-bold">✅ Lịch quay ${listOf(overlaps)}, không quá ${D.FILM_OVERLAP_OK} ngày nên không bị chỉ trích.</p>` : ''}
     </div>`;
     const accept = (place) => {
       const r = G.Works.acceptRole(w);

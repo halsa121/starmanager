@@ -37,7 +37,8 @@ js/
   data/nameData.js            ← tên và quê quán (Việt Nam, Hàn, Nhật, Thái, Trung, Mỹ)
   sprites/aseprite.js         ← nạp PNG Aseprite theo manifest
   sprites/characterRenderer.js← nhân vật chibi pixel 32×48 (dự phòng) + hoạt ảnh thở/chớp mắt
-  sprites/roomRenderer.js     ← 6 phòng tầng hầm 192×128 (dự phòng)
+  sprites/roomRenderer.js     ← 6 phòng công ty 288×192, trần và cửa sổ đổi theo cấp trụ sở (dự phòng)
+  sprites/pixelIcons.js       ← bộ icon pixel 16×16 vẽ tay thay emoji
   sprites/icons.js            ← icon ứng dụng 12×12 + hình nền điện thoại
   systems/artists.js          ← tạo nghệ sĩ, tập luyện, sức khỏe, thân thiết, ra mắt
   systems/schedule.js         ← lịch trình theo ngày
@@ -70,3 +71,8 @@ tools/sprite-exporter.html    ← xuất sprite sheet mẫu đúng quy cách đ�
 BMI được tính ngầm (không hiển thị). Khi BMI nằm trong khoảng 23,0–24,9, game bật sự kiện bắt buộc chọn phương án giảm cân.
 
 Phím tắt: **Phím cách** để dừng hoặc chạy tiếp thời gian trên màn hình văn phòng.
+
+## Font chữ
+
+- **Playwrite Deutschland Grundschrift** (Google Fonts, giấy phép OFL): chữ thường. Nhúng sẵn ở `assets/fonts/` vì bản CDN của Google không phục vụ các chữ có dấu tiếng Việt.
+- **VT323** (Google Fonts): tiêu đề, đồng hồ, con số.

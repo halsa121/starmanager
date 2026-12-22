@@ -1,199 +1,282 @@
-/* Nền phòng pixel art 192x128 (tầng hầm). Có ảnh Aseprite thì dùng ảnh. */
+/* Phòng trong công ty, pixel art 288x192: khối bo tròn, viền cùng tông màu, bóng đổ nhẹ, ánh sáng ấm.
+   Trần và cửa sổ thay đổi theo cấp trụ sở (tầng hầm → tòa nhà). Có ảnh Aseprite thì dùng ảnh. */
 (function () {
   const G = (window.G = window.G || {});
-  const RW = 192, RH = 128;
-  const FLOOR_Y = 85;
+  const RW = 288, RH = 192;
+  const FY = 126; // mép trên của sàn
 
   let ctx;
-  const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   const px = (x, y, c) => r(x, y, 1, 1, c);
-  const box = (x, y, w, h, fill, line = '#3B2B2B') => { r(x, y, w, h, line); r(x + 1, y + 1, w - 2, h - 2, fill); };
 
-  function shell(wall, wallDark, floorA, floorB) {
-    // Tường
-    r(0, 0, RW, FLOOR_Y, wall);
-    r(0, 64, RW, 19, wallDark);
-    for (let x = 4; x < RW; x += 12) r(x, 64, 1, 19, 'rgba(59,43,43,.10)');
-    r(0, 63, RW, 1, 'rgba(59,43,43,.25)');
-    // Trần bê tông + ống nước lộ thiên
-    r(0, 0, RW, 5, '#8C7F7A'); r(0, 5, RW, 1, '#6E625D');
-    r(0, 7, RW, 4, '#C2B4AA'); r(0, 7, RW, 1, '#E2D6CC'); r(0, 10, RW, 1, '#8F8178');
-    for (let x = 20; x < RW; x += 46) { r(x, 6, 4, 6, '#8F8178'); r(x, 6, 4, 1, '#B9AAA0'); }
-    r(4, 11, 4, 72, '#C2B4AA'); r(4, 11, 1, 72, '#E2D6CC'); r(7, 11, 1, 72, '#8F8178');
-    r(3, 30, 6, 3, '#8F8178');
-    // Cửa sổ nhỏ sát trần (nhìn ra mặt đất)
-    box(146, 14, 30, 16, '#CFEBFF', '#6B5A52');
-    r(147, 25, 28, 4, '#8BCF8B'); r(147, 25, 28, 1, '#A8E0A0');
-    for (let x = 149; x < 174; x += 5) px(x, 24, '#6DBA6D');
-    r(160, 15, 1, 14, '#6B5A52');
-    ctx.fillStyle = 'rgba(255,248,210,.22)';
-    ctx.beginPath(); ctx.moveTo(147, 30); ctx.lineTo(175, 30); ctx.lineTo(150, 110); ctx.lineTo(110, 110); ctx.closePath(); ctx.fill();
-    // Chân tường
-    r(0, 82, RW, 3, '#6B5A52'); r(0, 82, RW, 1, '#8A776D');
-    // Sàn
-    r(0, FLOOR_Y, RW, RH - FLOOR_Y, floorA);
-    for (let y = FLOOR_Y + 7, i = 0; y < RH; y += 8, i++) {
-      r(0, y, RW, 1, floorB);
-      for (let x = (i % 2) * 16 + 6; x < RW; x += 32) r(x, y - 7, 1, 7, floorB);
+  /* Pha màu: k < 0 tối hơn, k > 0 sáng hơn */
+  function tone(hex, k) {
+    const n = parseInt(hex.slice(1), 16);
+    return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => {
+      const t = k < 0 ? [62, 36, 52][i] : [255, 252, 244][i]; // bóng ngả mận, sáng ngả kem cho dịu mắt
+      return Math.max(0, Math.min(255, Math.round(v + (t - v) * Math.abs(k)))).toString(16).padStart(2, '0');
+    }).join('');
+  }
+  /* Độ khuyết góc của hàng i trong khối cao h, bán kính rad */
+  const cutAt = (i, h, rad) => {
+    const k = i < rad ? rad - i - 0.5 : i >= h - rad ? i - (h - rad) + 0.5 : 0;
+    return k > 0 ? Math.round(rad - Math.sqrt(Math.max(0, rad * rad - k * k))) : 0;
+  };
+  function shape(x, y, w, h, rad, c) { for (let i = 0; i < h; i++) { const k = cutAt(i, h, rad); r(x + k, y + i, w - k * 2, 1, c); } }
+  /* Khối bo góc: viền mềm, mép trên sáng, mép dưới tối */
+  function box(x, y, w, h, c, o = {}) {
+    const rad = o.rad ?? 3;
+    shape(x, y, w, h, rad, o.line || tone(c, -0.5));
+    shape(x + 1, y + 1, w - 2, h - 2, Math.max(0, rad - 1), o.lo || tone(c, -0.16));
+    shape(x + 1, y + 1, w - 2, h - 2 - (o.d ?? 2), Math.max(0, rad - 1), c);
+    if (o.hi !== null) r(x + rad + 1, y + 1, w - rad * 2 - 2, 1, o.hi || tone(c, 0.45));
+  }
+  function blob(cx, cy, rx, ry, c) {
+    for (let y = -ry; y <= ry; y++) { const h = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + 0.5)))); r(cx - h, cy + y, h * 2 + 1, 1, c); }
+  }
+  /* Quả cầu có viền và đốm sáng */
+  function ball(cx, cy, rx, ry, c) { blob(cx, cy, rx, ry, tone(c, -0.45)); blob(cx, cy, rx - 1, ry - 1, tone(c, -0.12)); blob(cx - 1, cy - 1, rx - 2, ry - 2, c); blob(cx - rx * 0.35, cy - ry * 0.4, Math.max(1, Math.round(rx * 0.25)), Math.max(1, Math.round(ry * 0.2)), tone(c, 0.45)); }
+  const shadow = (cx, y, rx, ry = 3) => blob(cx, y, rx, ry, 'rgba(70,40,60,.15)');
+  const glow = (cx, cy, rad, c = '255,236,170') => { [1, 0.72, 0.45].forEach((k) => blob(cx, cy, Math.round(rad * k), Math.round(rad * k), `rgba(${c},.13)`)); };
+  const line = (x0, y0, x1, y1, c, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) r(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, c); };
+  /* Chuyển màu dọc theo dải, mép răng cưa thưa cho mịn */
+  function fade(x, y, w, h, colors) {
+    const bh = h / colors.length;
+    colors.forEach((c, i) => {
+      const y0 = Math.round(y + i * bh);
+      r(x, y0, w, Math.ceil(bh), c);
+      if (i) { for (let k = 0; k < w; k += 2) px(x + k, y0 - 1, c); for (let k = 1; k < w; k += 4) px(x + k, y0 - 2, c); }
+    });
+  }
+
+  /* ---------------- Vỏ phòng ---------------- */
+  function shell(t, lvl) {
+    const wall = t.wall, pan = t.panel, fl = t.floor;
+    fade(0, 0, RW, 96, [tone(wall, -0.07), tone(wall, -0.03), wall, tone(wall, 0.25)]);
+    // giấy dán tường: chấm hoa nhí so le
+    for (let y = 26, j = 0; y < 92; y += 11, j++) for (let x = (j % 2) * 8 + 5; x < RW; x += 16) { px(x, y, tone(wall, 0.6)); px(x + 1, y, tone(wall, -0.1)); px(x, y + 1, tone(wall, -0.1)); }
+    // ốp chân tường bo tròn
+    r(0, 94, RW, FY - 94, pan); r(0, 93, RW, 1, tone(pan, -0.25)); r(0, 94, RW, 2, tone(pan, 0.5));
+    for (let x = 4; x < RW; x += 28) { shape(x, 99, 22, 19, 3, tone(pan, -0.1)); shape(x + 1, 100, 21, 18, 3, tone(pan, 0.22)); }
+    r(0, FY - 5, RW, 5, tone(fl, -0.28)); r(0, FY - 5, RW, 1, tone(fl, 0.15)); r(0, FY - 1, RW, 1, tone(fl, -0.45));
+    // sàn gỗ: ván so le, nhiều sắc độ, vân nhẹ
+    r(0, FY, RW, RH - FY, fl);
+    const rnd = G.U.seeded(77);
+    for (let y = FY, j = 0; y < RH; y += 11, j++) {
+      let x = -Math.floor(rnd() * 40);
+      while (x < RW) {
+        const w = 40 + Math.floor(rnd() * 26);
+        r(x, y, w, 11, tone(fl, (rnd() - 0.45) * 0.13));
+        r(x + 4, y + 3 + Math.floor(rnd() * 4), 8 + rnd() * 12, 1, tone(fl, -0.09));
+        r(x, y, 1, 11, tone(fl, -0.17));
+        x += w;
+      }
+      r(0, y, RW, 1, tone(fl, 0.2)); r(0, y + 10, RW, 1, tone(fl, -0.17));
     }
-    // Bóng đèn treo
-    r(96, 0, 1, 14, '#3B2B2B');
-    ctx.fillStyle = 'rgba(255,240,170,.18)';
-    ctx.beginPath(); ctx.arc(96, 17, 14, 0, Math.PI * 2); ctx.fill();
-    box(94, 14, 5, 6, '#FFE48A'); px(95, 15, '#FFFFFF');
+    r(0, FY, RW, 3, 'rgba(70,40,60,.12)'); r(0, FY + 3, RW, 2, 'rgba(70,40,60,.06)');
+    if (lvl <= 1) basement(wall); else ceiling(wall, lvl);
+  }
+  /* Tầng hầm: ống nước sơn kem, cửa sổ nhỏ sát trần, bóng đèn treo */
+  function basement(wall) {
+    r(0, 0, RW, 6, '#B9A9A4'); r(0, 6, RW, 1, '#978783');
+    r(0, 9, RW, 6, '#DCCFC6'); r(0, 9, RW, 1, '#F3EAE2'); r(0, 13, RW, 2, '#BFAFA6'); r(0, 15, RW, 1, 'rgba(70,40,60,.12)');
+    for (let x = 34; x < RW; x += 70) box(x, 7, 7, 10, '#CDBDB3', { rad: 2, d: 1 });
+    r(6, 15, 6, FY - 20, '#DCCFC6'); r(6, 15, 1, FY - 20, '#F3EAE2'); r(10, 15, 2, FY - 20, '#BFAFA6'); r(12, 15, 1, FY - 20, 'rgba(70,40,60,.1)');
+    box(4, 46, 10, 5, '#CDBDB3', { rad: 2, d: 1 });
+    r(143, 0, 1, 20, '#7A6468'); glow(144, 27, 24);
+    box(139, 19, 10, 6, '#A58B8E', { rad: 2 }); ball(144, 28, 5, 5, '#FFE9A0');
+  }
+  /* Từ cấp 2: trần phào chỉ, dải đèn âm trần */
+  function ceiling(wall, lvl) {
+    r(0, 0, RW, 9, '#FFFCF6'); r(0, 7, RW, 2, '#EFE4DC'); r(0, 9, RW, 1, '#D8C8C2'); r(0, 10, RW, 3, 'rgba(70,40,60,.07)');
+    for (let x = 36; x < RW; x += 72) { shape(x - 12, 2, 24, 4, 2, '#FFF0B8'); r(x - 9, 3, 18, 1, '#FFFFFF'); glow(x, 12, 17); }
+    if (lvl >= 4) for (let x = 3; x < RW; x += 8) { r(x, 9, 4, 2, '#F4D890'); px(x + 1, 9, '#FFF6D0'); }
+  }
+  /* Cửa sổ có rèm. Tầng hầm nhìn ra bãi cỏ, tầng cao nhìn ra phố */
+  function windowAt(x, y, w, h, lvl, cloth = '#FFD6DE') {
+    if (lvl <= 1) { y = 22; h = 24; }
+    box(x, y, w, h, '#FFFDF8', { rad: 3, line: '#B59C96' });
+    const X = x + 3, Yy = y + 3, w2 = w - 6, h2 = h - 6;
+    fade(X, Yy, w2, h2, ['#BFE2FA', '#D3ECFC', '#E8F6FE']);
+    ctx.save(); ctx.beginPath(); ctx.rect(X, Yy, w2, h2); ctx.clip();
+    blob(X + w2 * 0.28, Yy + 6, 6, 2, '#FFFFFF'); blob(X + w2 * 0.28 + 5, Yy + 5, 4, 2, '#FFFFFF');
+    if (lvl <= 1) { blob(X + 9, Yy + h2, 13, 5, '#A9DBA2'); blob(X + w2 - 8, Yy + h2, 15, 6, '#93CF95'); for (let k = X + 3; k < X + w2; k += 7) { px(k, Yy + h2 - 6, k % 2 ? '#F7A3C2' : '#FFE48A'); } }
+    else {
+      [[2, 0.42, '#C9D3EE'], [12, 0.6, '#B8C5E8'], [23, 0.36, '#C9D3EE'], [33, 0.52, '#AEBDE4'], [44, 0.4, '#C2CDEC'], [54, 0.62, '#B8C5E8']].forEach(([dx, k, c]) => { const bh = Math.round(h2 * k * (lvl >= 4 ? 0.7 : 1)); shape(X + dx, Yy + h2 - bh, 9, bh + 3, 2, c); for (let q = Yy + h2 - bh + 3; q < Yy + h2 - 1; q += 4) { px(X + dx + 2, q, '#FFF3C4'); px(X + dx + 6, q, '#FFF3C4'); } });
+      blob(X + w2 / 2, Yy + h2 + 2, w2 / 2, 5, '#A9DBA2');
+    }
+    ctx.restore();
+    r(x + w / 2 - 1, y + 2, 2, h - 4, '#FFFDF8'); r(x + w / 2 + 1, y + 3, 1, h - 6, 'rgba(120,100,120,.2)');
+    if (lvl > 1) { r(x + 2, y + h * 0.42, w - 4, 2, '#FFFDF8'); }
+    // rèm vải mềm
+    if (lvl > 1) {
+      [[x - 6, 1], [x + w - 7, -1]].forEach(([cx]) => { shape(cx, y - 3, 13, h + 6, 4, tone(cloth, -0.32)); shape(cx + 1, y - 2, 11, h + 4, 3, cloth); r(cx + 3, y, 1, h - 1, tone(cloth, 0.5)); r(cx + 7, y, 1, h, tone(cloth, -0.14)); r(cx + 1, y + h * 0.62, 11, 2, tone(cloth, -0.25)); });
+      box(x - 9, y - 6, w + 18, 4, '#D9A87C', { rad: 2, d: 1 });
+    }
+    box(x - 3, y + h - 1, w + 6, 4, '#FFFDF8', { rad: 2, d: 1, line: '#B59C96' });
+    // nắng hắt xuống sàn
+    ctx.fillStyle = 'rgba(255,246,206,.2)'; ctx.beginPath(); ctx.moveTo(x + 4, y + h + 3); ctx.lineTo(x + w - 4, y + h + 3); ctx.lineTo(x + w - 34, 172); ctx.lineTo(x - 48, 172); ctx.closePath(); ctx.fill();
   }
 
-  function plant(x, y) {
-    box(x + 2, y + 14, 12, 12, '#E89A6A'); r(x + 3, y + 15, 10, 2, '#F2B48A');
-    const leaf = '#5FB878', dark = '#3E9258';
-    r(x + 6, y + 2, 4, 13, leaf); r(x, y + 6, 6, 4, leaf); r(x + 10, y + 4, 6, 4, leaf); r(x + 2, y, 4, 4, leaf); r(x + 11, y + 10, 5, 3, leaf);
-    r(x + 8, y + 3, 1, 12, dark); r(x + 1, y + 8, 5, 1, dark); r(x + 10, y + 6, 5, 1, dark);
+  /* ---------------- Đồ đạc dùng chung ---------------- */
+  function plant(x, y, k = 1) {
+    shadow(x + 10, y + 46, 14);
+    const lf = (cx, cy, rx, ry, c = '#7CCB96') => { blob(cx, cy, rx, ry, tone(c, -0.38)); blob(cx, cy, rx - 1, ry - 1, c); blob(cx - 1, cy - 1, Math.max(1, rx - 4), Math.max(1, ry - 3), tone(c, 0.3)); };
+    line(x + 10, y + 32, x + 3, y + 14, '#5DA878', 2); line(x + 10, y + 32, x + 18, y + 12, '#5DA878', 2); r(x + 10, y + 6, 2, 26, '#5DA878');
+    lf(x, y + 14, 7, 5); lf(x + 21, y + 11, 7, 5); lf(x + 11, y + 4, 6, 7, '#8ED6A2'); lf(x + 3, y + 24, 6, 4, '#6BBD88'); lf(x + 19, y + 22, 6, 4, '#6BBD88');
+    box(x + 1, y + 30, 20, 16, '#F2B79B', { rad: 4 }); box(x - 1, y + 28, 24, 6, '#F7C6AC', { rad: 2, d: 1 });
+    if (k > 1) { r(x + 8, y + 38, 1, 2, '#8A5A50'); r(x + 13, y + 38, 1, 2, '#8A5A50'); r(x + 10, y + 40, 2, 1, '#8A5A50'); }
   }
+  function frame(x, y, w, h, bg, art) { r(x + 2, y + h, w - 2, 2, 'rgba(70,40,60,.12)'); box(x, y, w, h, '#D9A87C', { rad: 2 }); shape(x + 3, y + 3, w - 6, h - 6, 1, '#FFFFFF'); r(x + 5, y + 5, w - 10, h - 10, bg); art && art(); }
+  const star = (cx, cy, s, c) => { const rows = s > 1 ? ['....o....', '...ooo...', 'ooooooooo', '.ooooooo.', '..ooooo..', '..ooooo..', '.ooo.ooo.', '.o.....o.'] : ['..o..', 'ooooo', '.ooo.', '.o.o.']; const o = s > 1 ? 4 : 2; rows.forEach((q, j) => [...q].forEach((ch, i) => { if (ch === 'o') px(cx - o + i, cy - o + j, c); })); };
+  const heart = (x, y, c) => ['oo.oo', 'ooooo', '.ooo.', '..o..'].forEach((q, j) => [...q].forEach((ch, i) => { if (ch === 'o') px(x + i, y + j, c); }));
+  function wallClock(cx, cy) { blob(cx, cy, 9, 9, '#B07A52'); blob(cx, cy, 8, 8, '#F0C79E'); blob(cx, cy, 6, 6, '#FFFDF6'); r(cx, cy - 4, 1, 5, '#6B4A50'); r(cx, cy, 4, 1, '#6B4A50'); [[0, -5], [5, 0], [0, 5], [-5, 0]].forEach(([a, b]) => px(cx + a, cy + b, '#C99A8A')); }
+  function rug(cx, cy, rx, ry, cols) { blob(cx, cy + 1, rx + 1, ry + 1, 'rgba(70,40,60,.13)'); cols.forEach((c, i) => { const k = 1 - i / cols.length; blob(cx, cy, Math.round(rx * k), Math.max(1, Math.round(ry * k)), c); }); for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 2; px(cx + Math.cos(t) * rx * 0.92, cy + Math.sin(t) * ry * 0.9, '#FFFFFF'); } }
+  function mug(x, y, c = '#FFFFFF') { r(x + 8, y + 2, 3, 1, tone(c, -0.35)); r(x + 10, y + 3, 1, 3, tone(c, -0.35)); r(x + 8, y + 6, 3, 1, tone(c, -0.35)); box(x, y, 9, 10, c, { rad: 2, d: 1 }); heart(x + 2, y + 3, '#F7A3C2'); r(x + 3, y - 4, 1, 2, 'rgba(255,255,255,.8)'); r(x + 5, y - 6, 1, 3, 'rgba(255,255,255,.8)'); }
+  /* Dây đèn nhỏ mắc võng */
+  function fairy(y, n = 6) { const w = RW / n; for (let i = 0; i < n; i++) for (let k = 0; k <= w; k++) { const yy = y + Math.sin(k / w * Math.PI) * 7; px(i * w + k, yy, '#B08E8E'); if (k % 12 === 6) { const c = ['#FFE48A', '#F7A3C2', '#A9D6FF', '#B6E8C8'][(i + Math.floor(k / 12)) % 4]; blob(i * w + k, yy + 3, 3, 3, 'rgba(255,240,190,.25)'); blob(i * w + k, yy + 3, 1, 1, c); } } }
 
   const ROOM_DRAW = {
-    ceo() {
-      shell('#FFF4CF', '#F2E2B0', '#C89A6E', '#A97C55');
-      // Kệ sách
-      box(14, 30, 30, 55, '#A8744E');
-      [42, 55, 68].forEach((y) => r(15, y, 28, 2, '#7E5536'));
-      const books = ['#E5505A', '#5F86BF', '#FFE48A', '#7FC39C', '#CDBDFF', '#FFC4B5'];
-      [[31, 11], [44, 11], [57, 11], [70, 12]].forEach(([y, h], row) => {
-        let x = 16;
-        for (let i = 0; i < 7 && x < 41; i++) { const w = 2 + ((i + row) % 3); r(x, y + (12 - h), w, h - 1, books[(i + row * 2) % books.length]); x += w + 1; }
-      });
-      // Tranh treo tường
-      box(56, 24, 22, 18, '#FFFFFF', '#7E5536'); r(58, 26, 18, 14, '#FFD6CC');
-      [[66, 28], [65, 30], [66, 30], [67, 30], [63, 31], [64, 31], [65, 31], [66, 31], [67, 31], [68, 31], [69, 31], [65, 33], [67, 33], [64, 34], [68, 34]].forEach(([x, y]) => px(x, y, '#E5A100'));
-      // Bàn làm việc
-      box(70, 68, 64, 6, '#C08A5E'); r(71, 69, 62, 1, '#D9A87C');
-      box(74, 73, 56, 18, '#9A6A4A'); r(80, 78, 18, 1, '#7E5536'); r(106, 78, 18, 1, '#7E5536'); px(89, 81, '#FFD34D'); px(115, 81, '#FFD34D');
-      // Laptop + cốc
-      box(88, 56, 22, 13, '#5A5560'); r(90, 58, 18, 9, '#BFE3FF'); r(91, 59, 8, 1, '#FFFFFF'); r(91, 61, 12, 1, '#8FC4EE');
-      r(85, 68, 28, 1, '#3B2B2B');
-      box(116, 62, 6, 7, '#FFFFFF'); r(122, 64, 2, 3, '#3B2B2B');
-      // Ghế xoay
-      box(140, 62, 14, 16, '#5A4A60'); r(141, 63, 12, 2, '#7A6A80'); r(146, 78, 2, 10, '#3B2B2B'); r(140, 88, 14, 2, '#3B2B2B');
-      plant(170, 60);
+    ceo(lvl) {
+      shell({ wall: '#FFF1CE', panel: '#F6E2BC', floor: '#D8AC82' }, lvl);
+      windowAt(202, 30, 62, 52, lvl, '#FFD0BE');
+      // kệ sách
+      shadow(46, FY + 5, 27); box(22, 40, 48, 90, '#C08C64', { rad: 5, d: 3 });
+      [47, 68, 89, 109].forEach((y) => { shape(27, y, 38, 17, 2, '#8F6248'); r(27, y + 16, 38, 2, '#DBAE84'); });
+      const bk = ['#F08A92', '#8FB4E4', '#FFD98A', '#96D2AE', '#C5B2F2', '#FFBFA8'];
+      [47, 68, 89].forEach((y, j) => { let x = 28; for (let i = 0; i < 9; i++) { const w = 3 + ((i * 5 + j * 3) % 3), h = 11 + ((i * 7 + j * 2) % 4); if (x + w > (j === 1 ? 50 : 63)) break; const c = bk[(i + j * 2) % 6]; shape(x, y + 16 - h, w, h, 1, c); r(x, y + 18 - h, w, 1, tone(c, 0.5)); r(x + w - 1, y + 17 - h, 1, h - 1, tone(c, -0.2)); x += w + (i % 4 === 3 ? 2 : 0); } });
+      box(53, 73, 9, 6, '#FFD98A', { rad: 2, d: 1 }); r(56, 79, 3, 3, '#D9A23C'); r(54, 82, 7, 2, '#8A5A48'); // cúp nhỏ
+      box(29, 113, 14, 12, '#FFD6DE', { rad: 2 }); box(47, 113, 15, 12, '#C4E3FF', { rad: 2 }); r(34, 118, 4, 1, '#B5788A'); r(52, 118, 5, 1, '#6F93B8');
+      blob(40, 36, 7, 5, '#6BBD88'); blob(36, 34, 4, 3, '#8ED6A2'); blob(45, 38, 4, 3, '#8ED6A2'); box(34, 38, 13, 6, '#FFFFFF', { rad: 2, d: 1 });
+      // tranh ngôi sao, đồng hồ
+      frame(88, 36, 36, 30, '#FFE0D6', () => { star(106, 51, 2, '#F0B44C'); px(97, 45, '#FFFFFF'); px(114, 57, '#FFFFFF'); });
+      wallClock(150, 48);
+      // thảm + ghế giám đốc + bàn
+      rug(152, 160, 78, 15, ['#F3B9BE', '#FFE3DC', '#F9CDCB']);
+      shadow(152, 140, 58, 4);
+      box(136, 66, 34, 46, '#A993D8', { rad: 9, d: 3 }); shape(141, 72, 24, 26, 6, '#BBA8E6'); [[148, 80], [157, 80], [148, 90], [157, 90]].forEach(([x, y]) => px(x, y, '#8D78C2'));
+      box(104, 106, 96, 34, '#C98F66', { rad: 4, d: 3 }); shape(110, 112, 38, 21, 3, '#B87F58'); shape(156, 112, 38, 21, 3, '#B87F58'); shape(111, 113, 36, 19, 2, '#D29B72'); shape(157, 113, 36, 19, 2, '#D29B72'); blob(129, 122, 2, 1, '#FFD98A'); blob(175, 122, 2, 1, '#FFD98A');
+      box(98, 98, 108, 11, '#E3B188', { rad: 4, d: 3 });
+      box(134, 78, 38, 24, '#8B849C', { rad: 4 }); shape(137, 81, 32, 17, 2, '#D6ECFF'); star(153, 89, 2, '#FFFFFF'); r(139, 82, 8, 1, '#FFFFFF'); box(130, 100, 46, 4, '#B9B2C6', { rad: 2, d: 1 });
+      mug(182, 90); box(104, 92, 20, 8, '#FFFDF8', { rad: 2, d: 1 }); r(107, 95, 13, 1, '#D8C6C8');
+      r(113, 91, 3, 2, '#F7A3C2');
+      plant(256, 92, 2);
     },
-    vocal() {
-      shell('#FFE3DC', '#F5C8BE', '#B8927A', '#9A765F');
-      // Mút tiêu âm
-      box(18, 20, 84, 42, '#D98890');
-      for (let y = 21; y < 61; y += 6) for (let x = 19; x < 101; x += 6) {
-        r(x, y, 5, 5, ((x + y) / 6) % 2 < 1 ? '#E8A0A8' : '#CF7C85'); px(x, y, '#F5BFC5');
-      }
-      // Đàn phím
-      r(22, 80, 2, 18, '#3B2B2B'); r(74, 80, 2, 18, '#3B2B2B');
-      box(18, 72, 62, 10, '#3A363F');
-      r(20, 74, 58, 6, '#FFFFFF');
-      for (let x = 22; x < 78; x += 4) r(x, 74, 1, 6, '#BBB');
-      [23, 27, 35, 39, 43, 51, 55, 63, 67, 71].forEach((x) => r(x, 74, 2, 4, '#2A2430'));
-      // Micro đứng
-      r(124, 50, 1, 44, '#3B2B2B'); r(118, 94, 13, 2, '#3B2B2B');
-      box(121, 42, 7, 9, '#8D8796'); r(122, 43, 5, 3, '#C2BDC9');
-      // Loa
-      box(150, 50, 24, 44, '#3A363F');
-      ctx.fillStyle = '#605B66'; ctx.beginPath(); ctx.arc(162, 62, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(162, 82, 9, 0, Math.PI * 2); ctx.fill();
-      r(161, 61, 2, 2, '#24212A'); r(161, 81, 2, 2, '#24212A');
-      // Nốt nhạc
-      [[112, 26], [128, 32], [138, 22]].forEach(([x, y]) => { r(x, y, 1, 8, '#B0323E'); r(x - 3, y + 7, 4, 3, '#B0323E'); r(x, y, 4, 1, '#B0323E'); });
+    vocal(lvl) {
+      shell({ wall: '#FFE2DE', panel: '#F9CFCB', floor: '#D3A88C' }, lvl);
+      windowAt(214, 30, 52, 46, lvl, '#FFC7D3');
+      // mút tiêu âm bo tròn
+      box(24, 32, 132, 58, '#D98D9C', { rad: 6 });
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 10; i++) { const x = 28 + i * 12.6, y = 36 + j * 13; const c = (i + j) % 2 ? '#F2B3BD' : '#E79DAA'; shape(x, y, 11, 11, 3, tone(c, -0.18)); shape(x, y, 10, 10, 3, c); r(x + 3, y + 1, 4, 1, tone(c, 0.5)); }
+      // nốt nhạc dán tường
+      const nt = (x, y, c) => { r(x + 5, y, 2, 13, c); blob(x + 3, y + 13, 4, 3, c); r(x + 7, y, 3, 2, c); r(x + 9, y + 2, 2, 3, c); px(x + 1, y + 12, '#FFFFFF'); };
+      nt(168, 38, '#E98BA0'); nt(186, 52, '#A993D8');
+      // đàn phím
+      shadow(74, 150, 46); line(40, 122, 58, 148, '#8B7A88', 3); line(108, 122, 90, 148, '#8B7A88', 3); line(58, 122, 40, 148, '#A596A2', 3); line(90, 122, 108, 148, '#A596A2', 3);
+      box(26, 106, 98, 18, '#7D7390', { rad: 5, d: 3 }); shape(31, 111, 88, 9, 1, '#FFFFFF'); for (let x = 37; x < 118; x += 6) r(x, 111, 1, 9, '#D9D2DE'); [35, 41, 53, 59, 65, 77, 83, 95, 101, 107].forEach((x) => shape(x, 111, 3, 5, 1, '#5C5270')); [36, 42, 48].forEach((x, i) => blob(x, 109, 1, 1, ['#FFD98A', '#F7A3C2', '#9ADBB2'][i]));
+      frame(58, 92, 30, 16, '#FFFDF8', () => { r(64, 98, 18, 1, '#C9B9C0'); r(64, 101, 14, 1, '#C9B9C0'); });
+      // micro thu âm + màng lọc
+      shadow(176, 156, 15); r(175, 96, 2, 58, '#8B7A88'); box(164, 152, 24, 5, '#8B7A88', { rad: 2, d: 1 });
+      box(168, 76, 16, 24, '#C9C2D6', { rad: 7 }); for (let y = 80; y < 90; y += 3) r(171, y, 10, 1, '#9F97B0'); r(169, 91, 14, 2, '#F0B44C'); blob(191, 86, 8, 8, '#8B7A88'); blob(191, 86, 7, 7, 'rgba(255,255,255,.55)'); r(184, 96, 6, 1, '#8B7A88');
+      // loa + ghế đẩu
+      shadow(238, 154, 24); box(218, 84, 40, 68, '#8A7F9E', { rad: 6, d: 3 }); blob(238, 103, 11, 11, '#5F5574'); blob(238, 103, 8, 8, '#A79CBC'); blob(238, 103, 3, 3, '#5F5574'); blob(238, 132, 15, 14, '#5F5574'); blob(238, 132, 11, 10, '#A79CBC'); blob(238, 132, 4, 4, '#5F5574'); px(234, 98, '#FFFFFF'); r(232, 124, 2, 1, '#FFFFFF'); blob(252, 90, 1, 1, '#9ADBB2');
+      fairy(14);
     },
-    dance() {
-      shell('#FFF0C2', '#F2DFA0', '#D9AE7A', '#BF925E');
-      // Gương lớn
-      box(14, 18, 166, 52, '#DFF3FF', '#8A776D');
-      for (let i = 0; i < 7; i++) { const x = 24 + i * 24; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(x, 19); ctx.lineTo(x + 6, 19); ctx.lineTo(x - 10, 69); ctx.lineTo(x - 16, 69); ctx.closePath(); ctx.fill(); }
-      [56, 98, 140].forEach((x) => r(x, 19, 1, 50, '#B9D8EA'));
-      // Thanh vịn
-      r(14, 60, 166, 3, '#B07A52'); r(14, 60, 166, 1, '#D9A87C');
-      [30, 96, 162].forEach((x) => r(x, 63, 2, 8, '#8A5E3E'));
-      // Loa cát-xét
-      box(156, 90, 28, 15, '#E5505A'); r(158, 92, 24, 3, '#FF9B9B');
-      ctx.fillStyle = '#3A363F'; ctx.beginPath(); ctx.arc(163, 99, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(177, 99, 3.5, 0, Math.PI * 2); ctx.fill();
-      r(164, 87, 12, 2, '#3B2B2B');
-      // Chai nước & khăn
-      box(10, 94, 6, 12, '#A9D6FF'); r(11, 92, 4, 2, '#3E4A78');
-      box(18, 100, 14, 6, '#FFFFFF'); r(19, 102, 12, 1, '#E8968A');
+    dance(lvl) {
+      shell({ wall: '#FFEFC6', panel: '#F8DFA6', floor: '#E3BC8E' }, lvl);
+      // gương lớn bo góc, phản chiếu
+      box(18, 24, 252, 84, '#FFFDF8', { rad: 6, line: '#C4A08A' });
+      fade(22, 28, 244, 76, ['#D3EAF8', '#DDF0FB', '#EAF7FE', '#F6EBD9']);
+      ctx.save(); ctx.beginPath(); ctx.rect(22, 28, 244, 76); ctx.clip();
+      for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.6)'; const x = 40 + i * 44, w = i % 2 ? 5 : 11; ctx.beginPath(); ctx.moveTo(x, 28); ctx.lineTo(x + w, 28); ctx.lineTo(x - 30 + w, 104); ctx.lineTo(x - 30, 104); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      [82, 143, 204].forEach((x) => { r(x, 28, 2, 76, '#FFFFFF'); r(x + 2, 28, 1, 76, '#C2DCEA'); });
+      // sao dán gương
+      star(50, 46, 2, '#FFE9A8'); star(236, 60, 2, '#FFD0DE'); star(178, 40, 1, '#FFFFFF'); heart(110, 48, '#F9B4C6');
+      // thanh vịn
+      [44, 143, 242].forEach((x) => { box(x - 3, 84, 7, 9, '#C98F66', { rad: 2, d: 1 }); });
+      box(18, 82, 252, 6, '#E3B188', { rad: 3 });
+      // sàn bóng
+      for (let i = 0; i < 5; i++) blob(40 + i * 54, 168 - (i % 2) * 14, 18, 2, 'rgba(255,255,255,.22)');
+      // loa cát-xét
+      shadow(252, 160, 24); r(238, 131, 28, 2, '#8B7A88'); r(238, 131, 2, 7, '#8B7A88'); r(264, 131, 2, 7, '#8B7A88');
+      box(230, 136, 44, 23, '#F08A92', { rad: 5, d: 3 }); blob(241, 148, 7, 7, '#6B5E78'); blob(241, 148, 4, 4, '#B9AFC6'); blob(263, 148, 7, 7, '#6B5E78'); blob(263, 148, 4, 4, '#B9AFC6'); shape(248, 140, 8, 6, 1, '#FFF1C8'); blob(250, 152, 1, 1, '#FFFFFF'); blob(254, 152, 1, 1, '#FFD98A');
+      // ghế dài, bình nước, khăn
+      shadow(40, 158, 32); box(12, 140, 56, 7, '#E3B188', { rad: 3 }); r(18, 147, 4, 11, '#A8744E'); r(58, 147, 4, 11, '#A8744E');
+      box(18, 124, 9, 17, '#A9D6FF', { rad: 3 }); box(20, 120, 5, 5, '#6F93C8', { rad: 1, d: 1 }); box(30, 126, 8, 15, '#B6E8C8', { rad: 3 }); box(32, 122, 4, 5, '#5FA880', { rad: 1, d: 1 });
+      box(43, 133, 21, 8, '#FFFFFF', { rad: 3 }); r(46, 136, 15, 1, '#F7A3C2'); r(46, 138, 15, 1, '#F7C9D6');
+      if (lvl > 1) fairy(12); else fairy(16);
     },
-    acting() {
-      shell('#ECE4FF', '#D8CCF5', '#A8865F', '#8C6C48');
-      // Sân khấu mini
-      box(26, 70, 140, 16, '#B07A52'); r(27, 71, 138, 2, '#D9A87C');
-      for (let x = 34; x < 166; x += 16) r(x, 74, 1, 11, '#8A5E3E');
-      // Rèm đỏ
-      const curtain = (x, dir) => {
-        r(x, 12, 24, 72, '#C0394A');
-        for (let i = 0; i < 5; i++) r(x + 2 + i * 5, 12, 2, 72, '#A02A3A');
-        for (let i = 0; i < 5; i++) r(x + 4 + i * 5, 12, 1, 72, '#E06070');
-        r(dir > 0 ? x + 18 : x, 50, 6, 4, '#FFD34D');
-      };
-      curtain(4, 1); curtain(164, -1);
-      r(0, 11, RW, 4, '#8A1F2E'); for (let x = 0; x < RW; x += 8) r(x + 2, 15, 4, 2, '#8A1F2E');
-      // Đèn spotlight
-      box(90, 16, 12, 7, '#3A363F');
-      ctx.fillStyle = 'rgba(255,245,200,.28)'; ctx.beginPath(); ctx.moveTo(91, 23); ctx.lineTo(101, 23); ctx.lineTo(130, 84); ctx.lineTo(62, 84); ctx.closePath(); ctx.fill();
-      // Đèn ring + chân máy (góc tạo dáng)
-      ctx.strokeStyle = '#3B2B2B'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(140, 44, 9, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#FFFBEA'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(140, 44, 9, 0, Math.PI * 2); ctx.stroke();
-      r(139, 53, 2, 18, '#3B2B2B');
-      // Ghế đạo diễn
-      box(36, 52, 16, 6, '#3A363F'); r(37, 53, 14, 1, '#FFFFFF'); r(37, 58, 2, 12, '#8A5E3E'); r(49, 58, 2, 12, '#8A5E3E'); r(36, 62, 16, 3, '#3A363F');
+    acting(lvl) {
+      shell({ wall: '#EBE2FF', panel: '#DACDF7', floor: '#C79D7C' }, lvl);
+      // phông nền sao trăng
+      blob(144, 62, 58, 36, '#DCCFFC'); blob(144, 62, 50, 30, '#E6DBFF'); star(116, 50, 2, '#FFE9A8'); star(170, 44, 1, '#FFFFFF'); star(128, 78, 1, '#FFFFFF'); blob(164, 66, 9, 9, '#FFF1C0'); blob(168, 63, 7, 7, '#E6DBFF');
+      // sân khấu
+      shadow(144, 142, 112, 4); box(34, 116, 220, 24, '#C98F66', { rad: 5, d: 4 }); shape(37, 117, 214, 8, 4, '#E9BD94'); for (let x = 56; x < 250; x += 24) r(x, 126, 1, 10, '#A8744E'); for (let x = 46; x < 250; x += 18) { blob(x, 131, 2, 2, '#FFE9A8'); px(x, 130, '#FFFFFF'); }
+      // rèm nhung hồng đỏ, nếp gợn
+      const cur = (x, flip) => { for (let i = 0; i < 6; i++) { const cx = x + i * 7, len = 108 - (flip ? i : 5 - i) * 2; shape(cx, 14, 8, len, 3, '#B9566C'); shape(cx + 1, 14, 6, len - 1, 3, '#DB7488'); r(cx + 2, 18, 1, len - 8, '#EFA0AE'); } box(flip ? x - 1 : x, 82, 43, 6, '#F6CE7C', { rad: 3, d: 1 }); blob(flip ? x + 3 : x + 38, 91, 3, 5, '#F0B44C'); };
+      cur(4, false); cur(242, true);
+      for (let x = -4; x < RW; x += 24) { blob(x + 12, 16, 13, 10, '#B9566C'); blob(x + 12, 15, 12, 9, '#DB7488'); r(x + 5, 23, 14, 1, '#F6CE7C'); r(x + 7, 13, 8, 1, '#EFA0AE'); }
+      box(-3, 4, RW + 6, 11, '#C9637A', { rad: 2 });
+      // đèn chiếu
+      ctx.fillStyle = 'rgba(255,246,206,.24)'; ctx.beginPath(); ctx.moveTo(138, 34); ctx.lineTo(150, 34); ctx.lineTo(192, 122); ctx.lineTo(96, 122); ctx.closePath(); ctx.fill(); blob(144, 121, 46, 4, 'rgba(255,246,206,.4)');
+      box(136, 24, 16, 11, '#8A7F9E', { rad: 3 }); r(139, 33, 10, 2, '#FFF1C0');
+      // ghế đạo diễn + bảng phân cảnh
+      shadow(66, 150, 20); line(52, 118, 78, 146, '#A8744E', 3); line(78, 118, 52, 146, '#C98F66', 3); box(50, 90, 32, 12, '#8FB4E4', { rad: 3 }); star(66, 95, 1, '#FFFFFF'); r(51, 100, 3, 18, '#C98F66'); r(78, 100, 3, 18, '#C98F66'); box(48, 113, 36, 7, '#8FB4E4', { rad: 3 });
+      // đèn vòng tạo dáng
+      shadow(222, 152, 16); r(221, 100, 3, 48, '#8B7A88'); line(222, 138, 212, 151, '#8B7A88', 2); line(222, 138, 232, 151, '#8B7A88', 2); glow(222, 84, 26, '255,246,214'); blob(222, 84, 17, 17, '#A596A2'); blob(222, 84, 16, 16, '#FFF8DC'); blob(222, 84, 10, 10, '#A596A2'); blob(222, 84, 9, 9, '#EFE6FF'); box(219, 79, 7, 11, '#6B5E78', { rad: 2, d: 1 });
     },
-    improv() {
-      shell('#DDF0FF', '#C2E0F5', '#C4A2D8', '#A784BE');
-      // Bảng trắng
-      box(22, 20, 70, 42, '#FFFFFF', '#8D8796');
-      const doodle = [['#E5505A', [[30, 30], [40, 26], [48, 34], [56, 28]]], ['#3E4A78', [[30, 44], [60, 44]]], ['#3F7A5A', [[66, 30], [82, 30], [82, 46], [66, 46], [66, 30]]], ['#E0B850', [[30, 52], [44, 50], [52, 54]]]];
-      doodle.forEach(([c, pts]) => { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x + .5, y + .5) : ctx.moveTo(x + .5, y + .5))); ctx.stroke(); });
-      r(40, 62, 34, 2, '#8D8796');
-      // Giấy note
-      [[104, 26, '#FFE48A'], [116, 30, '#FFC4B5'], [108, 40, '#B6E8C8'], [122, 44, '#CDBDFF']].forEach(([x, y, c]) => { box(x, y, 9, 9, c, '#8A776D'); r(x + 2, y + 3, 5, 1, 'rgba(59,43,43,.3)'); });
-      // Thảm tròn
-      ctx.fillStyle = '#FFE48A'; ctx.beginPath(); ctx.ellipse(96, 110, 52, 12, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FFC4B5'; ctx.beginPath(); ctx.ellipse(96, 110, 36, 8, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#A9D6FF'; ctx.beginPath(); ctx.ellipse(96, 110, 18, 4, 0, 0, Math.PI * 2); ctx.fill();
-      // Ghế lười
-      const bean = (x, y, c, d) => { ctx.fillStyle = '#3B2B2B'; ctx.beginPath(); ctx.ellipse(x, y, 13, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, 12, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = d; ctx.beginPath(); ctx.ellipse(x + 2, y + 3, 8, 4, 0, 0, Math.PI * 2); ctx.fill(); };
-      bean(16, 96, '#CDBDFF', '#9C86E0'); bean(176, 98, '#B6E8C8', '#7FC39C');
-      // Thùng đạo cụ
-      box(150, 66, 28, 20, '#C08A5E'); r(151, 67, 26, 3, '#D9A87C');
-      box(154, 58, 10, 9, '#3A363F'); r(152, 65, 14, 2, '#3A363F');
-      r(168, 54, 2, 13, '#8A5E3E'); box(166, 50, 6, 6, '#FFE48A');
+    improv(lvl) {
+      shell({ wall: '#DDF0FC', panel: '#C6E3F5', floor: '#CDB0DC' }, lvl);
+      windowAt(220, 32, 50, 46, lvl, '#FFE6A8');
+      // bảng trắng
+      box(28, 32, 110, 62, '#FFFFFF', { rad: 5, line: '#A9A0BC' }); r(31, 88, 104, 2, '#ECE8F4');
+      const dr = (pts, c) => pts.slice(1).forEach((q, i) => line(...pts[i], ...q, c, 2));
+      dr([[40, 52], [50, 44], [60, 56], [72, 42]], '#F08A92'); dr([[40, 66], [78, 66]], '#8FB4E4'); dr([[40, 74], [66, 74]], '#B9CDEB'); dr([[92, 46], [120, 46], [120, 66], [92, 66], [92, 46]], '#86C99E'); star(107, 56, 2, '#FFD98A'); heart(84, 76, '#F7A3C2'); heart(94, 78, '#F9C4D4');
+      box(52, 93, 60, 4, '#C9C2D6', { rad: 2, d: 1 }); r(60, 91, 9, 2, '#F08A92'); r(74, 91, 9, 2, '#8FB4E4'); box(94, 89, 11, 5, '#A993D8', { rad: 1, d: 1 });
+      // giấy nhớ
+      [[152, 40, '#FFE9A0'], [170, 46, '#FFCBBF'], [156, 60, '#BFEACD'], [176, 66, '#D6C8FA'], [192, 42, '#FFD0DE']].forEach(([x, y, c], i) => { r(x + 1, y + 13, 13, 2, 'rgba(70,40,60,.12)'); shape(x, y, 14, 14, 1, c); r(x, y + 12, 14, 2, tone(c, -0.12)); r(x + 3, y + 5, 8, 1, tone(c, -0.4)); r(x + 3, y + 8, 5 + i % 3, 1, tone(c, -0.4)); blob(x + 7, y + 1, 1, 1, '#F08A92'); });
+      rug(144, 164, 84, 19, ['#FFE9A8', '#FFD0C4', '#C9E6FF', '#FFFFFF']);
+      const bean = (x, y, c) => { shadow(x, y + 14, 23, 4); const o = tone(c, -0.45), lo = tone(c, -0.12); blob(x, y - 4, 15, 13, o); shape(x - 22, y - 4, 44, 19, 9, o); blob(x, y - 4, 14, 12, c); shape(x - 21, y - 3, 42, 17, 8, lo); shape(x - 21, y - 3, 42, 12, 6, c); blob(x, y - 5, 11, 7, tone(c, -0.1)); blob(x, y - 4, 9, 5, tone(c, 0.18)); r(x - 3, y - 16, 6, 2, tone(c, 0.45)); line(x - 14, y + 4, x - 9, y + 9, lo); line(x + 13, y + 4, x + 8, y + 9, lo); };
+      bean(28, 142, '#CDBDFF'); bean(260, 146, '#A9E0C0');
+      // thùng đạo cụ
+      shadow(212, 132, 24); r(222, 80, 3, 26, '#C98F66'); star(223, 78, 2, '#FFD98A'); box(196, 88, 18, 12, '#6B5E78', { rad: 3 }); box(192, 98, 26, 5, '#6B5E78', { rad: 2, d: 1 }); r(197, 96, 16, 2, '#F08A92');
+      box(190, 102, 44, 29, '#E3B188', { rad: 4, d: 3 }); r(192, 110, 40, 1, '#B98962'); heart(209, 116, '#F08A92');
+      fairy(14);
     },
-    lounge() {
-      shell('#E2F6EA', '#C6EAD4', '#B89870', '#9A7C56');
-      // Sofa
-      box(14, 56, 72, 18, '#F59AB8'); r(15, 57, 70, 2, '#FFC2D6');
-      box(14, 72, 72, 14, '#E07FA2'); box(10, 64, 10, 22, '#CF6F93'); box(80, 64, 10, 22, '#CF6F93');
-      box(26, 62, 14, 12, '#FFE48A'); box(58, 62, 14, 12, '#A9D6FF');
-      r(18, 86, 3, 3, '#3B2B2B'); r(80, 86, 3, 3, '#3B2B2B');
-      // Kệ TV
-      box(104, 66, 50, 20, '#C08A5E'); r(105, 67, 48, 2, '#D9A87C'); r(128, 70, 1, 14, '#8A5E3E');
-      box(108, 38, 42, 27, '#3A363F'); r(110, 40, 38, 23, '#8FC4EE'); r(112, 42, 14, 2, '#CFEBFF');
-      r(128, 64, 2, 3, '#3A363F');
-      box(114, 72, 8, 6, '#FFC4B5'); box(134, 74, 10, 5, '#B6E8C8');
-      // Tủ lạnh
-      box(162, 30, 24, 56, '#FFFFFF', '#8D8796'); r(163, 52, 22, 1, '#8D8796'); r(181, 38, 2, 8, '#8D8796'); r(181, 58, 2, 10, '#8D8796');
-      box(166, 34, 6, 6, '#FFE48A'); box(172, 40, 5, 5, '#F59AB8');
-      // Đèn cây
-      r(97, 44, 2, 42, '#3B2B2B'); box(91, 36, 14, 10, '#FFF1B8'); r(93, 86, 10, 2, '#3B2B2B');
-      ctx.fillStyle = 'rgba(255,240,170,.25)'; ctx.beginPath(); ctx.arc(98, 42, 16, 0, Math.PI * 2); ctx.fill();
-      // Thảm
-      r(30, 100, 130, 14, '#FFF1B8'); r(30, 100, 130, 1, '#E0B850'); r(30, 113, 130, 1, '#E0B850');
-      for (let x = 36; x < 160; x += 10) r(x, 104, 5, 6, '#FFE48A');
+    lounge(lvl) {
+      shell({ wall: '#E1F5E9', panel: '#C9EBD6', floor: '#D3AE84' }, lvl);
+      windowAt(38, 28, 60, 44, lvl, '#FFF1C8');
+      if (lvl <= 1) frame(112, 40, 26, 22, '#FFE0D6', () => heart(123, 50, '#F08A92'));
+      rug(140, 163, 104, 17, ['#FFE9A8', '#FFF6DA', '#FFE0C4']);
+      // sofa phồng
+      shadow(74, 134, 60, 4);
+      box(22, 78, 104, 36, '#F5A9C2', { rad: 11, d: 3 }); r(73, 84, 2, 26, '#E48BAA'); shape(32, 82, 36, 3, 2, '#FFD0E0'); shape(80, 82, 36, 3, 2, '#FFD0E0');
+      box(26, 104, 48, 18, '#F9BBD0', { rad: 6, d: 3 }); box(74, 104, 48, 18, '#F9BBD0', { rad: 6, d: 3 });
+      box(14, 94, 20, 34, '#EC97B4', { rad: 8, d: 3 }); box(114, 94, 20, 34, '#EC97B4', { rad: 8, d: 3 }); box(24, 118, 100, 11, '#E48BAA', { rad: 4 }); r(26, 129, 6, 5, '#A8744E'); r(116, 129, 6, 5, '#A8744E');
+      box(37, 90, 20, 19, '#FFE48A', { rad: 5 }); star(47, 99, 1, '#FFFFFF'); box(90, 90, 20, 19, '#A9D6FF', { rad: 5 }); heart(98, 98, '#FFFFFF');
+      // đèn cây
+      shadow(147, 135, 12); glow(147, 66, 30); r(146, 72, 3, 60, '#C98F66'); box(138, 131, 19, 5, '#C98F66', { rad: 2, d: 1 }); for (let i = 0; i < 17; i++) { const w = 13 + Math.round(i * 0.7); r(147 - w / 2 - 1, 56 + i, w + 3, 1, '#D9A87C'); r(147 - w / 2, 56 + i, w + 1, 1, i < 2 ? '#FFFFFF' : '#FFF1C0'); } r(134, 73, 27, 1, '#D9A87C');
+      // TV + kệ
+      shadow(198, 134, 42); box(160, 102, 76, 30, '#D9A47A', { rad: 4, d: 3 }); shape(165, 108, 20, 17, 2, '#B87F58'); shape(211, 108, 20, 17, 2, '#B87F58'); shape(166, 109, 18, 15, 2, '#E9BD94'); shape(212, 109, 18, 15, 2, '#E9BD94'); shape(190, 108, 16, 17, 2, '#8F6248'); r(192, 115, 4, 10, '#F08A92'); r(196, 113, 3, 12, '#8FB4E4'); r(199, 116, 4, 9, '#FFD98A');
+      box(166, 54, 64, 42, '#7D7390', { rad: 5 }); fade(170, 58, 56, 33, ['#A9CFF6', '#BFDDFA', '#FFD9DE']); blob(198, 90, 20, 5, '#F7A3C2'); star(198, 74, 2, '#FFFFFF'); r(173, 60, 14, 1, '#FFFFFF'); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.moveTo(206, 58); ctx.lineTo(218, 58); ctx.lineTo(200, 91); ctx.lineTo(188, 91); ctx.fill(); box(188, 96, 20, 6, '#7D7390', { rad: 2, d: 1 });
+      // tủ lạnh dán nam châm
+      shadow(261, 134, 21); box(243, 44, 37, 88, '#F4FAFF', { rad: 6, d: 3, line: '#94A6BE' }); r(244, 76, 35, 1, '#B9C9DC'); r(244, 77, 35, 1, '#FFFFFF'); box(271, 56, 4, 14, '#B9C9DC', { rad: 2, d: 1 }); box(271, 84, 4, 18, '#B9C9DC', { rad: 2, d: 1 });
+      shape(249, 52, 10, 10, 1, '#FFE48A'); r(251, 55, 6, 1, '#C9A24C'); heart(262, 60, '#F08A92'); star(256, 68, 1, '#A993D8'); shape(250, 86, 12, 14, 1, '#FFFFFF'); shape(251, 87, 10, 9, 0, '#BFEACD'); r(252, 98, 8, 1, '#C9B9C0');
     },
   };
 
   G.Rooms = {
     W: RW, H: RH,
-    draw(canvas, key) {
+    /* Cấp trụ sở quyết định trần và cửa sổ */
+    level() { try { return (G.state && G.office && G.office().level) || 1; } catch (e) { return 1; } },
+    draw(canvas, key, lvl) {
       canvas.width = RW; canvas.height = RH;
       ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
       const img = G.Aseprite && G.Aseprite.roomImage(key);
       if (img) { ctx.drawImage(img, 0, 0, RW, RH); return; }
-      (ROOM_DRAW[key] || ROOM_DRAW.ceo)();
+      (ROOM_DRAW[key] || ROOM_DRAW.ceo)(lvl || G.Rooms.level());
     },
     /* Vị trí đứng (tính theo %) cho tối đa 6 nhân vật */
     SLOTS: [

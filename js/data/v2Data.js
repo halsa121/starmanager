@@ -146,6 +146,7 @@
     film: { name: 'Phim điện ảnh', minDays: 90, maxDays: 1095, pay: [150000000, 1500000000], fans: 6000, cineTour: [7, 14] },
   };
   D.EPISODES_PER_MONTH = 12; // 12 tập = 1 tháng quay
+  D.FILM_OVERLAP_OK = 5;     // hai phim trùng lịch quay tối đa 5 ngày thì không sao
   D.MULTI_FILM_REP = 6;      // nhận nhiều phim cùng lúc: mất danh tiếng
   D.ACTING_GENRES = ['tình cảm học đường', 'hài gia đình', 'cổ trang', 'trinh thám', 'hành động', 'kinh dị', 'chữa lành', 'thanh xuân vườn trường'];
   D.ACTING_TITLES = ['Mùa Hạ Năm Ấy', 'Người Thừa Kế Bí Ẩn', 'Ánh Đèn Phố Cũ', 'Hẹn Em Dưới Mưa Sao Băng', 'Bí Mật Tầng 13', 'Gia Đình Là Số Một',

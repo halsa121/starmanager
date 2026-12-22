@@ -106,10 +106,11 @@
     if (!D.ROOMS[s.currentRoom] && !O.districtOf(s.currentRoom)) s.currentRoom = 'ceo';
     const key = s.currentRoom;
     const district = O.districtOf(key);
-    if (lastRoomKey !== key) {
+    const look = `${key}|${office.level}`; // đổi cấp trụ sở thì trần, cửa sổ cũng đổi
+    if (lastRoomKey !== look) {
       if (district) G.Rooms.drawDistrict(document.getElementById('roomCanvas'), district);
       else G.Rooms.draw(document.getElementById('roomCanvas'), key);
-      lastRoomKey = key;
+      lastRoomKey = look;
     }
     document.getElementById('roomName').textContent = district ? `📍 ${D.DISTRICTS[district].name}` : D.ROOMS[key].name;
     const sprites = document.getElementById('roomSprites');
@@ -140,6 +141,7 @@
       const el = U.el(`<button class="sprite-slot" data-aid="${a.id}" style="left:${slot.x}%;top:${slot.y}%;transform:translate(-50%,-100%)" aria-label="Hồ sơ ${U.esc(G.Artists.name(a))}"></button>`);
       const c = document.createElement('canvas');
       c.width = 32; c.height = 48;
+      if (!district) c.className = 'sprite-big';
       c.style.width = '64px'; c.style.height = '96px';
       G.Anim.register(c, () => ({ ap: a.appearance, expr: G.Artists.expression(a) }));
       el.appendChild(c);
@@ -159,6 +161,7 @@
       const el = U.el(`<button class="sprite-slot" style="left:80%;top:96%;transform:translate(-50%,-100%)" aria-label="Nói chuyện với thư ký ${U.esc(sec.name)}"></button>`);
       const c = document.createElement('canvas');
       c.width = 32; c.height = 48;
+      c.className = 'sprite-big';
       c.style.width = '64px'; c.style.height = '96px';
       G.Anim.register(c, () => ({ ap: sec.appearance, expr: 'happy' }));
       el.appendChild(c);

@@ -158,7 +158,7 @@
     },
     multifilm: {
       name: 'Chạy show nhận nhiều phim', sev: 1, truth: true,
-      titles: ['{name} bị chỉ trích vì "chạy show" nhận nhiều phim cùng lúc', 'Đoàn phim than phiền {name} vắng mặt liên tục', 'Khán giả lo {name} "ôm đồm" quá nhiều dự án'],
+      titles: ['{name} bị chỉ trích vì "chạy show" quay nhiều phim cùng lúc', 'Đoàn phim than phiền {name} vắng mặt liên tục', 'Khán giả lo {name} "ôm đồm" quá nhiều dự án'],
       bodies: ['Lịch quay dày đặc khiến chất lượng diễn xuất bị nghi ngờ.', 'Nhiều người cho rằng công ty đang vắt kiệt nghệ sĩ.', 'Một số fan kêu gọi công ty giảm lịch trình.'],
     },
     discord: {

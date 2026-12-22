@@ -1,9 +1,9 @@
-/* Emoji pixel: mọi emoji trong giao diện được vẽ lại thành hình pixel nhỏ, viền mềm,
-   khớp với phong cách Aseprite chibi. Chữ gốc vẫn nằm bên trong (ẩn) nên nội dung văn bản không đổi. */
+/* Emoji pixel: mọi emoji trong giao diện được thay bằng icon pixel vẽ tay (js/sprites/pixelIcons.js),
+   nên trên máy nào cũng giống nhau. Emoji chưa có icon riêng thì mới pixel hóa từ phông của máy. Chữ gốc vẫn nằm bên trong (ẩn) nên nội dung văn bản không đổi. */
 (function () {
   const G = (window.G = window.G || {});
   const PX = (G.PixelEmoji = {});
-  const RE = /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)\p{Emoji_Modifier}?\uFE0F?(?:\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic})\p{Emoji_Modifier}?\uFE0F?)*|[\u{1F1E6}-\u{1F1FF}]{2}/gu;
+  const RE = /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)\p{Emoji_Modifier}?\uFE0F?(?:\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic})\p{Emoji_Modifier}?\uFE0F?)*|[\u{1F1E6}-\u{1F1FF}]{2}|[★☆♥♡✓✔✕✗✦◆✿✎♪♫▶⏸⏭↩◎☐☑⬆⚙☀⚔✈]\uFE0F?/gu;
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'OPTION', 'SELECT', 'TITLE', 'CANVAS', 'NOSCRIPT']);
   const N = 16;          // lưới pixel 16×16
   const OUT = [59, 43, 43]; // màu viền (mực nâu của game)
@@ -60,13 +60,19 @@
     const frag = document.createDocumentFragment();
     let last = 0, m, any = false;
     while ((m = RE.exec(text))) {
-      const url = render(m[0]);
+      const icon = G.PixelIcons && G.PixelIcons.get(m[0]);
+      const url = icon ? icon.url : render(m[0]);
       if (!url) continue;
       any = true;
       if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
       const s = document.createElement('span');
-      s.className = 'px-emoji';
-      s.style.backgroundImage = `url(${url})`;
+      if (icon && icon.mono) { // ký hiệu một màu: ăn theo màu chữ
+        s.className = 'px-emoji px-mono';
+        s.style.webkitMaskImage = s.style.maskImage = `url(${url})`;
+      } else {
+        s.className = 'px-emoji';
+        s.style.backgroundImage = `url(${url})`;
+      }
       s.setAttribute('role', 'img');
       s.setAttribute('aria-label', m[0]);
       const t = document.createElement('span');
@@ -94,8 +100,20 @@
     const f = wrap(node.data);
     if (f) node.parentNode.replaceChild(f, node);
   }
+  /* Danh sách chọn của trình duyệt không vẽ được hình: bỏ emoji, giữ chữ */
+  function cleanOption(o) {
+    RE.lastIndex = 0;
+    if (!RE.test(o.textContent)) return;
+    const v = o.value;
+    RE.lastIndex = 0;
+    const t = o.textContent.replace(RE, '').replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    o.textContent = t;
+    o.value = v;
+  }
   function scan(root) {
     if (root.nodeType === 3) { fixText(root); return; }
+    if (root.nodeType === 1) (root.tagName === 'OPTION' ? [root] : root.querySelectorAll('option')).forEach(cleanOption);
     if (root.nodeType !== 1 || SKIP.has(root.tagName) || root.classList.contains('px-emoji')) return;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const list = [];
@@ -113,8 +131,6 @@
   PX.start = function () {
     if (PX.on) return;
     PX.on = true;
-    // Nếu máy không có phông emoji màu thì giữ nguyên chữ
-    if (!render('💗')) return;
     scan(document.body);
     new MutationObserver((ms) => {
       ms.forEach((m) => {

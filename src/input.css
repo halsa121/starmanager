@@ -7,6 +7,30 @@
    Sửa file này rồi chạy: npm run build:css
    ========================================================== */
 
+/* Playwrite Deutschland Grundschrift (Google Fonts, OFL). Nhúng sẵn vì bản CDN của Google
+   không phục vụ các chữ có dấu tiếng Việt, trong khi file gốc có đủ. */
+@font-face {
+  font-family: "Playwrite DE Grund";
+  src: url("../assets/fonts/PlaywriteDEGrund-vi.woff2") format("woff2");
+  font-weight: 100 400;
+  font-display: swap;
+  size-adjust: 97%;
+  ascent-override: 112%;
+  descent-override: 38%;
+  line-gap-override: 0%;
+}
+/* Dự phòng cho tiêu đề và con số khi VT323 chưa tải được: cùng Playwrite, thu nhỏ cho vừa khung */
+@font-face {
+  font-family: "Playwrite DE Grund Head";
+  src: url("../assets/fonts/PlaywriteDEGrund-vi.woff2") format("woff2");
+  font-weight: 100 400;
+  font-display: swap;
+  size-adjust: 74%;
+  ascent-override: 112%;
+  descent-override: 38%;
+  line-gap-override: 0%;
+}
+
 :root {
   --cream: #FFFDF9;
   --ink: #3B2B2B;
@@ -36,8 +60,17 @@
   button { touch-action: manipulation; }
   :focus-visible { outline: 3px solid #7C5CFF; outline-offset: 2px; }
   input, select { @apply font-sans; }
-  /* VT323 chỉ có một độ đậm: không cho trình duyệt tự làm đậm giả */
-  .font-pixel { font-weight: 400 !important; font-synthesis: none; letter-spacing: .02em; }
+  /* Playwrite đậm nhất là 400: chữ nhấn được làm dày bằng nét viền mảnh thay vì đậm giả bị nhòe */
+  body { font-synthesis: none; -webkit-text-stroke: .01em currentColor; }
+  /* font có chân chữ dài: chừa chỗ để không bị cắt khi rút gọn bằng dấu … */
+  .truncate { padding-bottom: .18em; margin-bottom: -.18em; }
+  b, strong, h1, h2, h3, h4 { -webkit-text-stroke: .035em currentColor; }
+  .font-semibold { -webkit-text-stroke: .012em currentColor; }
+  .font-bold { -webkit-text-stroke: .025em currentColor; }
+  .font-extrabold, .font-black { -webkit-text-stroke: .045em currentColor; }
+  /* VT323 là font pixel một độ đậm: giữ nguyên nét, không làm dày */
+  .font-pixel, .section-title, .modal-head h2 { font-weight: 400 !important; -webkit-text-stroke: 0; letter-spacing: .02em; }
+  .section-title, .modal-head h2 { letter-spacing: .03em; }
 }
 
 @layer components {
@@ -78,6 +111,8 @@
     .game-shell .o-roster { grid-area: roster; min-height: 0; display: flex; flex-direction: column; }
     .game-shell .o-roster #rosterStrip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; padding: 2px 2px 6px; }
     .game-shell .o-roster #rosterStrip > * { width: auto; }
+    /* phòng rộng hơn nên nhân vật cũng to hơn cho cân với đồ đạc */
+    .sprite-big { width: clamp(64px, 7.4vw, 112px) !important; height: clamp(96px, 11.1vw, 168px) !important; }
     .game-shell .o-sched { grid-area: sched; }
     .game-shell .o-hint { grid-area: hint; }
     /* Hộp thoại không kéo giãn hết bề ngang */
@@ -194,15 +229,23 @@
   /* Emoji pixel */
   .px-emoji {
     display: inline-block;
-    width: 1.2em;
-    height: 1.2em;
-    vertical-align: -0.24em;
+    flex-shrink: 0;
+    width: 1.35em;
+    height: 1.35em;
+    vertical-align: -0.3em;
     background-position: center;
     background-repeat: no-repeat;
     background-size: contain;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
-    image-rendering: pixelated;
+    -webkit-text-stroke: 0;
+  }
+  /* Ký hiệu một màu (★ ♥ ✓ ✕…): dùng làm khuôn, tô bằng màu chữ */
+  .px-mono {
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.12em;
+    background-color: currentColor;
+    -webkit-mask: center / contain no-repeat;
+    mask: center / contain no-repeat;
   }
   .px-emoji-t { font-size: 0; color: transparent; }
 

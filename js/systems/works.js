@@ -461,14 +461,28 @@
     }
   }
 
+  /* Ngày khởi quay và đóng máy nếu nhận vai này hôm nay */
+  W.shootSpan = function (c) {
+    const start = Math.max(c.shootStart || 0, G.state.day + 2);
+    return { start, end: start + c.days - 1 };
+  };
+  /* Các phim khác đang giữ vai mà thời gian quay trùng với khoảng [start, end]: [{ w, days, bad }]
+     Chỉ bị chỉ trích "chạy show" khi trùng quá D.FILM_OVERLAP_OK ngày quay. */
+  W.filmOverlaps = function (artistId, start, end) {
+    return W.active()
+      .filter((w) => w.kind === 'acting' && w.artistIds.includes(artistId) && (w.phase || 'filming') === 'filming')
+      .map((w) => ({ w, days: Math.min(end, w.filmEnd ?? w.end) - Math.max(start, w.start) + 1 }))
+      .filter((o) => o.days > 0)
+      .map((o) => Object.assign(o, { bad: o.days > D.FILM_OVERLAP_OK }));
+  };
+
   W.acceptRole = function (auditionW) {
     const s = G.state;
     const a = A().byId(auditionW.artistIds[0]);
     const c = auditionW.casting;
     if (!a) return { ok: false, msg: 'Không tìm thấy diễn viên.' };
-    const start = Math.max(c.shootStart || 0, s.day + 2);
-    const filmEnd = start + c.days - 1;
-    const overlap = W.active().some((w) => w.kind === 'acting' && w.artistIds.includes(a.id) && (w.phase || 'filming') === 'filming' && w.start <= filmEnd && (w.filmEnd ?? w.end) >= start);
+    const { start, end: filmEnd } = W.shootSpan(c);
+    const clash = W.filmOverlaps(a.id, start, filmEnd).filter((o) => o.bad);
     const upfront = Math.round(c.pay * 0.3);
     const share = W.share([a.id]);
     const w = newWork({ kind: 'acting', actType: c.type, title: `${D.ACTING_TYPES[c.type].name} "${c.title}"`, film: c.title, ref: { type: 'artist', id: a.id }, artistIds: [a.id], start, end: filmEnd, filmEnd, phase: 'filming', role: c.role, tier: c.tier, genre: c.genre, genreKey: c.genreKey || null, pay: c.pay, episodes: c.episodes || 0, tour: c.tour || 0 });
@@ -477,10 +491,10 @@
     G.addIncome(upfront * share, `Tạm ứng 30% cát-xê "${c.title}" – ${A().name(a)}`);
     const st = s.castings.find((x) => x.id === c.id); if (st) st.taken = true;
     const lines = [];
-    if (overlap) {
+    if (clash.length) {
       a.reputation = U.clamp(a.reputation - D.MULTI_FILM_REP, 0, 100);
       if (G.Drama) G.Drama.scandal(a, 'multifilm');
-      lines.push(`⚠️ Nhận nhiều phim cùng lúc: Danh tiếng −${D.MULTI_FILM_REP}, dính chỉ trích "chạy show".`);
+      lines.push(`⚠️ Quay ${clash.length + 1} phim cùng một thời điểm (${clash.map((o) => `trùng ${o.days} ngày với "${o.w.film || o.w.title}"`).join(', ')}): Danh tiếng −${D.MULTI_FILM_REP}, dính chỉ trích "chạy show".`);
     } else {
       G.Social.news({ title: `${A().name(a)} nhận vai ${c.role.toLowerCase().replace(/^vai /, "")} trong "${c.title}"`, body: `Dự án ${String(c.genre).toLowerCase()} dự kiến ${c.type === 'drama' ? `dài ${c.episodes} tập` : c.type === 'film' ? 'ra rạp sau khi hoàn tất hậu kỳ' : 'lên sóng sau hậu kỳ'}.`, heat: 18 + (c.tier === 'lead' ? 18 : 6) + (c.type === 'film' ? 10 : 0), tag: 'Điện ảnh', ref: w.ref });
     }
@@ -652,7 +666,7 @@
       s.schedules.forEach((e) => {
         if (e.artistId !== id || !e.workId || e.workId === w.id || e.end < from || e.start > sl.end) return;
         const eSoft = e.activity === 'filming' || e.activity === 'cinetour';
-        if (soft && eSoft) return; // hai phim chồng nhau đã bị tính "chạy show" lúc nhận vai
+        if (soft && eSoft) return; // phim chồng phim: đã xét "chạy show" theo số ngày trùng lúc nhận vai
         const ow = W.byId(e.workId);
         if (ow) hits.add(ow.title);
       });
