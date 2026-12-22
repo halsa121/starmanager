@@ -44,7 +44,7 @@
               <div class="speech mb-3 text-[13px]" aria-live="polite">${U.esc(speech)}</div>
               <p class="truncate text-lg font-extrabold leading-tight">${U.esc(A().name(a))}</p>
               ${a.stageName ? `<p class="truncate text-[11px] font-bold text-ink/60">Tên thật: ${U.esc(a.realName)}</p>` : ''}
-              <div class="mt-1 flex flex-wrap gap-1">${UI.statusBadge(a)}${a.titles.map((t) => `<span class="chip bg-butter">🏆 ${D.MAX_TITLES[t]}</span>`).join('')}</div>
+              <div class="mt-1 flex flex-wrap gap-1">${UI.statusBadge(a)}${a.titles.map((t) => `<span class="chip bg-butter" title="${D.titleHow(t)}">🏆 ${D.MAX_TITLES[t]}</span>`).join('')}</div>
               ${preview ? '' : `<div class="mt-2">
                 <p class="text-[10px] font-extrabold uppercase text-ink/60">Thân thiết với sếp</p>
                 <div class="flex flex-wrap items-center gap-x-1">${UI.hearts(ceoPts)}<span class="whitespace-nowrap text-[11px] font-bold text-ink/70">${A().heartLabel(hearts)}</span></div>
@@ -330,7 +330,7 @@
       body.innerHTML = `<p class="mb-3 text-xs font-semibold text-ink/70">Ngoại hình hiện tại: <b>${a.stats.visual}</b>/100 · ${age} tuổi · Số dư: <b>${U.money(G.state.money)}</b></p>
         <button class="px-card-flat mb-2 flex w-full items-center gap-3 bg-lav p-2 text-left" data-look>
           <span class="shrink-0 overflow-hidden rounded-lg border-2 border-ink bg-white" data-lookpic></span>
-          <span class="min-w-0 flex-1"><span class="block text-sm font-extrabold">👗 Tóc và trang phục</span><span class="block text-[11px] font-bold text-ink/70">Đổi kiểu tóc, màu tóc, quần áo, giày và phụ kiện · Miễn phí</span></span><span class="text-lg font-extrabold">›</span>
+          <span class="min-w-0 flex-1"><span class="block text-sm font-extrabold">👗 Tóc và trang phục</span><span class="block text-[11px] font-bold text-ink/70">${G.Style.isTrainee(a) ? 'Đổi kiểu tóc và chọn bộ đồ tập' : 'Đổi kiểu tóc, màu tóc, quần áo, giày và phụ kiện'} · Miễn phí</span></span><span class="text-lg font-extrabold">›</span>
         </button>
         <div class="space-y-2">${D.TREATMENT_KEYS.map((k) => {
           const t = D.TREATMENTS[k];

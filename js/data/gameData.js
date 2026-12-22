@@ -34,10 +34,18 @@
   };
   D.STAT_KEYS = ['stamina', 'vocal', 'dance', 'improv', 'acting', 'visual'];
   D.SKILL_KEYS = ['vocal', 'dance', 'improv', 'acting', 'visual'];
+  /* Danh hiệu khi chỉ số đạt 100. Thể lực đầy lại mỗi đêm nên phải giữ mức 100 nhiều sáng liên tiếp. */
   D.MAX_TITLES = {
     vocal: 'Giọng hát thiên thần',
     dance: 'Vũ vương',
+    improv: 'Bậc thầy ứng biến',
+    acting: 'Nghìn khuôn mặt',
+    visual: 'Nhan sắc trời ban',
+    stamina: 'Năng lượng vô tận',
+    all: 'Ngôi sao toàn năng', // đủ cả 5 chỉ số kỹ năng
   };
+  D.FULL_STAMINA_DAYS = 100;
+  D.titleHow = (k) => (k === 'all' ? `Cả ${D.SKILL_KEYS.length} chỉ số ${D.SKILL_KEYS.map((x) => D.STATS[x].name.toLowerCase()).join(', ')} đều đạt 100` : k === 'stamina' ? `Giữ thể lực 100 suốt ${D.FULL_STAMINA_DAYS} buổi sáng liên tiếp` : `${D.STATS[k].name} đạt 100`);
 
   D.TALENTS = {
     pitch: { name: 'Cảm âm thiên phú', desc: 'Tập thanh nhạc có thể tăng tới +2.', stats: ['vocal'] },

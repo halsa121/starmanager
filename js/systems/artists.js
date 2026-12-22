@@ -279,14 +279,22 @@
         const gain = talent && U.chance(0.3) ? 2 : 1; // tối đa +1, có tài năng phù hợp đôi khi +2
         a.stats[key] = Math.min(100, cur + gain);
         a.today.gains[key] = (a.today.gains[key] || 0) + (a.stats[key] - cur);
-        if (a.stats[key] >= 100 && D.MAX_TITLES[key] && !a.titles.includes(key)) {
-          a.titles.push(key);
-          A.diary(a, `Chạm mốc 100 ${D.STATS[key].name}! Mở khóa danh hiệu "${D.MAX_TITLES[key]}".`);
-          G.UI && G.UI.toast(`🏆 ${A.name(a)} mở khóa danh hiệu "${D.MAX_TITLES[key]}"!`);
-        }
+        A.checkTitles(a);
       }
     }
     A.checkStamina(a);
+  };
+
+  /* Danh hiệu: kiểm tra sau buổi tập và mỗi sáng, nên điểm tăng từ sự kiện, quà hay chăm sóc nhan sắc cũng được tính */
+  A.checkTitles = function (a) {
+    const full = (k) => a.stats[k] >= 100;
+    Object.keys(D.MAX_TITLES).forEach((k) => {
+      if (a.titles.includes(k)) return;
+      if (!(k === 'all' ? D.SKILL_KEYS.every(full) : k === 'stamina' ? (a.fullDays || 0) >= D.FULL_STAMINA_DAYS : full(k))) return;
+      a.titles.push(k);
+      A.diary(a, `${D.titleHow(k)}! Mở khóa danh hiệu "${D.MAX_TITLES[k]}".`);
+      G.UI && G.UI.toast(`🏆 ${A.name(a)} mở khóa danh hiệu "${D.MAX_TITLES[k]}"!`);
+    });
   };
 
   A.checkStamina = function (a) {
@@ -335,6 +343,8 @@
       a.stats.visual = Math.min(100, a.stats.visual + g);
       A.diary(a, `Tháo niềng răng rồi! Nụ cười đều tăm tắp (Ngoại hình +${g}).`);
     }
+    a.fullDays = a.stats.stamina >= 100 ? (a.fullDays || 0) + 1 : 0;
+    A.checkTitles(a);
     // Cân nặng dao động nhẹ
     a.weight = Math.round((a.weight + U.rf(-0.12, 0.16)) * 10) / 10;
     // Kiểm tra BMI ngầm: 23.0–24.9 → bắt buộc chọn phương án giảm cân

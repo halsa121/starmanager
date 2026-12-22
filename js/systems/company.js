@@ -154,7 +154,7 @@
     a.prevAgency = U.pick(AGENCIES);
     a.freeReason = U.pick(['vừa hết hạn hợp đồng với', 'chấm dứt hợp đồng sớm với', 'đang hoạt động tự do sau khi rời']);
     a.signFee = Math.round((25000000 + fans * 2500 + a.reputation * 1200000) / 1e6) * 1e6;
-    return a;
+    return G.Style.sync(a); // đã là nghệ sĩ nên không mặc đồ tập
   }
 
   Co.refreshPool = function (force) {

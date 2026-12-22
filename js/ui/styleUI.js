@@ -15,7 +15,8 @@
 
   /* occs: những dịp được chỉnh ở nơi mở (Nhan sắc: thường ngày, thảm đỏ · chuẩn bị album: sân khấu) */
   Sy.open = function (a, after, occs = ['daily']) {
-    const minor = St.minor(a), gender = a.gender, cats = L.cats(gender);
+    const tr = St.isTrainee(a); // thực tập sinh: chỉ đổi kiểu tóc, sắc đen và bộ đồ tập
+    const minor = St.minor(a), baseHc = tr ? 'Natural black' : 'Dark brown', gender = a.gender, cats = L.cats(gender);
     const clone = (o) => (o ? JSON.parse(JSON.stringify(o)) : null);
     const draft = { daily: Object.assign({ g: gender }, clone(a.appearance.look)), stage: clone(a.looks && a.looks.stage), gala: clone(a.looks && a.looks.gala) };
     let occ = occs[0], tab = occ === 'daily' ? 'hair' : occ === 'stage' ? 'stage' : 'formal', query = '', colorOf = 0, accSel = null, run = 0, saved = false;
@@ -26,6 +27,7 @@
       </div>
       <div class="flex gap-1.5" data-occ></div>
       <div class="flex flex-wrap gap-1" data-tabs></div>
+      ${tr ? '<p class="rounded-lg border-2 border-ink bg-butter px-2 py-1 text-[12px] font-bold leading-snug">🌱 Thực tập sinh để tóc đen và mặc đồ tập. Ra mắt rồi sẽ được đổi màu tóc và trang phục tự do.</p>' : ''}
       <div data-colors></div>
       <div data-body></div>
       <div class="sticky bottom-0 z-[3] flex gap-1.5 border-t-2 border-ink/20 bg-cream pb-1 pt-2" data-foot>
@@ -46,8 +48,8 @@
     };
     /* thử một món lên người (dùng cho cả ô xem trước nhỏ và khi chọn) */
     const tryOn = (id) => {
-      if (tab === 'hair') return { hair: { hair: id, hc: draft.daily.hc || 'Dark brown' } };
-      if (isHair()) return { hair: { [tab]: id, hair: draft.daily.hair || defHair(), hc: tab === 'hc' ? id : draft.daily.hc || 'Dark brown' } };
+      if (tab === 'hair') return { hair: { hair: id, hc: draft.daily.hc || baseHc } };
+      if (isHair()) return { hair: { [tab]: id, hair: draft.daily.hair || defHair(), hc: tab === 'hc' ? id : draft.daily.hc || baseHc } };
       if (SETS.includes(tab)) return { cloth: { wear: 1, set: { k: tab, id }, shoes: null, shoesC: null } };
       if (tab === 'acc') return { cloth: { wear: 1, acc: [id] } };
       if (tab === 'shoes') return { cloth: { wear: 1, shoes: id, shoesC: null } };
@@ -77,7 +79,7 @@
       return [o.set && tab !== 'shoes' ? null : o[tab]];
     };
     const list = () => {
-      if (tab === 'hc') return L.hairColor;
+      if (tab === 'hc') return tr ? L.hairColor.filter((x) => St.BLACKS.includes(x.id)) : L.hairColor;
       if (tab === 'dye') return L.dye;
       if (tab === 'bangs') return L.bangs;
       return St.items(tab, gender, minor);
@@ -117,10 +119,10 @@
       q('[data-occ]').style.display = occs.length < 2 ? 'none' : '';
       q('[data-occ]').innerHTML = St.OCCASIONS.filter(([k]) => occs.includes(k)).map(([k, ic, n]) => `<button class="chip-select flex-1 px-1 text-center" data-o="${k}" aria-pressed="${occ === k}">${ic} ${n}</button>`).join('');
       body.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { occ = b.dataset.o; if (occ === 'stage') tab = 'stage'; else if (occ === 'gala') tab = 'formal'; else if (SETS.includes(tab)) tab = 'top'; query = ''; accSel = null; render(); }));
-      const tabsNow = [...HAIR_TABS.filter(([k]) => k !== 'bangs' || gender === 'Nữ'), ...CLOTH_TABS];
+      const tabsNow = [...HAIR_TABS.filter(([k]) => (k !== 'bangs' || gender === 'Nữ') && !(tr && k === 'dye')), ...CLOTH_TABS.filter(([k]) => !tr || k === 'train')];
       q('[data-tabs]').innerHTML = tabsNow.map(([k, n]) => `<button class="chip-select px-2 py-1 text-[12px]" data-k="${k}" aria-pressed="${tab === k}">${n}</button>`).join('');
       body.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { tab = b.dataset.k; query = ''; colorOf = 0; accSel = null; render(); }));
-      q('[data-reset]').textContent = isHair() ? '↺ Tóc gốc' : occ === 'daily' ? (a.kit ? '↺ Đồ tập mặc định' : '↺ Đồ gốc') : '↺ Để công ty phối';
+      q('[data-reset]').textContent = isHair() ? '↺ Tóc gốc' : occ === 'daily' ? (tr ? '↺ Đồ tập mặc định' : '↺ Đồ gốc') : '↺ Để công ty phối';
     }
     /* Hàng chọn màu và họa tiết của món đang mặc */
     function drawColors() {
@@ -178,15 +180,15 @@
     function render() { drawOcc(); drawColors(); drawBody(); describe(); }
 
     q('[data-rand]').onclick = () => {
-      if (isHair()) { HAIR_TABS.forEach(([k]) => { draft.daily[k] = null; }); draft.daily.hc2 = null; Object.assign(draft.daily, St.randomHair(gender)); }
-      else if (occ === 'daily') { St.clothesOf(draft.daily) && Object.keys(St.clothesOf(draft.daily)).forEach((k) => { draft.daily[k] = null; }); Object.assign(draft.daily, St.randomClothes(gender, minor), { wear: 1 }); }
+      if (isHair()) { HAIR_TABS.forEach(([k]) => { draft.daily[k] = null; }); draft.daily.hc2 = null; Object.assign(draft.daily, St.randomHair(gender)); if (tr) Object.assign(draft.daily, { hc: U.pick(St.BLACKS), hc2: null, dye: null }); }
+      else if (occ === 'daily') { St.clothesOf(draft.daily) && Object.keys(St.clothesOf(draft.daily)).forEach((k) => { draft.daily[k] = null; }); Object.assign(draft.daily, tr ? { set: { k: 'train', id: U.pick(L.train).id } } : St.randomClothes(gender, minor), { wear: 1 }); }
       else { const k = SETS.includes(tab) ? tab : occ === 'stage' ? 'stage' : 'formal'; draft[occ] = { set: { k, id: U.pick(St.items(k, gender, minor)).id } }; }
       accSel = null;
       render();
     };
     q('[data-reset]').onclick = () => {
       if (isHair()) [...HAIR_TABS.map(([k]) => k), 'hc2', 'tie'].forEach((k) => { draft.daily[k] = null; });
-      else if (occ === 'daily') { Object.keys(St.clothesOf(draft.daily)).forEach((k) => { draft.daily[k] = null; }); draft.daily.wear = 0; if (a.kit) Object.assign(draft.daily, St.autoTrain(a), { wear: 1 }); } else draft[occ] = null;
+      else if (occ === 'daily') { Object.keys(St.clothesOf(draft.daily)).forEach((k) => { draft.daily[k] = null; }); draft.daily.wear = 0; if (tr) Object.assign(draft.daily, St.autoTrain(a), { wear: 1 }); } else draft[occ] = null;
       accSel = null;
       render();
     };
