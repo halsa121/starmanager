@@ -34,6 +34,7 @@ js/
   core/utils.js               ← random, định dạng tiền, ngày giờ
   core/state.js               ← trạng thái game, lưu/tải LocalStorage
   data/gameData.js            ← dữ liệu: tài năng, hoạt động, phòng, thoại
+  data/awardData.js           ← 4 lễ trao giải mới, chu kỳ, điều kiện xét giải và độ khó của cả 10 lễ
   data/nameData.js            ← tên và quê quán (Việt Nam, Hàn, Nhật, Thái, Trung, Mỹ)
   sprites/aseprite.js         ← nạp PNG Aseprite theo manifest
   sprites/characterRenderer.js← nhân vật chibi pixel 32×48 (dự phòng) + hoạt ảnh thở/chớp mắt
@@ -41,7 +42,7 @@ js/
   sprites/streetRenderer.js   ← con phố có xe và người qua lại, mặt tiền trụ sở 10 cấp
   sprites/buildingRenderer.js ← bản đồ công ty: tầng hầm nhìn từ trên xuống, từ cấp 3 là mặt cắt dọc
   sprites/pixelIcons.js       ← bộ icon pixel 16×16 vẽ tay thay emoji
-  sprites/awardRenderer.js    ← cúp, sân khấu, biển tên riêng cho 6 lễ trao giải
+  sprites/awardRenderer.js    ← cúp, sân khấu, biển tên riêng cho 10 lễ trao giải
   sprites/icons.js            ← icon ứng dụng 12×12 + hình nền điện thoại
   systems/artists.js          ← tạo nghệ sĩ, tập luyện, sức khỏe, thân thiết, ra mắt
   systems/schedule.js         ← lịch trình theo ngày

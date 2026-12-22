@@ -20,7 +20,11 @@
     const s = G.state;
     const w = Object.assign({ id: U.uid('w'), status: 'active', createdDay: s.day }, o);
     s.works.push(w);
-    if (s.works.length > 140) s.works = s.works.filter((x) => x.status === 'active' || x.end >= s.day - 75 || (x.sales && x.sales.weeks.length < x.sales.plan.length));
+    if (s.works.length > 140) {
+      const keep = (x) => x.status === 'active' || x.end >= s.day - 75 || (x.sales && x.sales.weeks.length < x.sales.plan.length);
+      if (G.Awards) G.Awards.archive(s.works.filter((x) => !keep(x))); // giữ số liệu để xét giải cuối kỳ
+      s.works = s.works.filter(keep);
+    }
     return w;
   }
   W.create = newWork;

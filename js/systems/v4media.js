@@ -1,5 +1,5 @@
 /* V4 – Phở bò: 10 tài khoản báo chí tự đưa tin, fansite & tài khoản fan lớn cho mọi nghệ sĩ,
-   fan chỉ trích công ty khi nghệ sĩ bị bỏ bê / đối xử chưa tốt; lễ trao giải cuối năm (6 lễ). */
+   fan chỉ trích công ty khi nghệ sĩ bị bỏ bê / đối xử chưa tốt; lễ trao giải cuối năm (10 lễ xoay vòng 2–4 năm). */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D;
@@ -93,10 +93,9 @@
     G.Memo.add = function (e, t, data) {
       const m = madd.call(G.Memo, e, t, data);
       if (e && (t === 'viral' || t === 'show' || t === 'tour')) {
-        const y = U.dateParts(G.state.day).y;
-        e.yearStats = e.yearStats && e.yearStats.y === y ? e.yearStats : { y, viral: 0, show: 0, tour: 0 };
-        e.yearStats[t] = (e.yearStats[t] || 0) + 1;
-        if (data && data.concert) e.yearStats.concert = (e.yearStats.concert || 0) + 1; // không tính cine tour của phim
+        Aw.bump(e, t);
+        if (data && data.concert) Aw.bump(e, 'concert'); // không tính cine tour của phim
+        if (data && data.intl) Aw.bump(e, 'intl');
       }
       return m;
     };
@@ -381,23 +380,96 @@
   Aw.nomDay = (y) => U.dateToDay(y, D.AWARD_NOM_DAY.m, D.AWARD_NOM_DAY.d);
   Aw.state = () => G.state.awards || null;
   Aw.active = function () { const aw = Aw.state(); return aw && aw.year === U.dateParts(G.state.day).y ? aw : null; };
-  const winStart = (y) => U.dateToDay(y - 1, 12, 1);
+  const winStart = (y, n) => U.dateToDay(y - n, 12, 1);
 
-  /* Tập ứng viên trong năm cho từng tiêu chí */
-  function pools(y) {
+  /* ---------- Chu kỳ ---------- */
+  Aw.isYear = (d, y) => y >= d.from && (y - d.from) % d.every === 0;
+  Aw.ofYear = (y) => D.AWARDS.filter((d) => Aw.isYear(d, y)).sort((a, b) => a.day - b.day);
+  /* Năm tổ chức gần nhất tính từ ngày hiện tại (đã trao xong thì tính kỳ sau) */
+  Aw.nextYear = function (d) {
+    let y = U.dateParts(G.state.day).y;
+    if (G.state.day > U.dateToDay(y, 12, d.day)) y++;
+    while (!Aw.isYear(d, y)) y++;
+    return y;
+  };
+  /* Các lễ của mùa giải đang mở (bản lưu cũ có thể khác lịch mới) */
+  Aw.season = () => { const aw = Aw.state(); return aw ? D.AWARDS.filter((d) => aw.noms[d.key]).sort((a, b) => a.day - b.day) : []; };
+
+  /* ---------- Số liệu theo năm của từng nghệ sĩ/nhóm: { y, viral, show, tour, concert, intl, tv, tvGood, live } ---------- */
+  Aw.stat = function (e) {
+    const y = U.dateParts(G.state.day).y;
+    if (!e.yearStats || e.yearStats.y !== y) {
+      if (e.yearStats) e.statLog = (e.statLog || []).concat(e.yearStats).filter((x) => x.y > y - 5);
+      e.yearStats = { y, viral: 0, show: 0, tour: 0 };
+    }
+    return e.yearStats;
+  };
+  Aw.bump = (e, k, n = 1) => { const st = Aw.stat(e); st[k] = (st[k] || 0) + n; };
+  const sumStat = (e, k, y, n) => (e.statLog || []).concat(e.yearStats || []).reduce((t, x) => t + (x.y > y - n && x.y <= y ? x[k] || 0 : 0), 0);
+
+  /* ---------- Kho lưu gọn: album, phim, show sống còn đã bị dọn khỏi s.works ---------- */
+  Aw.archive = function (list) {
     const s = G.state;
-    const from = winStart(y), to = Aw.nomDay(y);
+    const out = list.map((w) => {
+      const base = { id: w.id, kind: w.kind, ref: w.ref, end: w.end };
+      if (w.kind === 'album' && w.sales) return { ...base, name: w.name || w.title, quality: w.quality, self: w.self, sales: { start: w.sales.start, copies: w.sales.copies, streams: w.sales.streams } };
+      if (w.kind === 'acting' && w.result) return { ...base, film: w.film || w.title, actType: w.actType, tier: w.tier, releasedDay: w.releasedDay, result: { quality: w.result.quality, box: w.result.box } };
+      if (w.kind === 'survival' && w.status === 'done') return { ...base, show: w.show, entrants: w.entrants.map((x) => ({ id: x.id, group: x.group, best: x.best })) };
+      return null;
+    }).filter(Boolean);
+    s.awardLog = (s.awardLog || []).concat(out).filter((w) => w.end > s.day - 4 * 366).slice(-500);
+  };
+
+  /* ---------- Bối cảnh xét giải: kỳ n năm kết thúc ở mùa giải năm y ---------- */
+  Aw.ctx = function (y, n) {
+    const s = G.state;
+    const from = winStart(y, n), to = Aw.nomDay(y);
     const inYear = (d) => d != null && d >= from && d < to;
-    const albums = s.works.filter((w) => w.kind === 'album' && w.sales && inYear(w.sales.start));
-    const acts = s.works.filter((w) => w.kind === 'acting' && w.result && inYear(w.releasedDay));
+    const all = (s.awardLog || []).concat(s.works);
+    const albums = all.filter((w) => w.kind === 'album' && w.sales && inYear(w.sales.start));
+    const acts = all.filter((w) => w.kind === 'acting' && w.result && inYear(w.releasedDay));
+    const survs = all.filter((w) => w.kind === 'survival' && (w.status === 'done' || !w.status) && inYear(w.end));
     const ents = [...s.groups.filter((g) => g.status === 'debuted'), ...s.artists.filter((a) => a.status === 'debuted'), ...(G.ProjectGroup ? G.ProjectGroup.awardEnts(from, to) : [])];
+    const sum = (e, k) => sumStat(e, k, y, n);
+    const antiRate = (e) => (e.anti || 0) / (e.fans + (e.anti || 0) + 1);
+    const films = (e) => (e.projects || []).filter((x) => /^Phim/.test(x.type)).length;
+    const cache = {};
+    const yx = (e) => {
+      if (cache[e.id]) return cache[e.id];
+      const ms = F().members(e);
+      const mine = (w) => w.ref.id === e.id || (e.groupId && w.ref.id === e.groupId);
+      const al = albums.filter(mine), ac = acts.filter((w) => w.ref.id === e.id);
+      const mx = (arr, f) => arr.reduce((m, w) => Math.max(m, f(w) || 0), 0);
+      const best = survs.flatMap((w) => w.entrants).filter((x) => x.id === e.id || (e.groupId && x.id === e.groupId)).reduce((m, x) => Math.min(m, x.best || 999), 999);
+      const dd = F().isGroup(e) ? e.debutDay : e.debutDay ?? (e.contract && e.contract.no ? e.contract.startDay : null);
+      return (cache[e.id] = {
+        albums: al.length, goodAlbums: al.filter((w) => w.quality >= 75).length, acts: ac.length,
+        albumQ: mx(al, (w) => w.quality), selfQ: mx(al.filter((w) => w.self), (w) => w.quality),
+        sales: al.reduce((t, w) => t + (w.sales.copies || 0) + (w.sales.streams || 0) / 80, 0), streams: al.reduce((t, w) => t + (w.sales.streams || 0), 0),
+        viral: sum(e, 'viral'), stages: sum(e, 'show') + sum(e, 'tour') * 3, tours: sum(e, 'concert'), intl: sum(e, 'intl'),
+        tv: sum(e, 'tv'), tvGood: sum(e, 'tvGood'), live: sum(e, 'live'), survBest: best,
+        actQ: mx(ac, (w) => w.result.quality), dramaQ: mx(ac.filter((w) => w.actType === 'drama'), (w) => w.result.quality), filmQ: mx(ac.filter((w) => w.actType === 'film'), (w) => w.result.quality),
+        box: mx(ac, (w) => w.result.box), debutIn: inYear(dd), active: dd == null ? 0 : s.day - dd, films: films(e), antiRate: antiRate(e),
+        cups: mx(ms, (m) => (m.trophies || []).length), foreign: ms.some((m) => Object.values(G.Drama.langs(m)).includes(2)),
+        scandal: [e, ...ms].some((m) => G.Drama.active(m).length > 0),
+      });
+    };
+    return { y, n, from, to, inYear, albums, acts, survs, ents, sum, antiRate, films, yx };
+  };
+  /* Điều kiện vào vòng xét của một lễ: [{ text, ok }] */
+  Aw.gate = (d, e, c) => d.gate.map((g) => ({ text: g.text, ok: !!g.ok(e, c.yx(e)) }));
+  Aw.passGate = (d, e, c) => d.gate.every((g) => g.ok(e, c.yx(e)));
+
+  /* Tập ứng viên trong kỳ cho từng tiêu chí */
+  function pools(c) {
+    const { y, n: span, from, albums, acts, survs, ents, sum, antiRate, films, inYear, yx } = c;
+    const s = G.state;
     const mine = (e, work, score) => ({ kind: F().isGroup(e) ? 'group' : 'artist', id: e.id, name: F().name(e), work: work || '', score, mine: true });
     const rivalPool = (s.rivalArtists || []).filter((r) => G.Rivals.isPublic(r) && !r.veteran || r.veteran && U.chance(0.5));
     const R = (r, work, score) => ({ kind: 'rival', id: r.id, name: A().name(r), work, score, mine: false, agency: (G.Rivals.of(r) || {}).name || '' });
     const avg = (e, k) => { const ms = F().members(e); return ms.reduce((t, m) => t + m.stats[k], 0) / Math.max(1, ms.length); };
-    const tours = (e) => (e.yearStats && e.yearStats.y === y ? e.yearStats.concert || 0 : 0);
-    const antiRate = (e) => (e.anti || 0) / (e.fans + (e.anti || 0) + 1);
-    const films = (e) => (e.projects || []).filter((x) => /^Phim/.test(x.type)).length;
+    const lg = (n) => Math.log10(Math.max(0, n) + 10);
+    const bar = (by, a, b) => D.AWARD_BAR[by] * U.rf(a, b); // điểm của nghệ sĩ công ty đối thủ ở các tiêu chí mới
     const P = {};
     const music = (fnMine, fnRival) => {
       const out = [];
@@ -415,10 +487,10 @@
     P.sales = music((o) => albums.forEach((w) => { const e = F().entity(w.ref); if (e) o.push(mine(e, w.name || w.title, Math.log10((w.sales.copies || 0) + w.sales.streams / 80 + 10) * 20)); }), (r) => R(r, rAlbum(), Math.log10(r.fanCore * 1.2 + r.fanCasual * 0.05 + 10) * 20 + U.ri(-5, 5)));
     P.streams = music((o) => albums.forEach((w) => { const e = F().entity(w.ref); if (e) o.push(mine(e, w.name || w.title, Math.log10(w.sales.streams + 10) * 14 + w.quality * 0.2)); }), (r) => R(r, rSong(), Math.log10(r.fans * 25 + 10) * 14 + r.stats.vocal * 0.2 + U.ri(-5, 5)));
     P.fans = music((o) => ents.forEach((e) => { if (e.lastWorkDay >= from || G.Works.upcomingFor(e).length) o.push(mine(e, '', Math.log10(e.fans + 10) * 20)); }), (r) => R(r, '', Math.log10(r.fans + 10) * 20 + U.ri(-3, 3)));
-    P.viral = music((o) => ents.forEach((e) => { const ys = e.yearStats && e.yearStats.y === y ? e.yearStats.viral : 0; if (ys || e.fans > 5000) o.push(mine(e, ys ? `${ys} lần lên xu hướng` : '', ys * 12 + Math.log10(e.fans + 10) * 8)); }), (r) => r.account ? R(r, '', Math.log10(r.fans + 10) * 9 + U.ri(0, 25)) : null);
+    P.viral = music((o) => ents.forEach((e) => { const ys = sum(e, 'viral'); if (ys || e.fans > 5000) o.push(mine(e, ys ? `${ys} lần lên xu hướng` : '', ys / span * 12 + Math.log10(e.fans + 10) * 8)); }), (r) => r.account ? R(r, '', Math.log10(r.fans + 10) * 9 + U.ri(0, 25)) : null);
     P.fandom = music((o) => ents.forEach((e) => { if (e.fandom) o.push(mine(e, e.fandom.name, F().power(e) * 1.1)); }), (r) => r.fans > 20000 ? R(r, `fan ${A().name(r)}`, Math.log10(r.fanCore + 10) * 16 + U.ri(-5, 5)) : null);
     P.rookie = music((o) => ents.forEach((e) => { const d = F().isGroup(e) ? e.debutDay : e.debutDay ?? (e.contract && e.contract.no ? e.contract.startDay : null); if (inYear(d)) o.push(mine(e, '', Math.log10(e.fans + 10) * 12 + e.reputation * 0.6 + avg(e, 'vocal') * 0.2)); }), (r) => r.reputation < 30 && U.chance(0.4) ? R(r, '', Math.log10(r.fans + 10) * 12 + r.reputation * 0.6 + U.ri(-4, 8)) : null);
-    P.stage = music((o) => ents.forEach((e) => { const n = e.yearStats && e.yearStats.y === y ? (e.yearStats.show || 0) + (e.yearStats.tour || 0) * 3 : 0; if (n) o.push(mine(e, `${n} sân khấu`, avg(e, 'dance') * 0.6 + avg(e, 'vocal') * 0.3 + n * 4)); }), (r) => U.chance(0.45) ? R(r, '', r.stats.dance * 0.6 + r.stats.vocal * 0.3 + U.ri(0, 20)) : null);
+    P.stage = music((o) => ents.forEach((e) => { const n = yx(e).stages; if (n) o.push(mine(e, `${n} sân khấu`, avg(e, 'dance') * 0.6 + avg(e, 'vocal') * 0.3 + n / span * 4)); }), (r) => U.chance(0.45) ? R(r, '', r.stats.dance * 0.6 + r.stats.vocal * 0.3 + U.ri(0, 20)) : null);
     P.allround = music((o) => ents.forEach((e) => {
       const best = albums.filter((w) => w.ref.id === e.id).sort((a, b) => b.quality - a.quality)[0];
       if (!best && e.fans < 30000) return;
@@ -429,7 +501,7 @@
       if (best) o.push(mine(e, best.name || best.title, Math.log10(e.fans + 10) * 12 + e.reputation * 0.4 + best.quality * 0.3));
     }), () => null);
     P.dance = music((o) => albums.forEach((w) => { const e = F().entity(w.ref); if (e) o.push(mine(e, w.name || w.title, avg(e, 'dance') + w.quality * 0.2)); }), (r) => U.chance(0.5) ? R(r, rSong(), r.stats.dance + U.ri(4, 18)) : null);
-    P.concert = music((o) => ents.forEach((e) => { const n = tours(e); if (n) o.push(mine(e, `${n} đêm diễn`, 45 + Math.min(n, 12) * 2 + Math.log10(e.fans + 10) * 6)); }), (r) => r.reputation >= 45 && U.chance(0.4) ? R(r, '', 45 + U.ri(4, 24) + Math.log10(r.fans + 10) * 6) : null);
+    P.concert = music((o) => ents.forEach((e) => { const n = yx(e).tours; if (n) o.push(mine(e, `${n} đêm diễn`, 45 + Math.min(n / span * 1.4, 12) * 2 + Math.log10(e.fans + 10) * 6)); }), (r) => r.reputation >= 45 && U.chance(0.4) ? R(r, '', 45 + U.ri(4, 24) + Math.log10(r.fans + 10) * 6) : null);
     P.clean = music((o) => ents.forEach((e) => o.push(mine(e, '', e.reputation * 0.6 + (e.fandom ? e.fandom.loyalty : 40) * 0.3 + Math.log10(e.fans + 10) * 4 - antiRate(e) * 200))), (r) => r.reputation >= 40 && U.chance(0.5) ? R(r, '', r.reputation * 0.6 + U.ri(12, 28) + Math.log10(r.fans + 10) * 4) : null);
     P.versatile = music((o) => ents.filter((e) => !F().isGroup(e)).forEach((e) => {
       const al = albums.filter((w) => w.ref.id === e.id || (e.groupId && w.ref.id === e.groupId)).sort((a, b) => b.quality - a.quality)[0];
@@ -454,23 +526,31 @@
     P.tvSupport = film((o) => acts.filter((w) => w.actType === 'drama' && w.tier !== 'lead').forEach((w) => { const a = actOf(w); if (a) o.push(mine(a, w.film || w.title, a.stats.acting + w.result.quality * 0.25)); }), (r) => U.chance(0.35) ? R(r, rFilm(), r.stats.acting + U.ri(4, 18)) : null);
     P.screenVisual = film((o) => acts.forEach((w) => { const a = actOf(w); if (a) o.push(mine(a, w.film || w.title, a.stats.visual * 0.75 + a.stats.acting * 0.25 + w.result.quality * 0.2)); }), (r) => U.chance(0.4) ? R(r, rFilm(), r.stats.visual * 0.75 + r.stats.acting * 0.25 + U.ri(4, 16)) : null);
     P.dedication = film((o) => { const seen = new Set(); acts.forEach((w) => { const a = actOf(w); if (a && !seen.has(a.id)) { seen.add(a.id); o.push(mine(a, `${films(a)} dự án phim`, a.stats.acting * 0.6 + a.reputation * 0.3 + Math.min(films(a), 14) * 1.5)); } }); }, (r) => r.reputation >= 45 && U.chance(0.35) ? R(r, '', r.stats.acting * 0.6 + r.reputation * 0.3 + U.ri(4, 20)) : null);
-    // Điều kiện đề cử: nghệ sĩ công ty mình phải đạt ngưỡng của từng hạng mục
-    const cache = {};
-    const yx = (e) => {
-      if (cache[e.id]) return cache[e.id];
-      const al = albums.filter((w) => w.ref.id === e.id || (e.groupId && w.ref.id === e.groupId));
-      const ac = acts.filter((w) => w.ref.id === e.id);
-      const mx = (arr, f) => arr.reduce((m, w) => Math.max(m, f(w) || 0), 0);
-      const ys = e.yearStats && e.yearStats.y === y ? e.yearStats : {};
-      const dd = F().isGroup(e) ? e.debutDay : e.debutDay ?? (e.contract && e.contract.no ? e.contract.startDay : null);
-      return (cache[e.id] = {
-        albumQ: mx(al, (w) => w.quality), selfQ: mx(al.filter((w) => w.self), (w) => w.quality),
-        sales: al.reduce((t, w) => t + (w.sales.copies || 0) + (w.sales.streams || 0) / 80, 0), streams: al.reduce((t, w) => t + (w.sales.streams || 0), 0),
-        viral: ys.viral || 0, stages: (ys.show || 0) + (ys.tour || 0) * 3,
-        actQ: mx(ac, (w) => w.result.quality), dramaQ: mx(ac.filter((w) => w.actType === 'drama'), (w) => w.result.quality), filmQ: mx(ac.filter((w) => w.actType === 'film'), (w) => w.result.quality),
-        box: mx(ac, (w) => w.result.box), debutIn: inYear(dd), tours: tours(e), films: films(e), antiRate: antiRate(e),
-      });
-    };
+    // Búp Sen
+    const rook = (fn) => ents.filter((e) => yx(e).debutIn).forEach(fn);
+    P.newSinger = music((o) => rook((e) => { const x = yx(e); if (x.albums || x.stages) o.push(mine(e, '', avg(e, 'vocal') * 0.7 + lg(e.fans) * 7 + x.albumQ * 0.15)); }), (r) => r.reputation < 35 && U.chance(0.4) ? R(r, '', bar('newSinger', 0.75, 0.98)) : null);
+    P.newActor = music((o) => rook((e) => { const x = yx(e); if (!F().isGroup(e) && x.acts) o.push(mine(e, '', e.stats.acting * 0.7 + x.actQ * 0.3 + lg(e.fans) * 4)); }), (r) => r.reputation < 35 && U.chance(0.3) ? R(r, rFilm(), bar('newActor', 0.75, 0.98)) : null);
+    P.newGroup = music((o) => rook((e) => { if (F().isGroup(e)) o.push(mine(e, '', lg(e.fans) * 14 + e.reputation * 0.3 + avg(e, 'dance') * 0.2)); }), () => null);
+    P.newLove = music((o) => rook((e) => o.push(mine(e, e.fandom ? e.fandom.name : '', lg(e.fans) * 14 + (e.fandom ? e.fandom.loyalty : 20) * 0.4))), (r) => r.reputation < 35 && U.chance(0.4) ? R(r, '', bar('newLove', 0.75, 0.98)) : null);
+    // Ong Vàng
+    P.tvStar = music((o) => ents.forEach((e) => { const n = sum(e, 'tv'); if (n) o.push(mine(e, `${n} tập lên sóng`, Math.min(n / span, 30) * 1.2 + avg(e, 'improv') * 0.5 + e.reputation * 0.3)); }), (r) => r.reputation >= 30 && U.chance(0.4) ? R(r, '', bar('tvStar', 0.78, 1)) : null);
+    P.wit = music((o) => ents.forEach((e) => { const n = sum(e, 'tvGood'); if (n) o.push(mine(e, `${n} tập được khen`, avg(e, 'improv') + Math.min(n / span, 20))); }), (r) => U.chance(0.4) ? R(r, '', bar('wit', 0.78, 1)) : null);
+    P.liveBest = music((o) => ents.forEach((e) => { const n = sum(e, 'live'); if (n) o.push(mine(e, `${n} buổi livestream`, Math.min(n / span, 30) + (e.fandom ? e.fandom.loyalty : 20) * 0.4 + lg(e.fanCore) * 7)); }), (r) => U.chance(0.35) ? R(r, '', bar('liveBest', 0.78, 1)) : null);
+    P.survivor = [];
+    survs.forEach((w) => w.entrants.forEach((x) => { const e = x.group ? G.Company.group(x.id) : A().byId(x.id); if (e) P.survivor.push(mine(e, `Hạng ${x.best} "${w.show}"`, 100 - Math.min(x.best || 99, 50) * 2 + e.reputation * 0.1)); }));
+    // Quả Cầu Pha Lê
+    P.intlAlbum = music((o) => albums.forEach((w) => { const e = F().entity(w.ref); if (e) o.push(mine(e, w.name || w.title, w.quality * 0.6 + lg(w.sales.streams) * 7)); }), (r) => r.reputation >= 60 && U.chance(0.4) ? R(r, rAlbum(), bar('intlAlbum', 0.8, 1)) : null);
+    P.intlTour = music((o) => ents.forEach((e) => { const n = sum(e, 'intl'); if (n) o.push(mine(e, `${n} đêm diễn nước ngoài`, Math.min(n, 20) * 1.5 + lg(e.fans) * 9 + (e.fandom ? e.fandom.loyalty : 20) * 0.2)); }), (r) => r.reputation >= 60 && U.chance(0.35) ? R(r, '', bar('intlTour', 0.8, 1)) : null);
+    P.asia = music((o) => ents.forEach((e) => o.push(mine(e, '', avg(e, 'visual') * 0.4 + e.reputation * 0.4 + lg(e.fans) * 7))), (r) => r.reputation >= 60 && U.chance(0.4) ? R(r, '', bar('asia', 0.8, 1)) : null);
+    P.intlFilm = film((o) => acts.filter((w) => w.actType === 'film').forEach((w) => { const a = actOf(w); if (a) o.push(mine(a, w.film || w.title, w.result.quality * 0.8 + a.stats.acting * 0.4)); }), (r) => r.reputation >= 60 && U.chance(0.3) ? R(r, rFilm(), bar('intlFilm', 0.8, 1)) : null);
+    P.globeGrand = music((o) => ents.forEach((e) => { const x = yx(e); o.push(mine(e, '', e.reputation * 0.5 + lg(e.fans) * 9 + Math.max(x.albumQ, x.filmQ * 1.1) * 0.3 + x.intl * 0.5)); }), (r) => r.reputation >= 75 ? R(r, '', bar('globeGrand', 0.82, 1)) : null);
+    // Phượng Hoàng Lửa
+    P.eraVoice = music((o) => ents.forEach((e) => { const x = yx(e); if (x.albums) o.push(mine(e, `${x.albums} album`, avg(e, 'vocal') * 0.7 + x.albumQ * 0.3 + Math.min(x.goodAlbums, 8) * 2)); }), (r) => r.reputation >= 70 && U.chance(0.5) ? R(r, '', bar('eraVoice', 0.82, 1)) : null);
+    P.eraActor = film((o) => ents.filter((e) => !F().isGroup(e)).forEach((e) => { const x = yx(e); if (x.acts) o.push(mine(e, `${x.films} dự án phim`, e.stats.acting * 0.7 + x.actQ * 0.3 + Math.min(x.films, 16))); }), (r) => r.reputation >= 70 && U.chance(0.5) ? R(r, '', bar('eraActor', 0.82, 1)) : null);
+    P.eraGroup = music((o) => ents.filter((e) => F().isGroup(e)).forEach((e) => { const x = yx(e); o.push(mine(e, `${x.albums} album`, lg(e.fans) * 12 + e.reputation * 0.3 + Math.min(x.albums, 8) * 2)); }), () => null);
+    P.eraFandom = music((o) => ents.forEach((e) => { if (e.fandom) o.push(mine(e, e.fandom.name, lg(e.fanCore) * 12 + e.fandom.loyalty * 0.5)); }), (r) => r.reputation >= 70 && U.chance(0.5) ? R(r, `fan ${A().name(r)}`, bar('eraFandom', 0.82, 1)) : null);
+    P.eraGrand = music((o) => ents.forEach((e) => { const x = yx(e); o.push(mine(e, `${x.cups} cúp`, e.reputation * 0.5 + lg(e.fans) * 9 + Math.min(x.cups, 20) * 1.5)); }), (r) => r.reputation >= 80 ? R(r, '', bar('eraGrand', 0.82, 1)) : null);
+    // Điều kiện hạng mục: nghệ sĩ công ty mình phải đạt ngưỡng của từng hạng mục
     Object.keys(P).forEach((by) => {
       const rq = D.AWARD_REQ && D.AWARD_REQ[by];
       if (!rq || !Array.isArray(P[by])) return;
@@ -479,24 +559,33 @@
     return P;
   }
   Aw.reqText = (by) => (D.AWARD_REQ && D.AWARD_REQ[by] ? D.AWARD_REQ[by].text : '');
+  const NO_WORK = new Set(['fans', 'viral', 'fandom', 'rookie', 'stage', 'actorFans', 'concert', 'clean', 'versatile', 'dedication', 'newSinger', 'newGroup', 'newLove', 'tvStar', 'wit', 'liveBest', 'intlTour', 'asia', 'globeGrand', 'eraVoice', 'eraActor', 'eraGroup', 'eraFandom', 'eraGrand']);
   /* Ngôi sao trong ngành (không thuộc công ty nào trong game): đối thủ mạnh ngang ứng viên hàng đầu */
   function filler(aw, cat) {
-    const kind = aw.kind, K = D.AWARD_RULES;
-    const film = kind === 'film';
-    const name = U.pick(D.AWARD_FILLERS[film ? 'film' : cat.by === 'groupBest' && D.AWARD_FILLERS.groups ? 'groups' : 'music']);
-    const work = film ? U.pick(D.ACTING_TITLES) : U.pick(['streams', 'vocal', 'writer', 'dance'].includes(cat.by) ? D.AWARD_FILLERS.song : D.AWARD_FILLERS.album);
-    return { kind: 'filler', id: 'f_' + name, name, work: ['fans', 'viral', 'fandom', 'rookie', 'stage', 'actorFans', 'concert', 'clean', 'versatile', 'dedication'].includes(cat.by) ? '' : work, score: D.AWARD_BAR[cat.by] * (U.rf(...K.spread) + aw.prestige * K.prestige + (cat.grand ? K.grand : 0)), mine: false };
+    const K = D.AWARD_RULES;
+    const film = aw.kind === 'film' || cat.film;
+    const name = U.pick(D.AWARD_FILLERS[film ? 'film' : /group/i.test(cat.by) && D.AWARD_FILLERS.groups ? 'groups' : 'music']);
+    const work = cat.by === 'survivor' ? `Hạng ${U.ri(1, 6)} "${U.pick(['Sàn Đấu Ngôi Sao', 'Trại Huấn Luyện 99', 'Đêm Cuối Cùng'])}"` : film ? U.pick(D.ACTING_TITLES) : U.pick(['streams', 'vocal', 'writer', 'dance'].includes(cat.by) ? D.AWARD_FILLERS.song : D.AWARD_FILLERS.album);
+    return { kind: 'filler', id: 'f_' + name, name, work: NO_WORK.has(cat.by) ? '' : work, score: D.AWARD_BAR[cat.by] * (U.rf(...K.spread) + K.prestige[aw.prestige] + (cat.grand ? K.grand : 0)), mine: false };
   }
   Aw.nominate = function (y) {
     const s = G.state;
-    const P = pools(y);
     const noms = {};
     let mineCount = 0;
-    D.AWARDS.forEach((aw) => {
+    const list = Aw.ofYear(y);
+    const ctx = {};
+    list.forEach((aw) => {
+      const c = ctx[aw.every] = ctx[aw.every] || Aw.ctx(y, aw.every);
+      const P = pools(c);
+      const pass = {};
       noms[aw.key] = aw.cats.map((cat) => {
         // Mỗi người chỉ một đề cử trong một hạng mục (lấy tác phẩm tốt nhất)
         const best = {};
-        (P[cat.by] || []).forEach((n) => { n.score *= U.rf(0.9, 1.1); if (!best[n.id] || best[n.id].score < n.score) best[n.id] = n; });
+        (P[cat.by] || []).filter((n) => {
+          if (!n.mine) return true;
+          if (pass[n.id] === undefined) { const e = Aw.entityOf(n); pass[n.id] = !!e && Aw.passGate(aw, e, c); }
+          return pass[n.id];
+        }).forEach((n) => { n.score *= U.rf(0.9, 1.1); if (!best[n.id] || best[n.id].score < n.score) best[n.id] = n; });
         // Các ngôi sao gạo cội trong ngành cũng tranh suất đề cử: phải vượt họ mới vào top 5
         for (let i = 0; i < D.AWARD_RULES.rivals; i++) { const f = filler(aw, cat); if (!best[f.id]) best[f.id] = f; }
         let own = 0;
@@ -511,8 +600,10 @@
     s.awards = { year: y, noms, attend: {}, results: {}, done: {}, mineCount };
     const top = Object.values(noms).flat().flatMap((c) => c.list).filter((n) => n.mine).sort((a, b) => b.score - a.score)[0];
     const [t, b] = U.pick(D.AWARD_NEWS.noms);
+    const names = list.map((d) => d.short);
+    const data = { n: names.length, list: names.length > 1 ? `${names.slice(0, -1).join(', ')} và ${names[names.length - 1]}` : names[0] };
     const topName = top ? top.name : U.pick(D.AWARD_FILLERS.music);
-    G.Social.news({ title: fill(t, { top: topName }), body: b, heat: 99, tag: 'Giải thưởng', ref: top && top.kind !== 'filler' ? { type: top.kind, id: top.id } : null, force: true });
+    G.Social.news({ title: fill(t, { ...data, top: topName }), body: fill(b, data), heat: 99, tag: 'Giải thưởng', ref: top && top.kind !== 'filler' ? { type: top.kind, id: top.id } : null, force: true });
     Md.post('gocnhin', `🔮 Đề cử cuối năm đã có! ${mineCount ? `${s.ceo.companyName} góp mặt với ${mineCount} đề cử.` : 'Mùa giải năm nay cạnh tranh cực gắt.'} Theo dõi dự đoán của Góc Nhìn trước mỗi lễ nha.`, null, { force: true, pool: 'review' });
     if (top) Md.post('kenhsao', `⚡ ${topName} nhận nhiều đề cử nhất của ${s.ceo.companyName} trong mùa giải năm nay!`, Aw.entityOf(top), { force: true, pool: 'praise' });
     // Nghệ sĩ được đề cử: vui, nhật ký
@@ -624,7 +715,7 @@
     if (t.m === D.AWARD_NOM_DAY.m && t.d === D.AWARD_NOM_DAY.d && (!s.awards || s.awards.year !== t.y)) Aw.nominate(t.y);
     const aw = Aw.state();
     if (!aw || aw.year !== t.y || t.m !== 12) return;
-    D.AWARDS.forEach((d) => {
+    Aw.season().forEach((d) => {
       if (d.day === t.d && !aw.done[d.key]) s.eventQueue.push({ type: 'awardShow', key: d.key, critical: true });
       // Góc Nhìn dự đoán trước một ngày
       if (d.day - 1 === t.d) {

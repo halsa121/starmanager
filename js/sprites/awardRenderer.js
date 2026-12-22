@@ -1,4 +1,4 @@
-/* Đồ họa riêng cho 6 lễ trao giải: cúp, sân khấu, biển tên, phong bì, pháo giấy.
+/* Đồ họa riêng cho 10 lễ trao giải: cúp, sân khấu, biển tên, phong bì, pháo giấy.
    Mỗi lễ là một mục trong ART (khóa trùng D.AWARDS[].key); icon 16×16 nằm ở pixelIcons.js (khóa "aw-…"). */
 (function () {
   const G = (window.G = window.G || {});
@@ -202,6 +202,118 @@
         for (let i = 0; i < 12; i++) if ((i * 5 + Math.floor(t / 14)) % 4) k.r(36 + ((i * 43) % 122) + Math.sin((t + i * 60) / 40) * 5, 30 + ((i * 17) % 46) + Math.cos((t + i * 40) / 30) * 3, 2, 2, i % 2 ? '#E8FF9A' : '#FFE48A'); // đom đóm
       },
     },
+    /* Búp Sen: đầm sen buổi sớm, thủy đình và lá sen */
+    lotus: {
+      head: '#D5F3E3', sign: { bg: '#F4FFF8', edge: '#4FAE87', ink: '#1F6B52' }, floor: ['#5B9C82', '#BFEBD3'], trim: '#BFEBD3',
+      env: ['#4FAE87', '#D5F3E3', '#F58FB4'], sticks: ['#BFEBD3', '#FFFFFF', '#FFB3CC'], paper: ['#FFB3CC', '#FFFFFF', '#BFEBD3', '#F58FB4'], bit: 'petal',
+      trophy(k) {
+        k.poly([[12, 1], [17, 8], [17, 15], [12, 20], [7, 15], [7, 8]], '#F58FB4'); k.poly([[12, 1], [14, 8], [14, 15], [12, 20], [10, 15], [10, 8]], '#FFD6E4');
+        k.poly([[3, 7], [9, 12], [12, 20], [6, 19], [2, 13]], '#F9B3CB'); k.poly([[21, 7], [15, 12], [12, 20], [18, 19], [22, 13]], '#E8759F'); k.poly([[3, 7], [6, 12], [8, 18], [5, 17], [3, 13]], '#FFE6EF'); k.r(12, 4, 1, 10, '#FFFFFF');
+        k.disc(12, 22, 9, '#3E9C74', 3); k.disc(12, 21, 8, '#6CC79B', 2); k.r(11, 23, 3, 4, '#3E9C74');
+        k.r(6, 26, 13, 2, '#FFE48A'); k.r(4, 28, 17, 4, '#2F6E57'); k.r(4, 28, 17, 1, '#6CC79B'); k.r(9, 30, 7, 1, '#FFE48A');
+      },
+      still(k) {
+        k.bands(['#A9DDE8', '#B9E5E8', '#C9ECE6', '#D9F3E4', '#E8F8E2', '#F5FBE0', '#FFF6D6', '#FFEBCB'], 0, 7);
+        k.disc(136, 40, 9, '#FFFBE8'); k.poly([[0, 54], [22, 38], [48, 50], [80, 40], [112, 52], [150, 42], [192, 54]], '#A8D8C4'); k.poly([[0, 56], [40, 48], [90, 54], [140, 48], [192, 56]], '#86C5A8');
+        k.r(0, 54, W, 26, '#7FC8C4'); k.r(0, 54, W, 1, '#E8FFFA'); for (let i = 0; i < 26; i++) k.r((i * 47) % 188, 57 + ((i * 13) % 22), 6, 1, '#A9E0DB');
+        k.poly([[66, 46], [76, 36], [116, 36], [126, 46], [130, 43], [128, 49], [64, 49], [62, 43]], '#C9594A'); k.r(76, 35, 40, 2, '#E8806E'); k.poly([[80, 35], [86, 29], [106, 29], [112, 35]], '#C9594A'); [74, 88, 102, 116].forEach((x) => k.r(x, 49, 2, 20, '#8A3B32')); k.r(68, 66, 56, 3, '#A9705A'); k.r(72, 69, 3, 7, '#8A3B32'); k.r(117, 69, 3, 7, '#8A3B32'); // thủy đình
+        [[14, 68, 12], [40, 74, 10], [174, 66, 13], [152, 75, 10], [60, 77, 7], [132, 77, 7]].forEach(([x, y, r]) => { k.disc(x, y, r, '#3E9C74', r / 2.6); k.disc(x - 1, y - 1, r - 2, '#6CC79B', r / 3.4); k.r(x, y - 2, r - 2, 1, '#3E9C74'); });
+        [[24, 40], [6, 48], [184, 40], [164, 50], [46, 56], [148, 58]].forEach(([x, y]) => { for (let j = y; j < 76; j++) k.r(x + Math.round(Math.sin(j / 9)), j, 1, 1, '#3E9C74'); k.poly([[x, y - 11], [x + 5, y - 3], [x, y + 3], [x - 5, y - 3]], '#F58FB4'); k.poly([[x, y - 11], [x + 2, y - 3], [x, y + 3], [x - 2, y - 3]], '#FFD6E4'); k.poly([[x - 8, y - 5], [x - 2, y - 1], [x, y + 3], [x - 6, y + 1]], '#F9B3CB'); k.poly([[x + 8, y - 5], [x + 2, y - 1], [x, y + 3], [x + 6, y + 1]], '#E8759F'); });
+      },
+      live(k, t) {
+        for (let i = 0; i < 5; i++) { const r = (t / 6 + i * 9) % 20, x = 30 + ((i * 53) % 140), y = 62 + ((i * 7) % 14); if (r < 14) { k.r(x - r, y, 2, 1, '#E8FFFA'); k.r(x + r, y, 2, 1, '#E8FFFA'); } }
+        [[60, 30], [122, 56]].forEach(([x, y], i) => { const cx = x + Math.sin((t + i * 80) / 34) * 16, cy = y + Math.cos((t + i * 50) / 22) * 5, f = t % 8 < 4; k.r(cx, cy, 1, 7, '#D9453A'); k.r(cx - 5, cy + (f ? 1 : 0), 11, 1, '#FFFFFF'); k.r(cx - 4, cy + 3, 9, 1, '#E8FFFA'); }); // chuồn chuồn
+        for (let i = 0; i < 6; i++) { const y = (t * 0.2 + i * 17) % 80; k.r(20 + ((i * 31) % 150) + Math.sin((t + i * 30) / 18) * 6, y, 2, 2, '#FFB3CC'); }
+      },
+    },
+
+    /* Ong Vàng: trường quay truyền hình vách tổ ong, đèn LED, ong bay */
+    bee: {
+      head: '#FFD9A3', sign: { bg: '#33201A', edge: '#FFB03A', ink: '#FFDF9E' }, floor: ['#5A3420', '#FFB03A'], trim: '#FFB03A',
+      env: ['#E88A1E', '#FFD27A', '#33201A'], sticks: ['#FFB03A', '#FFE48A', '#FFFFFF'], paper: ['#FFB03A', '#FFE48A', '#33201A', '#FFFFFF'], bit: 'hex',
+      trophy(k) {
+        k.poly([[12, 13], [20, 17], [20, 24], [12, 28], [4, 24], [4, 17]], '#E88A1E'); k.poly([[12, 15], [18, 18], [18, 23], [12, 26], [6, 23], [6, 18]], '#FFC352'); k.poly([[12, 18], [15, 19], [15, 22], [12, 24], [9, 22], [9, 19]], '#E88A1E');
+        k.disc(5, 5, 5, '#E3F6FF', 4); k.disc(19, 5, 5, '#E3F6FF', 4); k.disc(5, 5, 3, '#FFFFFF', 2); k.disc(19, 5, 3, '#FFFFFF', 2);
+        k.disc(12, 10, 7, '#33201A', 6); k.disc(12, 10, 6, '#FFC83D', 5); k.r(6, 11, 12, 2, '#33201A'); k.r(8, 14, 8, 1, '#33201A'); k.r(9, 8, 1, 2, '#33201A'); k.r(14, 8, 1, 2, '#33201A'); k.r(8, 6, 3, 1, '#FFE9A8'); k.line(10, 4, 8, 1, '#33201A'); k.line(14, 4, 16, 1, '#33201A'); k.r(7, 0, 2, 2, '#FFC83D'); k.r(16, 0, 2, 2, '#FFC83D');
+        k.r(5, 27, 15, 1, '#FFE9A8'); k.r(3, 28, 19, 4, '#33201A'); k.r(3, 28, 19, 1, '#6B4530'); k.r(8, 30, 9, 1, '#FFC83D');
+      },
+      still(k) {
+        k.r(0, 0, W, 80, '#2B1A16');
+        for (let j = 0; j < 8; j++) for (let i = 0; i < 14; i++) { const x = i * 15 + (j % 2) * 7.5 - 4, y = j * 11 + 2, v = (i * 7 + j * 5) % 6; k.poly([[x, y - 7], [x + 7, y - 3], [x + 7, y + 4], [x, y + 8], [x - 7, y + 4], [x - 7, y - 3]], '#1C100E'); k.poly([[x, y - 6], [x + 6, y - 3], [x + 6, y + 3], [x, y + 6], [x - 6, y + 3], [x - 6, y - 3]], ['#8A4A1C', '#B8691F', '#6B3A1C', '#D98A2B', '#7A421C', '#A35B1E'][v]); if (v === 3) k.r(x - 3, y - 3, 4, 1, '#FFD27A'); }
+        k.r(56, 32, 80, 46, '#1C100E'); k.r(58, 34, 76, 42, '#FFB03A'); k.r(60, 36, 72, 38, '#4A2A5A'); k.disc(96, 58, 17, '#6B3F80'); k.r(60, 66, 72, 8, '#33203F'); k.star(96, 54, 10, '#FFE48A'); // màn hình lớn
+        [[40, '#E8505B'], [142, '#4DA6C9']].forEach(([x, c]) => { k.r(x, 58, 14, 14, c); k.r(x, 54, 14, 6, c); k.r(x - 2, 62, 3, 12, c); k.r(x + 13, 62, 3, 12, c); k.r(x + 1, 56, 5, 1, '#FFFFFF'); k.r(x, 74, 2, 6, '#1C100E'); k.r(x + 12, 74, 2, 6, '#1C100E'); }); // ghế khách mời
+        k.r(12, 52, 16, 11, '#3A3240'); k.r(14, 54, 8, 7, '#6E6480'); k.r(28, 55, 5, 5, '#1C100E'); k.disc(33, 57, 2, '#8EC5FF'); k.line(19, 63, 11, 80, '#1C100E', 2); k.line(20, 63, 28, 80, '#1C100E', 2); k.r(16, 49, 8, 3, '#1C100E'); // máy quay
+        k.r(0, 0, W, 5, '#1C100E'); for (let x = 6; x < W; x += 16) { k.r(x, 3, 8, 5, '#4A3A34'); k.r(x + 1, 7, 6, 2, '#FFE9A8'); }
+      },
+      live(k, t) {
+        k.disc(14, 51, 1.5, t % 40 < 20 ? '#FF4D4D' : '#6B1A1A');
+        for (let i = 0; i < 18; i++) { const on = (i + Math.floor(t / 9)) % 3 === 0; k.r(58 + i * 4.3, 33, 2, 2, on ? '#FFFFFF' : '#E88A1E'); k.r(58 + i * 4.3, 75, 2, 2, on ? '#FFFFFF' : '#E88A1E'); }
+        for (let i = 0; i < 7; i++) { const h = 3 + Math.abs(Math.sin(t / 10 + i)) * 9; k.r(66 + i * 9, 74 - h, 6, h, ['#FF8FA3', '#FFD35C', '#8EF0D0'][i % 3]); }
+        [[40, 34, 26], [150, 40, 31], [100, 30, 38]].forEach(([x, y, v], i) => { const cx = x + Math.sin((t + i * 60) / v) * 20, cy = y + Math.cos((t + i * 44) / (v / 2)) * 7, f = t % 6 < 3; k.disc(cx - 1, cy - 3, 2, '#E3F6FF', f ? 2 : 1); k.disc(cx + 3, cy - 3, 2, '#E3F6FF', f ? 1 : 2); k.disc(cx, cy, 4, '#33201A', 3); k.disc(cx, cy, 3, '#FFC83D', 2); k.r(cx, cy - 2, 1, 4, '#33201A'); k.r(cx + 2, cy - 1, 1, 2, '#33201A'); });
+      },
+    },
+
+    /* Quả Cầu Pha Lê: đại sảnh băng, bản đồ thế giới bằng đèn, lá cờ các nước */
+    globe: {
+      head: '#E3F2FA', sign: { bg: '#0E2A4A', edge: '#BDEBFF', ink: '#EAFBFF' }, floor: ['#5F86A8', '#EAFBFF'], trim: '#EAFBFF',
+      env: ['#7FB4D9', '#F4FBFF', '#C9A24A'], sticks: ['#EAFBFF', '#BDEBFF', '#FFE9A8'], paper: ['#FFFFFF', '#BDEBFF', '#D9E4F0', '#FFE9A8'], bit: 'gem',
+      trophy(k) {
+        k.disc(12, 11, 11, '#6FA9D6'); k.disc(12, 11, 10, '#BDEBFF'); k.disc(12, 12, 8, '#9AD4F5'); k.poly([[5, 6], [11, 4], [13, 8], [9, 11], [10, 15], [7, 17], [4, 11]], '#F4FBFF'); k.poly([[15, 7], [20, 9], [20, 14], [16, 17], [14, 12]], '#F4FBFF');
+        k.r(6, 3, 4, 1, '#FFFFFF'); k.r(4, 5, 2, 3, '#FFFFFF'); k.line(1, 14, 23, 8, '#5B93C4'); k.line(17, 19, 19, 17, '#5B93C4');
+        k.poly([[5, 20], [9, 23], [15, 23], [19, 20], [17, 26], [7, 26]], '#D9E4F0'); k.poly([[5, 20], [9, 23], [9, 26], [7, 26]], '#FFFFFF'); k.poly([[19, 20], [15, 23], [15, 26], [17, 26]], '#9FB3C9');
+        k.r(6, 26, 13, 2, '#C9A24A'); k.r(4, 28, 17, 4, '#1B3A5C'); k.r(4, 28, 17, 1, '#6FA9D6'); k.r(9, 30, 7, 1, '#FFE9A8');
+      },
+      still(k) {
+        k.bands(['#0E2340', '#12305A', '#173E70', '#1E4E86', '#285F9A', '#3673AE', '#4A8AC0', '#66A3D2'], 0, 10);
+        [[52, 40], [60, 37], [56, 46], [64, 44], [68, 38], [60, 52], [63, 58], [66, 64], [90, 38], [96, 36], [94, 42], [100, 40], [92, 50], [96, 54], [98, 60], [104, 46], [110, 36], [116, 40], [122, 37], [112, 44], [120, 46], [126, 42], [130, 50], [134, 62], [128, 64], [72, 44], [104, 38], [118, 52]].forEach(([x, y]) => { k.r(x, y, 5, 3, '#8CC4EA'); k.r(x + 1, y - 2, 3, 2, '#6FA9D6'); }); // bản đồ thế giới
+        [0, 10, 20, 166, 176, 186].forEach((x, i) => { const top = [8, 26, 44, 44, 26, 8][i]; k.poly([[x, 80], [x, top + 6], [x + 4, top], [x + 9, top + 6], [x + 9, 80]], '#BDE3F5'); k.poly([[x + 4, top], [x + 9, top + 6], [x + 9, 80], [x + 6, 80]], '#7FB4D9'); k.r(x + 1, top + 8, 1, 68 - top, '#FFFFFF'); }); // cột pha lê
+        k.poly([[78, 80], [84, 70], [108, 70], [114, 80]], '#DCEEFA'); k.r(84, 70, 24, 1, '#FFFFFF'); k.r(81, 75, 30, 1, '#9AC4E0');
+        [[34, '#E8505B', '#FFD35C'], [42, '#FFFFFF', '#E8505B'], [50, '#3F7FD0', '#FFFFFF'], [138, '#4DB35F', '#FFFFFF'], [146, '#FFD35C', '#3F7FD0'], [130, '#FF9A4D', '#4DB35F']].forEach(([x, a, b]) => { k.r(x, 58, 1, 22, '#D9E4F0'); k.r(x + 1, 58, 6, 5, a); k.r(x + 3, 60, 2, 1, b); }); // cờ
+        k.r(0, 0, W, 4, '#0A1A30'); for (let x = 4; x < W; x += 8) { const h = 3 + ((x * 7) % 6); k.r(x, 4, 2, h, '#BDEBFF'); k.r(x, 4 + h, 2, 2, '#FFFFFF'); } // đèn pha lê
+      },
+      live(k, t) {
+        const cities = [[56, 41], [98, 38], [124, 40], [96, 54], [132, 62], [66, 62]];
+        cities.forEach(([x, y], i) => { const r = ((t + i * 18) % 60) / 10; k.r(x, y, 2, 2, '#FFE9A8'); if (r < 5) { k.r(x - r, y, 1, 1, '#FFFFFF'); k.r(x + 1 + r, y, 1, 1, '#FFFFFF'); k.r(x, y - r, 1, 1, '#FFFFFF'); k.r(x, y + 1 + r, 1, 1, '#FFFFFF'); } });
+        const u = (t / 90) % 1, i = Math.floor(t / 90) % cities.length, [x0, y0] = cities[i], [x1, y1] = cities[(i + 1) % cities.length], px = x0 + (x1 - x0) * u, py = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 14, f = x1 > x0 ? 1 : -1; // máy bay
+        k.r(px - 3, py, 7, 2, '#FFFFFF'); k.r(px - 1, py - 2, 2, 6, '#EAFBFF'); k.r(px - f * 3, py - 2, 1, 2, '#E8505B');
+        for (let j = 0; j < 14; j++) { const y = (t * 0.22 + j * 19) % 80; k.r((j * 41) % 190 + Math.sin((t + j * 20) / 24) * 3, y, 1, 1, '#FFFFFF'); }
+      },
+    },
+
+    /* Phượng Hoàng Lửa: đỉnh núi lửa vàng son, phượng hoàng sải cánh giữa biển lửa */
+    phoenix: {
+      head: '#FFC79A', sign: { bg: '#5A0F12', edge: '#FFC23D', ink: '#FFEDB8' }, floor: ['#6B1A14', '#FFC23D'], trim: '#FFC23D',
+      env: ['#B3261E', '#FF8A3D', '#FFE48A'], sticks: ['#FF8A3D', '#FFD35C', '#FFF6D2'], paper: ['#FF8A3D', '#FFD35C', '#E8402A', '#FFF6D2'], bit: 'flame',
+      trophy(k) {
+        [[-1], [1]].forEach(([d]) => { const X = (x) => 12 + d * x; // hai cánh
+          k.poly([[X(2), 18], [X(4), 9], [X(11), 1], [X(12), 8], [X(10), 14], [X(6), 19]], '#D93A22'); k.poly([[X(3), 17], [X(5), 10], [X(10), 4], [X(10), 9], [X(8), 14], [X(5), 18]], '#FF8A3D'); k.poly([[X(3), 16], [X(6), 11], [X(8), 9], [X(7), 13], [X(5), 17]], '#FFD35C'); });
+        k.poly([[12, 8], [16, 15], [14, 24], [12, 27], [10, 24], [8, 15]], '#E8502A'); k.poly([[12, 11], [14, 16], [12, 23], [10, 16]], '#FFD35C');
+        k.disc(12, 6, 3, '#FF8A3D'); k.r(11, 5, 1, 1, '#33121A'); k.r(13, 5, 1, 1, '#33121A'); k.r(12, 7, 1, 2, '#FFF0B8'); k.r(12, 0, 1, 3, '#FFD35C'); k.r(10, 1, 1, 2, '#FF8A3D'); k.r(14, 1, 1, 2, '#FF8A3D');
+        [[6, 24], [9, 22], [16, 22], [19, 24]].forEach(([x, y]) => { k.poly([[x, y - 5], [x + 2, y], [x + 1, 27], [x - 1, 27], [x - 2, y]], '#FF8A3D'); k.r(x, y, 1, 3, '#FFE48A'); });
+        k.r(5, 26, 15, 2, '#FFD35C'); k.r(3, 28, 19, 4, '#5A0F12'); k.r(3, 28, 19, 1, '#B3261E'); k.r(8, 29, 9, 2, '#FFD35C'); k.r(10, 30, 5, 1, '#B3261E');
+      },
+      still(k) {
+        k.bands(['#3A0A1E', '#5A1020', '#7E1A20', '#A32A20', '#C94322', '#E5652A', '#F58A38', '#FFB04D'], 0, 10);
+        k.disc(96, 52, 30, '#F58A38'); k.disc(96, 52, 24, '#FFC85C'); k.disc(96, 52, 17, '#FFF0B0');
+        k.poly([[0, 80], [0, 58], [20, 48], [44, 66], [62, 80]], '#4A1018'); k.poly([[192, 80], [192, 58], [172, 48], [148, 66], [130, 80]], '#4A1018'); k.line(20, 49, 26, 62, '#FF8A3D', 2); k.line(26, 62, 24, 78, '#FFD35C', 2); k.line(172, 49, 166, 62, '#FF8A3D', 2); k.line(166, 62, 168, 78, '#FFD35C', 2);
+        [4, 174].forEach((x) => { k.r(x, 8, 14, 72, '#8E1F1C'); k.r(x + 2, 8, 3, 72, '#C9392C'); k.r(x + 11, 8, 3, 72, '#5A0F12'); for (let y = 16; y < 76; y += 15) { k.r(x - 1, y, 16, 3, '#FFC23D'); k.r(x - 1, y + 2, 16, 1, '#B87A1C'); } k.r(x - 3, 6, 20, 4, '#FFC23D'); k.r(x - 3, 75, 20, 5, '#D99A2B'); }); // cột son
+        k.r(0, 0, W, 4, '#5A0F12'); for (let x = 0; x < W; x += 12) { k.poly([[x, 4], [x + 6, 9], [x + 12, 4]], '#B3261E'); k.r(x + 5, 6, 2, 2, '#FFC23D'); } k.r(0, 4, W, 1, '#FFC23D');
+        [36, 152].forEach((x) => { k.poly([[x - 6, 66], [x + 6, 66], [x + 4, 72], [x - 4, 72]], '#D99A2B'); k.r(x - 6, 65, 13, 1, '#FFE48A'); k.r(x - 1, 72, 3, 8, '#8E5A1C'); }); // chậu lửa
+      },
+      live(k, t) {
+        const flame = (x, y, h, i) => { const f = Math.sin(t / 5 + i * 2) * 2; k.poly([[x - 5, y], [x - 4, y - h * 0.5], [x + f, y - h], [x + 4, y - h * 0.5], [x + 5, y]], '#E8402A'); k.poly([[x - 3, y], [x - 2, y - h * 0.4], [x + f * 0.6, y - h * 0.75], [x + 3, y - h * 0.4], [x + 3, y]], '#FF8A3D'); k.poly([[x - 1, y], [x + f * 0.3, y - h * 0.45], [x + 2, y]], '#FFE48A'); };
+        flame(36, 66, 16 + Math.sin(t / 7) * 2, 0); flame(152, 66, 16 + Math.cos(t / 7) * 2, 1);
+        // phượng hoàng vỗ cánh
+        const cy = 46 + Math.sin(t / 24) * 2, w = Math.sin(t / 11) * 9;
+        [-1, 1].forEach((d) => { const X = (x) => 96 + d * x;
+          k.poly([[X(2), cy + 5], [X(8), cy - 5], [X(22), cy - 12 - w], [X(38), cy - 9 - w], [X(34), cy - 1 - w * 0.6], [X(28), cy + 4 - w * 0.4], [X(20), cy + 7], [X(8), cy + 9]], '#B3261E');
+          k.poly([[X(3), cy + 4], [X(9), cy - 3], [X(22), cy - 9 - w], [X(33), cy - 7 - w], [X(27), cy - 1 - w * 0.6], [X(18), cy + 4], [X(8), cy + 7]], '#F2652E');
+          k.poly([[X(4), cy + 3], [X(10), cy - 1], [X(22), cy - 6 - w * 0.9], [X(17), cy + 1], [X(8), cy + 5]], '#FFD35C');
+          k.line(X(2), cy + 12, X(11 + w * 0.3), cy + 27, '#F2652E', 2); k.disc(X(11 + w * 0.3), cy + 28, 2, '#FFD35C'); });
+        k.poly([[96, cy - 6], [101, cy + 3], [98, cy + 14], [96, cy + 30], [94, cy + 14], [91, cy + 3]], '#E8402A'); k.poly([[96, cy], [99, cy + 5], [96, cy + 14], [93, cy + 5]], '#FFD35C'); k.disc(96, cy - 8, 4, '#F2652E'); k.r(94, cy - 9, 1, 2, '#33121A'); k.r(97, cy - 9, 1, 2, '#33121A'); k.r(95, cy - 7, 2, 2, '#FFE48A'); k.r(95, cy - 16, 1, 4, '#FFD35C'); k.r(97, cy - 15, 1, 3, '#FFD35C');
+        for (let i = 0; i < 16; i++) { const y = 80 - ((t * (0.3 + (i % 3) * 0.1) + i * 13) % 74); k.r(24 + ((i * 37) % 146) + Math.sin((t + i * 30) / 16) * 4, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2, i % 2 ? '#FFE48A' : '#FF8A3D'); } // tàn lửa
+      },
+    },
   };
   AA.ART = ART;
 
@@ -248,6 +360,7 @@
   const BITS = {
     note: [['.aa', '.a.', 'aa.', 'aa.'], 1], drop: [['.a.', 'aaa', 'aaa', '.a.'], 1], star: [['..a..', 'aaaaa', '.aaa.', '.a.a.'], 1],
     leaf: [['..aa', '.aaa', 'aaa.', 'a...'], 1], corn: [['.aa', 'aaa', 'aa.'], 1], petal: [['.aa', 'aaa', 'a..'], 1],
+    hex: [['.a.', 'aaa', 'aaa', '.a.'], 1], gem: [['.a.', 'aaa', '.a.'], 1], flame: [['.a.', '.aa', 'aaa', '.a.'], 1],
   };
   AA.bit = (ctx, key, x, y, c) => { const m = BITS[ART[key].bit][0]; ctx.fillStyle = c; for (let j = 0; j < m.length; j++) for (let i = 0; i < m[j].length; i++) if (m[j][i] === 'a') ctx.fillRect(x + i, y + j, 1, 1); };
 

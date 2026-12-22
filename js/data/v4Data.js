@@ -46,7 +46,7 @@
     },
     {
       key: 'star', kind: 'music', name: 'Giải Ngôi Sao Âm Nhạc', short: 'Ngôi Sao Âm Nhạc', day: 27, color: '#B79CFF', prestige: 3, fee: 30000000,
-      desc: 'Lễ trao giải danh giá nhất năm, kết hợp chuyên môn và độ phổ biến. Có giải Daesang.',
+      desc: 'Lễ âm nhạc danh giá nhất, kết hợp chuyên môn và độ phổ biến. Có giải Daesang.',
       cats: [
         { key: 'rookie', name: 'Tân binh của năm', by: 'rookie' },
         { key: 'song', name: 'Bài hát của năm', by: 'streams' },
@@ -96,8 +96,8 @@
   };
   D.AWARD_NEWS = {
     noms: [
-      ['Công bố đề cử 6 lễ trao giải cuối năm: {top} góp mặt ở nhiều hạng mục', 'Danh sách đề cử Giai Điệu Hồng, Làn Sóng Trẻ, Ngôi Sao Âm Nhạc, Cây Tre Vàng, Màn Ảnh Đỏ và Rắn Xanh chính thức lộ diện.'],
-      ['Mùa giải thưởng chính thức bắt đầu, {top} là cái tên được nhắc nhiều nhất', 'Sáu lễ trao giải lớn sẽ lần lượt diễn ra trong tháng 12.'],
+      ['Công bố đề cử {n} lễ trao giải cuối năm: {top} góp mặt ở nhiều hạng mục', 'Danh sách đề cử {list} chính thức lộ diện.'],
+      ['Mùa giải thưởng chính thức bắt đầu, {top} là cái tên được nhắc nhiều nhất', '{list} sẽ lần lượt diễn ra trong tháng 12.'],
       ['Đề cử cuối năm gây bão: {top} cạnh tranh gay gắt với các đàn anh đàn chị', 'Fan các nhà đã bắt đầu "chạy vote" ngay sau khi danh sách được công bố.'],
     ],
     win: [
@@ -456,56 +456,4 @@
   }
   D.TOUR_REST = 120;
   D.TOUR_MIN_STAMINA = 60;
-
-  /* Điều kiện để nghệ sĩ công ty được xét đề cử (ngoài việc phải có tác phẩm trong năm)
-     e: nghệ sĩ/nhóm; x: số liệu trong năm { albumQ, sales, streams, viral, stages, actQ, box, debutIn } */
-  const avg = (e, k) => { const ms = e.members ? e.members.map((id) => window.G.Artists.byId(id)).filter(Boolean) : [e]; return ms.reduce((t, m) => t + m.stats[k], 0) / Math.max(1, ms.length); };
-  D.AWARD_REQ = {
-    albumQ: { text: 'Album chất lượng từ 82/100', ok: (e, x) => x.albumQ >= 82 },
-    vocal: { text: 'Thanh nhạc trung bình từ 80 và album từ 72/100', ok: (e, x) => avg(e, 'vocal') >= 80 && x.albumQ >= 72 },
-    writer: { text: 'Tự sáng tác, album từ 75/100', ok: (e, x) => x.selfQ >= 75 },
-    dance: { text: 'Vũ đạo trung bình từ 82 và album từ 70/100', ok: (e, x) => avg(e, 'dance') >= 82 && x.albumQ >= 70 },
-    concert: { text: 'Từ 3 đêm concert/tour trong năm, từ 200.000 fan', ok: (e, x) => x.tours >= 3 && e.fans >= 200000 },
-    sales: { text: 'Tổng đĩa + lượt nghe quy đổi từ 100.000', ok: (e, x) => x.sales >= 100000 },
-    streams: { text: 'Từ 8 triệu lượt nghe trong năm', ok: (e, x) => x.streams >= 8e6 },
-    fans: { text: 'Từ 250.000 fan, danh tiếng từ 65', ok: (e) => e.fans >= 250000 && e.reputation >= 65 },
-    viral: { text: 'Lên xu hướng từ 5 lần, từ 60.000 fan', ok: (e, x) => x.viral >= 5 && e.fans >= 60000 },
-    fandom: { text: 'Có fandom gắn bó từ 75, từ 120.000 fan', ok: (e) => e.fandom && e.fandom.loyalty >= 75 && e.fans >= 120000 },
-    clean: { text: 'Danh tiếng từ 75, từ 150.000 fan, antifan dưới 3%', ok: (e, x) => e.reputation >= 75 && e.fans >= 150000 && x.antiRate < 0.03 },
-    rookie: { text: 'Ra mắt trong năm, từ 40.000 fan, danh tiếng từ 30', ok: (e, x) => x.debutIn && e.fans >= 40000 && e.reputation >= 30 },
-    stage: { text: 'Từ 12 sân khấu/đêm diễn, Vũ đạo từ 75', ok: (e, x) => x.stages >= 12 && avg(e, 'dance') >= 75 },
-    versatile: { text: 'Trong năm có cả album từ 70/100 và phim chất lượng từ 60', ok: (e, x) => x.albumQ >= 70 && x.actQ >= 60 },
-    allround: { text: 'Từ 800.000 fan, danh tiếng từ 85, album từ 85/100', ok: (e, x) => e.fans >= 800000 && e.reputation >= 85 && x.albumQ >= 85 },
-    dramaQ: { text: 'Phim truyền hình chất lượng từ 70', ok: (e, x) => x.dramaQ >= 70 },
-    tvActor: { text: 'Diễn xuất từ 78, phim truyền hình từ 60', ok: (e, x) => e.stats.acting >= 78 && x.dramaQ >= 60 },
-    tvSupport: { text: 'Vai phụ phim truyền hình, Diễn xuất từ 70', ok: (e) => e.stats.acting >= 70 },
-    rising: { text: 'Tới 25 tuổi, Diễn xuất từ 62, từ 20.000 fan', ok: (e) => e.stats.acting >= 62 && e.fans >= 20000 },
-    child: { text: 'Dưới 18 tuổi, Diễn xuất từ 58, phim chất lượng từ 60', ok: (e, x) => e.stats.acting >= 58 && x.actQ >= 60 },
-    box: { text: 'Phim điện ảnh từ 65 tỷ doanh thu', ok: (e, x) => x.box >= 65 },
-    actorFans: { text: 'Từ 180.000 fan, danh tiếng từ 60', ok: (e) => e.fans >= 180000 && e.reputation >= 60 },
-    newFace: { text: 'Phim điện ảnh đầu tay từ 62, Diễn xuất từ 62', ok: (e, x) => e.stats.acting >= 62 && x.filmQ >= 62 },
-    screenVisual: { text: 'Ngoại hình từ 85, phim chất lượng từ 60', ok: (e, x) => e.stats.visual >= 85 && x.actQ >= 60 },
-    filmQ: { text: 'Phim điện ảnh chất lượng từ 75', ok: (e, x) => x.filmQ >= 75 },
-    leadActing: { text: 'Vai chính, Diễn xuất từ 84', ok: (e) => e.stats.acting >= 84 },
-    subActing: { text: 'Vai phụ, Diễn xuất từ 76', ok: (e) => e.stats.acting >= 76 },
-    dedication: { text: 'Từ 6 dự án phim trong sự nghiệp, Diễn xuất từ 78', ok: (e, x) => x.films >= 6 && e.stats.acting >= 78 },
-    filmGrand: { text: 'Diễn xuất từ 88, danh tiếng từ 85, phim từ 75', ok: (e, x) => e.stats.acting >= 88 && e.reputation >= 85 && x.actQ >= 75 },
-  };
-  /* Điểm của một ứng viên hàng đầu ở từng tiêu chí (mỗi tiêu chí có thang điểm khác nhau).
-     Các ngôi sao gạo cội trong ngành lấy điểm quanh mốc này nên hạng mục nào cũng khó như nhau. */
-  D.AWARD_BAR = {
-    albumQ: 108, vocal: 116, writer: 118, dance: 116, concert: 98, sales: 139, streams: 136, fans: 133, viral: 200, fandom: 119, clean: 110,
-    rookie: 122, stage: 225, versatile: 94, allround: 186, groupBest: 134,
-    dramaQ: 110, tvActor: 120, tvSupport: 114, rising: 102, child: 114, box: 102, actorFans: 133, newFace: 116, screenVisual: 116,
-    filmQ: 114, leadActing: 121, subActing: 117, dedication: 100, filmGrand: 150,
-  };
-  D.AWARD_RULES = {
-    rivals: 5,                 // số ngôi sao gạo cội tranh mỗi hạng mục
-    spread: [0.88, 1.05],      // điểm của họ so với mốc AWARD_BAR
-    prestige: 0.025,           // lễ càng danh giá đối thủ càng mạnh
-    grand: 0.05,               // giải lớn nhất đêm
-    maxMine: 2,                // mỗi hạng mục nhiều nhất 2 đề cử cùng công ty
-    present: { jury: 1.03, vote: 1.08 }, absent: { jury: 0.88, vote: 0.72 },
-    again: 0.85,               // đã có giải trong đêm thì khó nhận thêm
-  };
 })();

@@ -12,7 +12,6 @@
   // Hạng mục "Nhóm nhạc xuất sắc" ở giải Làn Sóng Trẻ
   const youth = (D.AWARDS || []).find((x) => x.key === 'youth');
   if (youth && !youth.cats.some((c) => c.by === 'groupBest')) youth.cats.splice(1, 0, { key: 'group', name: 'Nhóm nhạc xuất sắc', by: 'groupBest' });
-  if (D.AWARD_REQ) D.AWARD_REQ.groupBest = { text: 'Nhóm nhạc từ 150.000 fan, danh tiếng từ 60, album từ 72/100', ok: (e, x) => F().isGroup(e) && e.fans >= 150000 && e.reputation >= 60 && x.albumQ >= 72 };
 
   const PG = (G.ProjectGroup = {});
   /* Tên nhóm theo thứ tự mùa: T11, T11 - 2, T11 - 3… */
@@ -156,10 +155,9 @@
   function weekly(pg) {
     const s = G.state;
     const P = D.PROJECT_GROUP;
-    const y = U.dateParts(s.day).y;
-    if (!pg.yearStats || pg.yearStats.y !== y) pg.yearStats = { y, show: 0, tour: 0, viral: 0 };
-    pg.yearStats.show += 2;
-    if (U.chance(0.3)) pg.yearStats.viral++;
+    const ys = G.Awards.stat(pg);
+    ys.show += 2;
+    if (U.chance(0.3)) ys.viral++;
     pg.lastWorkDay = s.day;
     F().gain(pg, U.ri(4000, 9000) * (1 + pg.reputation / 100), 0.18);
     pg.reputation = U.clamp(pg.reputation + (U.chance(0.5) ? 1 : 0), 0, 100);

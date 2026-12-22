@@ -489,3 +489,4 @@
 /* Màu đầu khung của từng lễ trao giải (lớp ghép tên trong JS nên để ngoài @layer) */
 .award-head-melody { background: #FFD0DF; } .award-head-youth { background: #BFEBF7; } .award-head-star { background: #E0D4FF; }
 .award-head-kite { background: #FBE7A0; } .award-head-redscreen { background: #FFC4C4; } .award-head-dragon { background: #C9EBC4; }
+.award-head-lotus { background: #D5F3E3; } .award-head-bee { background: #FFD9A3; } .award-head-globe { background: #E3F2FA; } .award-head-phoenix { background: #FFC79A; }

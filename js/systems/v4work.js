@@ -120,7 +120,7 @@
       w.fansGained += g;
       if (e.fandom) e.fandom.loyalty = U.clamp(e.fandom.loyalty + (fillRate >= 0.9 ? 1.5 : 0.5), 0, 100);
       ms.forEach((m) => { m.stats.stamina = U.clamp(m.stats.stamina - 6, 0, 100); A().checkStamina(m); });
-      G.Memo.add(e, 'tour', { title: t.name, city: st.city, concert: true });
+      G.Memo.add(e, 'tour', { title: t.name, city: st.city, concert: true, intl: w.type !== 'domestic' });
       if (speaker) {
         G.Social.news({ title: fill(U.pick(D.TOUR_NEWS.lang), { name: A().name(speaker), city: st.city, lang: st.lang.toLowerCase() }), body: `Khoảnh khắc ${A().name(speaker)} nói ${st.lang.toLowerCase()} khiến khán giả ${st.city} hò reo.`, heat: 40, tag: 'Lưu diễn', ref: w.ref });
       }
@@ -237,6 +237,8 @@
       if (s.day < w.end) return null;
       w.status = 'done';
       const m = realityMoment(a, w.show);
+      G.Awards.bump(a, 'tv', w.end - w.start + 1);
+      if (m.kind === 'good') G.Awards.bump(a, 'tvGood', 2);
       const mult = m.kind === 'good' ? 1.6 : m.kind === 'mid' ? 1 : 0.5;
       G.addIncome(Math.round(w.pay * W().share(w.artistIds)), `Cát-xê khách mời "${w.show}" – ${A().name(a)}`);
       const g = F().gain(a, D.REALITY.guest.fans * mult * (1 + a.stats.visual / 200), 0.05);
@@ -257,6 +259,8 @@
       if (A().available(a)) {
         const m = realityMoment(a, w.show);
         ep.kind = m.kind;
+        G.Awards.bump(a, 'tv');
+        if (m.kind === 'good') G.Awards.bump(a, 'tvGood');
         const pay = Math.round(w.perEp * W().share(w.artistIds));
         G.addIncome(pay, `Cát-xê tập ${w.eps.indexOf(ep) + 1} "${w.show}" – ${A().name(a)}`);
         w.earned += pay;
@@ -514,6 +518,7 @@
       const a = A().byId(l.artistId);
       if (!a || !A().available(a)) { l.skipped = true; return; }
       const h = l.hours;
+      G.Awards.bump(a, 'live');
       a.stats.stamina = U.clamp(a.stats.stamina - U.ri(D.LIVESTREAM.drain[0], D.LIVESTREAM.drain[1]) * h, 0, 100);
       const core = Math.round((a.fanCore * 0.012 + 15 + a.stats.improv / 4) * h);
       const casual = Math.round((a.fanCasual * 0.004 + 10) * h);
