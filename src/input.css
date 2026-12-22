@@ -487,5 +487,5 @@
 }
 
 /* Màu đầu khung của từng lễ trao giải (lớp ghép tên trong JS nên để ngoài @layer) */
-.award-head-melody { background: #FFE9A8; } .award-head-youth { background: #BFEBF7; } .award-head-star { background: #FFC9D6; }
-.award-head-kite { background: #DCE6F3; } .award-head-redscreen { background: #FFC4C4; } .award-head-dragon { background: #C6DAF5; }
+.award-head-melody { background: #FFD0DF; } .award-head-youth { background: #BFEBF7; } .award-head-star { background: #E0D4FF; }
+.award-head-kite { background: #FBE7A0; } .award-head-redscreen { background: #FFC4C4; } .award-head-dragon { background: #C9EBC4; }

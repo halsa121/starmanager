@@ -8,11 +8,11 @@
 
   /* Hoạt động "nhóm dự án": vắng mặt khỏi công ty, không vào phòng tập */
   D.ACTIVITIES.projectgroup = { name: 'Hoạt động nhóm dự án T11', short: 'Nhóm dự án', stat: 'dance', room: null, drain: 0, color: '#FFD9A8', icon: '★', work: true };
-  if (D.AWARD_FILLERS) D.AWARD_FILLERS.groups = ['Nhóm Ngân Hà', 'Ban nhạc Gió Mùa', 'MOONLIGHT', 'Đội Hình Bình Minh', 'Nhóm Sóng Xanh', 'STARDUST', 'Ban nhạc Mùa Thu', 'Nhóm Cánh Diều'];
+  if (D.AWARD_FILLERS) D.AWARD_FILLERS.groups = ['Nhóm Ngân Hà', 'Ban nhạc Gió Mùa', 'MOONLIGHT', 'Đội Hình Bình Minh', 'Nhóm Sóng Xanh', 'STARDUST', 'Ban nhạc Mùa Thu', 'Nhóm Lá Tre'];
   // Hạng mục "Nhóm nhạc xuất sắc" ở giải Làn Sóng Trẻ
   const youth = (D.AWARDS || []).find((x) => x.key === 'youth');
   if (youth && !youth.cats.some((c) => c.by === 'groupBest')) youth.cats.splice(1, 0, { key: 'group', name: 'Nhóm nhạc xuất sắc', by: 'groupBest' });
-  if (D.AWARD_REQ) D.AWARD_REQ.groupBest = { text: 'Nhóm nhạc từ 30.000 fan, danh tiếng từ 40, có album trong năm', ok: (e, x) => F().isGroup(e) && e.fans >= 30000 && e.reputation >= 40 && x.albumQ > 0 };
+  if (D.AWARD_REQ) D.AWARD_REQ.groupBest = { text: 'Nhóm nhạc từ 150.000 fan, danh tiếng từ 60, album từ 72/100', ok: (e, x) => F().isGroup(e) && e.fans >= 150000 && e.reputation >= 60 && x.albumQ >= 72 };
 
   const PG = (G.ProjectGroup = {});
   /* Tên nhóm theo thứ tự mùa: T11, T11 - 2, T11 - 3… */

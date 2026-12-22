@@ -54,7 +54,7 @@
     ['Biên kịch Thu Hà: "Khán giả bây giờ rất tinh"', 'Cô cho rằng kịch bản hay vẫn là yếu tố quyết định.', 'Phim ảnh'],
     ['Ca sĩ lấn sân diễn xuất: thử thách hay cơ hội?', 'Nhiều thần tượng được khen sau vai diễn đầu tay.', 'Phim ảnh'],
     ['Phim hài Tết tung trailer đầu tiên', 'Câu thoại vui nhộn bị dân mạng chế meme ngay trong đêm.', 'Phim ảnh'],
-    ['Giải Cánh Diều Vàng thêm hạng mục diễn viên triển vọng', 'Ban tổ chức muốn tôn vinh nhiều gương mặt trẻ hơn.', 'Phim ảnh'],
+    ['Giải Cây Tre Vàng thêm hạng mục diễn viên triển vọng', 'Ban tổ chức muốn tôn vinh nhiều gương mặt trẻ hơn.', 'Phim ảnh'],
     ['Phim tài liệu về hậu trường thần tượng gây tò mò', 'Những giờ tập đến kiệt sức lần đầu được hé lộ.', 'Phim ảnh'],
 
     /* Thời trang */

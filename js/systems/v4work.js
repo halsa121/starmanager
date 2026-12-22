@@ -120,7 +120,7 @@
       w.fansGained += g;
       if (e.fandom) e.fandom.loyalty = U.clamp(e.fandom.loyalty + (fillRate >= 0.9 ? 1.5 : 0.5), 0, 100);
       ms.forEach((m) => { m.stats.stamina = U.clamp(m.stats.stamina - 6, 0, 100); A().checkStamina(m); });
-      G.Memo.add(e, 'tour', { title: t.name, city: st.city });
+      G.Memo.add(e, 'tour', { title: t.name, city: st.city, concert: true });
       if (speaker) {
         G.Social.news({ title: fill(U.pick(D.TOUR_NEWS.lang), { name: A().name(speaker), city: st.city, lang: st.lang.toLowerCase() }), body: `Khoảnh khắc ${A().name(speaker)} nói ${st.lang.toLowerCase()} khiến khán giả ${st.city} hò reo.`, heat: 40, tag: 'Lưu diễn', ref: w.ref });
       }

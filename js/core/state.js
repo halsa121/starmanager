@@ -126,11 +126,17 @@
     }
   };
 
+  /* Ba lễ trao giải đã đổi tên: sửa luôn cúp, tin tức, nhật ký trong bản lưu cũ */
+  const AWARD_RENAMED = [['Giai Điệu Vàng', 'Giai Điệu Hồng'], ['Cánh Diều Bạc', 'Cây Tre Vàng'], ['Rồng Xanh', 'Rắn Xanh']];
+  const renameAwards = (raw) => AWARD_RENAMED.reduce((t, [a, b]) => t.split(`Giải ${a}`).join(`Giải ${b}`).split(`Giải Điện Ảnh ${a}`).join(`Giải Điện Ảnh ${b}`)
+    .split(`"award":"${a}"`).join(`"award":"${b}"`).split(`"what":"${a}"`).join(`"what":"${b}"`).split(`trang phục – ${a}`).join(`trang phục – ${b}`), raw)
+    .replace('Danh sách đề cử Giai Điệu Vàng, Làn Sóng Trẻ, Ngôi Sao Âm Nhạc, Cánh Diều Bạc, Màn Ảnh Đỏ và Rồng Xanh', 'Danh sách đề cử Giai Điệu Hồng, Làn Sóng Trẻ, Ngôi Sao Âm Nhạc, Cây Tre Vàng, Màn Ảnh Đỏ và Rắn Xanh');
+
   G.load = function () {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      const s = JSON.parse(raw);
+      const s = JSON.parse(renameAwards(raw));
       if (!s || s.version !== 1 || !s.ceo) return null;
       // Bổ sung trường còn thiếu cho bản lưu cũ
       s.eventQueue = s.eventQueue || [];

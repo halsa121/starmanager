@@ -20,14 +20,17 @@
 
   /* ================= 1. LỄ TRAO GIẢI CUỐI NĂM ================= */
   D.AWARD_NOM_DAY = { m: 11, d: 24 }; // công bố đề cử tuần cuối tháng 11
+  /* Khóa (key) giữ nguyên từ bản đầu để bản lưu cũ còn đọc được: melody = Giai Điệu Hồng, kite = Cây Tre Vàng, dragon = Rắn Xanh */
   D.AWARDS = [
     {
-      key: 'melody', kind: 'music', name: 'Giải Giai Điệu Vàng', short: 'Giai Điệu Vàng', day: 11, color: '#FFD34D', prestige: 2, fee: 18000000,
+      key: 'melody', kind: 'music', name: 'Giải Giai Điệu Hồng', short: 'Giai Điệu Hồng', day: 11, color: '#FF9DB0', prestige: 2, fee: 18000000,
       desc: 'Hội đồng chuyên môn chấm: giọng hát, sáng tác và chất lượng album.',
       cats: [
         { key: 'album', name: 'Album của năm', by: 'albumQ' },
         { key: 'vocal', name: 'Giọng ca xuất sắc', by: 'vocal' },
         { key: 'writer', name: 'Ca sĩ – nhạc sĩ', by: 'writer' },
+        { key: 'dance', name: 'Vũ đạo của năm', by: 'dance' },
+        { key: 'concert', name: 'Đêm nhạc của năm', by: 'concert' },
       ],
     },
     {
@@ -38,24 +41,27 @@
         { key: 'sales', name: 'Album bán chạy nhất', by: 'sales' },
         { key: 'viral', name: 'Hiện tượng Phở bò', by: 'viral' },
         { key: 'fandom', name: 'Fandom của năm', by: 'fandom' },
+        { key: 'clean', name: 'Nghệ sĩ được lòng công chúng', by: 'clean' },
       ],
     },
     {
-      key: 'star', kind: 'music', name: 'Giải Ngôi Sao Âm Nhạc', short: 'Ngôi Sao Âm Nhạc', day: 27, color: '#FF9DB0', prestige: 3, fee: 30000000,
+      key: 'star', kind: 'music', name: 'Giải Ngôi Sao Âm Nhạc', short: 'Ngôi Sao Âm Nhạc', day: 27, color: '#B79CFF', prestige: 3, fee: 30000000,
       desc: 'Lễ trao giải danh giá nhất năm, kết hợp chuyên môn và độ phổ biến. Có giải Daesang.',
       cats: [
         { key: 'rookie', name: 'Tân binh của năm', by: 'rookie' },
         { key: 'song', name: 'Bài hát của năm', by: 'streams' },
         { key: 'stage', name: 'Sân khấu xuất sắc', by: 'stage' },
+        { key: 'versatile', name: 'Nghệ sĩ đa năng', by: 'versatile' },
         { key: 'daesang', name: 'Nghệ sĩ của năm (Daesang)', by: 'allround', grand: true },
       ],
     },
     {
-      key: 'kite', kind: 'film', name: 'Giải Cánh Diều Bạc', short: 'Cánh Diều Bạc', day: 13, color: '#C9D6E8', prestige: 2, fee: 15000000,
+      key: 'kite', kind: 'film', name: 'Giải Cây Tre Vàng', short: 'Cây Tre Vàng', day: 13, color: '#F2C84B', prestige: 2, fee: 15000000,
       desc: 'Tôn vinh phim truyền hình, diễn viên triển vọng và diễn viên nhí.',
       cats: [
         { key: 'drama', name: 'Phim truyền hình xuất sắc', by: 'dramaQ' },
         { key: 'tvactor', name: 'Diễn viên truyền hình xuất sắc', by: 'tvActor' },
+        { key: 'tvsupport', name: 'Diễn viên phụ truyền hình', by: 'tvSupport' },
         { key: 'rising', name: 'Diễn viên triển vọng', by: 'rising' },
         { key: 'child', name: 'Diễn viên nhí xuất sắc', by: 'child' },
       ],
@@ -67,15 +73,17 @@
         { key: 'box', name: 'Phim ăn khách nhất', by: 'box' },
         { key: 'favactor', name: 'Diễn viên được yêu thích nhất', by: 'actorFans' },
         { key: 'newface', name: 'Gương mặt điện ảnh mới', by: 'newFace' },
+        { key: 'look', name: 'Gương mặt ăn ảnh nhất', by: 'screenVisual' },
       ],
     },
     {
-      key: 'dragon', kind: 'film', name: 'Giải Điện Ảnh Rồng Xanh', short: 'Rồng Xanh', day: 29, color: '#5F86BF', prestige: 3, fee: 30000000,
+      key: 'dragon', kind: 'film', name: 'Giải Điện Ảnh Rắn Xanh', short: 'Rắn Xanh', day: 29, color: '#5FB865', prestige: 3, fee: 30000000,
       desc: 'Giải điện ảnh danh giá nhất: chất lượng phim và tài diễn xuất.',
       cats: [
         { key: 'film', name: 'Phim điện ảnh hay nhất', by: 'filmQ' },
         { key: 'lead', name: 'Diễn viên chính xuất sắc', by: 'leadActing' },
         { key: 'support', name: 'Diễn viên phụ xuất sắc', by: 'subActing' },
+        { key: 'devotion', name: 'Cống hiến cho điện ảnh', by: 'dedication' },
         { key: 'grand', name: 'Giải thưởng lớn (Daesang)', by: 'filmGrand', grand: true },
       ],
     },
@@ -88,7 +96,7 @@
   };
   D.AWARD_NEWS = {
     noms: [
-      ['Công bố đề cử 6 lễ trao giải cuối năm: {top} góp mặt ở nhiều hạng mục', 'Danh sách đề cử Giai Điệu Vàng, Làn Sóng Trẻ, Ngôi Sao Âm Nhạc, Cánh Diều Bạc, Màn Ảnh Đỏ và Rồng Xanh chính thức lộ diện.'],
+      ['Công bố đề cử 6 lễ trao giải cuối năm: {top} góp mặt ở nhiều hạng mục', 'Danh sách đề cử Giai Điệu Hồng, Làn Sóng Trẻ, Ngôi Sao Âm Nhạc, Cây Tre Vàng, Màn Ảnh Đỏ và Rắn Xanh chính thức lộ diện.'],
       ['Mùa giải thưởng chính thức bắt đầu, {top} là cái tên được nhắc nhiều nhất', 'Sáu lễ trao giải lớn sẽ lần lượt diễn ra trong tháng 12.'],
       ['Đề cử cuối năm gây bão: {top} cạnh tranh gay gắt với các đàn anh đàn chị', 'Fan các nhà đã bắt đầu "chạy vote" ngay sau khi danh sách được công bố.'],
     ],
@@ -453,28 +461,51 @@
      e: nghệ sĩ/nhóm; x: số liệu trong năm { albumQ, sales, streams, viral, stages, actQ, box, debutIn } */
   const avg = (e, k) => { const ms = e.members ? e.members.map((id) => window.G.Artists.byId(id)).filter(Boolean) : [e]; return ms.reduce((t, m) => t + m.stats[k], 0) / Math.max(1, ms.length); };
   D.AWARD_REQ = {
-    albumQ: { text: 'Album chất lượng từ 72/100', ok: (e, x) => x.albumQ >= 72 },
-    vocal: { text: 'Thanh nhạc trung bình từ 65 và album từ 60/100', ok: (e, x) => avg(e, 'vocal') >= 65 && x.albumQ >= 60 },
-    writer: { text: 'Tự sáng tác, album từ 65/100', ok: (e, x) => x.selfQ >= 65 },
-    sales: { text: 'Tổng đĩa + lượt nghe quy đổi từ 30.000', ok: (e, x) => x.sales >= 30000 },
-    streams: { text: 'Từ 1,5 triệu lượt nghe trong năm', ok: (e, x) => x.streams >= 1.5e6 },
-    fans: { text: 'Từ 60.000 fan, danh tiếng từ 45', ok: (e) => e.fans >= 60000 && e.reputation >= 45 },
-    viral: { text: 'Lên xu hướng từ 3 lần, từ 15.000 fan', ok: (e, x) => x.viral >= 3 && e.fans >= 15000 },
-    fandom: { text: 'Có fandom gắn bó từ 60, từ 30.000 fan', ok: (e) => e.fandom && e.fandom.loyalty >= 60 && e.fans >= 30000 },
-    rookie: { text: 'Ra mắt trong năm, từ 10.000 fan', ok: (e, x) => x.debutIn && e.fans >= 10000 },
-    stage: { text: 'Từ 6 sân khấu/đêm diễn, Vũ đạo từ 60', ok: (e, x) => x.stages >= 6 && avg(e, 'dance') >= 60 },
-    allround: { text: 'Từ 200.000 fan, danh tiếng từ 70, album từ 78/100', ok: (e, x) => e.fans >= 200000 && e.reputation >= 70 && x.albumQ >= 78 },
-    dramaQ: { text: 'Phim truyền hình chất lượng từ 65', ok: (e, x) => x.dramaQ >= 65 },
-    tvActor: { text: 'Diễn xuất từ 65', ok: (e) => e.stats.acting >= 65 },
-    rising: { text: 'Diễn xuất từ 50, từ 5.000 fan', ok: (e) => e.stats.acting >= 50 && e.fans >= 5000 },
-    child: { text: 'Diễn xuất từ 45, phim chất lượng từ 55', ok: (e, x) => e.stats.acting >= 45 && x.actQ >= 55 },
-    box: { text: 'Phim điện ảnh từ 40 tỷ doanh thu', ok: (e, x) => x.box >= 40 },
-    actorFans: { text: 'Từ 40.000 fan', ok: (e) => e.fans >= 40000 },
-    newFace: { text: 'Diễn xuất từ 50, phim từ 60', ok: (e, x) => e.stats.acting >= 50 && x.actQ >= 60 },
-    filmQ: { text: 'Phim điện ảnh chất lượng từ 70', ok: (e, x) => x.filmQ >= 70 },
-    leadActing: { text: 'Vai chính, Diễn xuất từ 70', ok: (e) => e.stats.acting >= 70 },
-    subActing: { text: 'Vai phụ, Diễn xuất từ 60', ok: (e) => e.stats.acting >= 60 },
-    filmGrand: { text: 'Diễn xuất từ 75, danh tiếng từ 70, phim từ 75', ok: (e, x) => e.stats.acting >= 75 && e.reputation >= 70 && x.actQ >= 75 },
+    albumQ: { text: 'Album chất lượng từ 82/100', ok: (e, x) => x.albumQ >= 82 },
+    vocal: { text: 'Thanh nhạc trung bình từ 80 và album từ 72/100', ok: (e, x) => avg(e, 'vocal') >= 80 && x.albumQ >= 72 },
+    writer: { text: 'Tự sáng tác, album từ 75/100', ok: (e, x) => x.selfQ >= 75 },
+    dance: { text: 'Vũ đạo trung bình từ 82 và album từ 70/100', ok: (e, x) => avg(e, 'dance') >= 82 && x.albumQ >= 70 },
+    concert: { text: 'Từ 3 đêm concert/tour trong năm, từ 200.000 fan', ok: (e, x) => x.tours >= 3 && e.fans >= 200000 },
+    sales: { text: 'Tổng đĩa + lượt nghe quy đổi từ 100.000', ok: (e, x) => x.sales >= 100000 },
+    streams: { text: 'Từ 8 triệu lượt nghe trong năm', ok: (e, x) => x.streams >= 8e6 },
+    fans: { text: 'Từ 250.000 fan, danh tiếng từ 65', ok: (e) => e.fans >= 250000 && e.reputation >= 65 },
+    viral: { text: 'Lên xu hướng từ 5 lần, từ 60.000 fan', ok: (e, x) => x.viral >= 5 && e.fans >= 60000 },
+    fandom: { text: 'Có fandom gắn bó từ 75, từ 120.000 fan', ok: (e) => e.fandom && e.fandom.loyalty >= 75 && e.fans >= 120000 },
+    clean: { text: 'Danh tiếng từ 75, từ 150.000 fan, antifan dưới 3%', ok: (e, x) => e.reputation >= 75 && e.fans >= 150000 && x.antiRate < 0.03 },
+    rookie: { text: 'Ra mắt trong năm, từ 40.000 fan, danh tiếng từ 30', ok: (e, x) => x.debutIn && e.fans >= 40000 && e.reputation >= 30 },
+    stage: { text: 'Từ 12 sân khấu/đêm diễn, Vũ đạo từ 75', ok: (e, x) => x.stages >= 12 && avg(e, 'dance') >= 75 },
+    versatile: { text: 'Trong năm có cả album từ 70/100 và phim chất lượng từ 60', ok: (e, x) => x.albumQ >= 70 && x.actQ >= 60 },
+    allround: { text: 'Từ 800.000 fan, danh tiếng từ 85, album từ 85/100', ok: (e, x) => e.fans >= 800000 && e.reputation >= 85 && x.albumQ >= 85 },
+    dramaQ: { text: 'Phim truyền hình chất lượng từ 70', ok: (e, x) => x.dramaQ >= 70 },
+    tvActor: { text: 'Diễn xuất từ 78, phim truyền hình từ 60', ok: (e, x) => e.stats.acting >= 78 && x.dramaQ >= 60 },
+    tvSupport: { text: 'Vai phụ phim truyền hình, Diễn xuất từ 70', ok: (e) => e.stats.acting >= 70 },
+    rising: { text: 'Tới 25 tuổi, Diễn xuất từ 62, từ 20.000 fan', ok: (e) => e.stats.acting >= 62 && e.fans >= 20000 },
+    child: { text: 'Dưới 18 tuổi, Diễn xuất từ 58, phim chất lượng từ 60', ok: (e, x) => e.stats.acting >= 58 && x.actQ >= 60 },
+    box: { text: 'Phim điện ảnh từ 65 tỷ doanh thu', ok: (e, x) => x.box >= 65 },
+    actorFans: { text: 'Từ 180.000 fan, danh tiếng từ 60', ok: (e) => e.fans >= 180000 && e.reputation >= 60 },
+    newFace: { text: 'Phim điện ảnh đầu tay từ 62, Diễn xuất từ 62', ok: (e, x) => e.stats.acting >= 62 && x.filmQ >= 62 },
+    screenVisual: { text: 'Ngoại hình từ 85, phim chất lượng từ 60', ok: (e, x) => e.stats.visual >= 85 && x.actQ >= 60 },
+    filmQ: { text: 'Phim điện ảnh chất lượng từ 75', ok: (e, x) => x.filmQ >= 75 },
+    leadActing: { text: 'Vai chính, Diễn xuất từ 84', ok: (e) => e.stats.acting >= 84 },
+    subActing: { text: 'Vai phụ, Diễn xuất từ 76', ok: (e) => e.stats.acting >= 76 },
+    dedication: { text: 'Từ 6 dự án phim trong sự nghiệp, Diễn xuất từ 78', ok: (e, x) => x.films >= 6 && e.stats.acting >= 78 },
+    filmGrand: { text: 'Diễn xuất từ 88, danh tiếng từ 85, phim từ 75', ok: (e, x) => e.stats.acting >= 88 && e.reputation >= 85 && x.actQ >= 75 },
   };
-  D.AWARD_FILLER_SCORE = [70, 112]; // các ngôi sao gạo cội trong ngành: đối thủ rất mạnh
+  /* Điểm của một ứng viên hàng đầu ở từng tiêu chí (mỗi tiêu chí có thang điểm khác nhau).
+     Các ngôi sao gạo cội trong ngành lấy điểm quanh mốc này nên hạng mục nào cũng khó như nhau. */
+  D.AWARD_BAR = {
+    albumQ: 108, vocal: 116, writer: 118, dance: 116, concert: 98, sales: 139, streams: 136, fans: 133, viral: 200, fandom: 119, clean: 110,
+    rookie: 122, stage: 225, versatile: 94, allround: 186, groupBest: 134,
+    dramaQ: 110, tvActor: 120, tvSupport: 114, rising: 102, child: 114, box: 102, actorFans: 133, newFace: 116, screenVisual: 116,
+    filmQ: 114, leadActing: 121, subActing: 117, dedication: 100, filmGrand: 150,
+  };
+  D.AWARD_RULES = {
+    rivals: 5,                 // số ngôi sao gạo cội tranh mỗi hạng mục
+    spread: [0.88, 1.05],      // điểm của họ so với mốc AWARD_BAR
+    prestige: 0.025,           // lễ càng danh giá đối thủ càng mạnh
+    grand: 0.05,               // giải lớn nhất đêm
+    maxMine: 2,                // mỗi hạng mục nhiều nhất 2 đề cử cùng công ty
+    present: { jury: 1.03, vote: 1.08 }, absent: { jury: 0.88, vote: 0.72 },
+    again: 0.85,               // đã có giải trong đêm thì khó nhận thêm
+  };
 })();
