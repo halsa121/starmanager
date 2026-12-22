@@ -191,6 +191,7 @@
       if (a.status !== 'trainee' || a.contract) return;
       // Đánh giá tiến độ định kỳ: xem js/systems/v5eval.js
       // Chờ ra mắt quá lâu: xin nghỉ
+      if (G.ProjectGroup.away(a) || G.Works.forArtist(a.id).some((w) => w.kind === 'survival')) return; // đang được lên sóng, chưa nghĩ tới chuyện nghỉ
       const waited = s.day - a.joinDay;
       if (waited >= D.TRAINEE_PATIENCE_DAYS && s.day - (a.quitCheck || 0) >= 30 && !(a.promiseUntil > s.day)) {
         a.quitCheck = s.day;
@@ -326,6 +327,7 @@
     G.Works.active().forEach((w) => {
       if (!w.artistIds.includes(a.id)) return;
       w.artistIds = w.artistIds.filter((id) => id !== a.id);
+      if (w.kind === 'survival' && G.Broadcast.survivalLeave(w, a)) return;
       const postPhase = w.kind === 'acting' && w.phase && w.phase !== 'filming';
       if (!postPhase && (!w.artistIds.length || w.ref.id === a.id)) w.status = 'cancelled';
     });
@@ -335,7 +337,10 @@
     if (g && g.members.length < 2) G.Company.disband(g);
     s.staff.forEach((st) => { if (st.assign && st.assign.artists) st.assign.artists = st.assign.artists.filter((id) => id !== a.id); });
     s.artists = s.artists.filter((x) => x.id !== a.id);
-    s.artists.forEach((o) => { if (o.bonds) delete o.bonds[a.id]; });
+    // Vợ chồng vẫn là vợ chồng dù một người đổi công ty; các mối quan hệ khác khép lại
+    s.artists.forEach((o) => { if (o.bonds && o.bonds[a.id] !== 'married') { delete o.bonds[a.id]; if (a.bonds) delete a.bonds[o.id]; } });
+    // Đám cưới chưa diễn ra thì hoãn vô thời hạn
+    (s.weddings || []).filter((w) => !w.done && (w.a === a.id || w.b === a.id)).forEach((w) => { w.done = true; G.Schedule.removeWork('wedding_' + w.a, s.day); });
     s.eventQueue = s.eventQueue.filter((e) => e.artistId !== a.id);
     a.wasDebuted = a.status === 'debuted';
     a.leftDay = s.day;

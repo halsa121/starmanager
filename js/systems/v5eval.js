@@ -158,7 +158,7 @@
       send(now === 'F' ? 'ev_f' : 'ev_down');
       if (now === 'D') row.warn = true;
     } else { G.Stress.add(a, -2); say('same'); }
-    row.drop = g.f >= 2 ? 'f2' : row.zero ? 'zero' : null;
+    row.drop = g.f >= 2 && !row.grow ? 'f2' : row.zero ? 'zero' : null;
   };
   /* Sau khi Chủ tịch xem báo cáo: phòng nhân sự và phòng thực tập sinh cùng trình các trường hợp nên cho nghỉ */
   Ev.followUp = function () {

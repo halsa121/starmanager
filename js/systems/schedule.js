@@ -105,15 +105,14 @@
     for (let d = start; d <= end; d++) if (spans.some((e) => e.start <= d && e.end >= d)) n++;
     return n;
   };
+  /* Ngày xuất viện / hồi phục xong (-1: đang khỏe) */
+  const backDay = (id) => { const a = G.Artists.byId(id); return a && a.hospital ? a.hospital.until : a && a.recovery ? a.recovery.until : -1; };
   /* Ngày rảnh đầu tiên (từ ngày from) có đủ len ngày liền không vướng công việc cho cả nhóm người */
   Sc.firstFree = function (ids, len, from, softFilm = true) {
     const s = G.state;
     for (let d = Math.max(from, s.day); d < s.day + 400; d++) {
       const blocked = ids.some((id) => {
-        const a = G.Artists.byId(id);
-        if (!a) return true;
-        const until = a.hospital ? a.hospital.until : a.recovery ? a.recovery.until : -1;
-        return d < until || Sc.workDays(id, d, d + len - 1, softFilm) > 0;
+        return !G.Artists.byId(id) || d < backDay(id) || Sc.workDays(id, d, d + len - 1, softFilm) > 0;
       });
       if (!blocked) return d;
     }
@@ -123,7 +122,7 @@
   Sc.firstFreeDays = function (ids, offsets, from) {
     const s = G.state;
     for (let d = Math.max(from, s.day); d < s.day + 400; d++) {
-      if (offsets.every((o) => ids.every((id) => !Sc.workDays(id, d + o, d + o, true)))) return d;
+      if (offsets.every((o) => ids.every((id) => d + o >= backDay(id) && !Sc.workDays(id, d + o, d + o, true)))) return d;
     }
     return null;
   };
@@ -147,14 +146,16 @@
     G.autosave();
   };
 
-  /* Hủy toàn bộ lịch từ hôm nay trở đi (nhập viện, hồi phục) */
-  Sc.cancelAll = function (artistId) {
+  /* Hủy lịch từ hôm nay tới trước ngày `until` (nhập viện, hồi phục). Phần sau ngày trở lại vẫn giữ */
+  Sc.cancelAll = function (artistId, until = Infinity) {
     const s = G.state;
-    s.schedules = s.schedules.filter((e) => {
-      if (e.artistId !== artistId || e.end < s.day) return true;
-      if (e.start < s.day) { e.end = s.day - 1; return true; }
-      return false;
+    const out = [];
+    s.schedules.forEach((e) => {
+      if (e.artistId !== artistId || e.end < s.day || e.start >= until) { out.push(e); return; }
+      if (e.start < s.day) out.push({ ...e, id: U.uid('s'), end: s.day - 1 });
+      if (e.end >= until) out.push({ ...e, id: U.uid('s'), start: until });
     });
+    s.schedules = out;
   };
 
   /* Dọn lịch sử quá cũ cho bản lưu gọn */

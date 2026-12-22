@@ -213,9 +213,9 @@
   Co.hireStaff = function (st) {
     const s = G.state;
     if (st.role === 'manager' && s.officeLevel < D.MANAGER_MIN_LEVEL) return { ok: false, msg: `Quản lý chỉ tuyển được khi công ty đạt cấp ${D.MANAGER_MIN_LEVEL}.` };
+    if (st.role === 'stylist' && !G.Styling.roomOpen()) return { ok: false, msg: `Phòng Tạo Hình mở khi công ty đạt cấp ${D.STYLE_ROOM_LEVEL}.` };
     s.recruit.trainers = (s.recruit.trainers || []).filter((x) => x.id !== st.id);
     s.recruit.managers = (s.recruit.managers || []).filter((x) => x.id !== st.id);
-    if (st.role === 'stylist' && !G.Styling.roomOpen()) return { ok: false, msg: `Phòng Tạo Hình mở khi công ty đạt cấp ${D.STYLE_ROOM_LEVEL}.` };
     if (st.role === 'stylist') s.recruit.stylists = (s.recruit.stylists || []).filter((x) => x.id !== st.id);
     st.hiredDay = s.day;
     s.staff.push(st);

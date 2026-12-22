@@ -363,7 +363,8 @@
     const dow = d % 7;
     const train = fill(r.train, { theme: w.theme || 'Chạm Tới Ước Mơ' });
     let act;
-    if (x && x.out) act = `Đã dừng chân ở ${x.outRound || 'vòng trước'}`;
+    if (x && x.quit) act = 'Đã rút lui giữa chừng';
+    else if (x && x.out) act = `Đã dừng chân ở ${x.outRound || 'vòng trước'}`;
     else if (w.status !== 'active') act = x && x.final ? `Kết thúc với hạng ${x.final} chung cuộc` : 'Chương trình đã kết thúc';
     else if (w.type === 'idol' && dow < 4) act = `${train} (tập ở công ty)`;
     else if (dow <= 3) act = train;
@@ -379,6 +380,16 @@
       if (x) return { w, x, st: B.survivalStatus(w, x) };
     }
     return null;
+  };
+  /* Một người rút khỏi show (nhập viện, rời công ty). Trả về true nếu công ty vẫn còn người đang thi */
+  B.survivalLeave = function (w, a) {
+    const x = w.entrants.find((en) => !en.group && en.id === a.id);
+    if (x && !x.out) { x.out = true; x.quit = true; x.outWeek = Math.max(1, w.week); x.outRound = 'giữa chừng'; }
+    const left = w.entrants.filter((en) => !en.out && (!en.group || ((G.Company.group(en.id) || {}).members || []).some((id) => id !== a.id && w.artistIds.includes(id))));
+    if (!left.length) return false;
+    if (w.ref.id === a.id) w.ref = { type: left[0].group ? 'group' : 'artist', id: left[0].id };
+    if (x) A().diary(a, `Phải rút khỏi "${w.show}" giữa chừng. Các bạn thi thay phần mình nhé.`);
+    return true;
   };
   B.survivalTick = function (w) {
     const s = G.state;
@@ -442,7 +453,8 @@
     w.entrants.forEach((x) => {
       const e = x.group ? G.Company.group(x.id) : A().byId(x.id);
       if (!e) return;
-      const final = x.out ? x.rank : x.rank;
+      if (x.quit) { lines.push(`🌙 ${F().name(e)}: rút lui giữa chừng`); return; }
+      const final = x.rank;
       if (w.type === 'trainee') {
         if (!x.out && final <= (D.SURVIVAL_TOP || 11)) {
           e.debutHype = 1.6;

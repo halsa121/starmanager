@@ -426,8 +426,11 @@
       s.castings.push(c);
     }
   };
+  /* Vai này đã có nghệ sĩ khác của công ty nhận */
+  W.castingTaken = (c) => G.state.works.some((w) => w.kind === 'acting' && w.castingId === c.id);
   W.canAudition = function (a, c) {
     const s = G.state;
+    if (W.castingTaken(c)) return { ok: false, why: 'Vai đã có người nhận' };
     const age = A().age(a);
     if (c.child && age >= 18) return { ok: false, why: 'Vai dành cho diễn viên nhí (dưới 18)' };
     if (!c.child && age < 18) return { ok: false, why: 'Vai dành cho diễn viên từ 18 tuổi' };
@@ -471,6 +474,7 @@
     const a = A().byId(w.artistIds[0]);
     const c = w.casting;
     if (!a) return;
+    if (W.castingTaken(c)) { A().diary(a, `Tới nơi mới biết vai trong "${c.title}" đã chốt người rồi. Hẹn dịp khác vậy.`); return; }
     const bonus = a.career === 'actor' ? 0.1 : a.career === 'all' ? 0.04 : 0;
     const p = U.clamp((D.HARD ? D.HARD.auditionBase : 0.3) + (a.stats.acting - c.req) / 45 + a.reputation / 250 + a.stats.visual / 500 + bonus + (a.talents.includes('method') ? 0.08 : 0), 0.05, 0.93);
     w.passed = U.chance(p);
@@ -504,11 +508,12 @@
     const a = A().byId(auditionW.artistIds[0]);
     const c = auditionW.casting;
     if (!a) return { ok: false, msg: 'Không tìm thấy diễn viên.' };
+    if (W.castingTaken(c)) return { ok: false, msg: `Vai trong "${c.title}" đã có người nhận rồi.` };
     const { start, end: filmEnd } = W.shootSpan(c);
     const clash = W.filmOverlaps(a.id, start, filmEnd).filter((o) => o.bad);
     const upfront = Math.round(c.pay * 0.3);
     const share = W.share([a.id]);
-    const w = newWork({ kind: 'acting', actType: c.type, title: `${D.ACTING_TYPES[c.type].name} "${c.title}"`, film: c.title, ref: { type: 'artist', id: a.id }, artistIds: [a.id], start, end: filmEnd, filmEnd, phase: 'filming', role: c.role, tier: c.tier, genre: c.genre, genreKey: c.genreKey || null, pay: c.pay, episodes: c.episodes || 0, tour: c.tour || 0 });
+    const w = newWork({ kind: 'acting', castingId: c.id, actType: c.type, title: `${D.ACTING_TYPES[c.type].name} "${c.title}"`, film: c.title, ref: { type: 'artist', id: a.id }, artistIds: [a.id], start, end: filmEnd, filmEnd, phase: 'filming', role: c.role, tier: c.tier, genre: c.genre, genreKey: c.genreKey || null, pay: c.pay, episodes: c.episodes || 0, tour: c.tour || 0 });
     W.addSlot(w, 'filming', start, filmEnd);
     w.upfront = Math.round(upfront * share);
     G.addIncome(upfront * share, `Tạm ứng 30% cát-xê "${c.title}" – ${A().name(a)}`);
@@ -859,14 +864,17 @@
   };
 
   /* ================= VÒNG ĐỜI ================= */
-  /* Nghệ sĩ nhập viện / hồi phục: rút khỏi mọi công việc từ hôm nay */
-  W.dropArtist = function (a) {
+  /* Nghệ sĩ nhập viện / hồi phục tới ngày `until`: rút khỏi công việc đang chạy hoặc bắt đầu trong lúc nghỉ.
+     Việc bắt đầu sau ngày trở lại vẫn giữ nguyên. */
+  W.dropArtist = function (a, until = Infinity) {
     const s = G.state;
     W.forArtist(a.id).forEach((w) => {
-      if (w.end < s.day) return;
-      // Phim đã đóng máy: chỉ bỏ lịch họp báo/công chiếu, phim vẫn lên sóng
-      if (w.kind === 'acting' && w.phase && w.phase !== 'filming') { Sc().removeWork(w.id, s.day); return; }
+      if (w.end < s.day || w.start >= until) return;
+      // Phim đã đóng máy: phim vẫn lên sóng, lịch họp báo/công chiếu trong lúc nghỉ đã được gỡ ở Schedule.cancelAll
+      if (w.kind === 'acting' && w.phase && w.phase !== 'filming') return;
       w.artistIds = w.artistIds.filter((id) => id !== a.id);
+      s.schedules = s.schedules.filter((e) => e.artistId !== a.id || e.workId !== w.id || e.end < s.day);
+      if (w.kind === 'survival' && G.Broadcast.survivalLeave(w, a)) return; // các bạn khác vẫn thi tiếp
       if (!w.artistIds.length || w.ref.id === a.id) {
         w.status = 'cancelled';
         Sc().removeWork(w.id, s.day);

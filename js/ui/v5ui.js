@@ -301,7 +301,7 @@
     return m;
   };
   UI.EVENTS.stylingAsk = function (ev, done) {
-    if (!ev.o || G.Styling.get(ev.o.occ, ev.o.id)) { done(); return; }
+    if (!ev.o || ev.o.day < G.state.day || G.Styling.get(ev.o.occ, ev.o.id)) { done(); return; } // đã chọn rồi, hoặc dịp đó đã qua
     if (!V.styling(ev.o, done)) return;
   };
   /* Danh sách dịp sắp tới cần chọn đồ */

@@ -49,7 +49,7 @@
   };
 
   /* ---------- VẼ ---------- */
-  const person = (id) => G.Artists.anyById(id) || ((G.state && G.state.exArtists) || []).find((x) => x.id === id);
+  const person = (id) => G.Artists.anyById(id) || ((G.state && G.state.exArtists) || []).concat((G.state && G.state.alumni) || []).find((x) => x.id === id);
   /* Chốt ảnh: ghi lại tóc và trang phục lúc chụp (ph.a) để sau này đổi đồ thì ảnh cũ vẫn giữ nguyên */
   Pt.freeze = (ph) => { ph.a = {}; Pt.people(ph).forEach(({ a }) => { ph.a[a.id] = G.Style.clean(G.Style.dressed(a, ph.o || 'daily').look); }); return ph; };
   Pt.thaw = (ph) => { delete ph.a; return ph; };

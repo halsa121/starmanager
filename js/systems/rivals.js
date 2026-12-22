@@ -39,8 +39,8 @@
     const lv = Rv.tier(ag);
     const age = U.ri(16, 27);
     a.dob.y = U.dateParts(s.day).y - age;
-    ['vocal', 'dance', 'improv', 'acting'].forEach((k) => { a.stats[k] = U.clamp(a.stats[k] + Math.round(U.ri(5, 14) * lv), 0, 96); });
-    a.stats.visual = U.clamp(a.stats.visual + Math.round(U.ri(3, 9) * lv), 0, 97);
+    ['vocal', 'dance', 'improv', 'acting'].forEach((k) => { a.stats[k] = U.clamp(a.stats[k] + U.ri(5, 15) + Math.round(U.ri(5, 14) * lv), 0, 96); });
+    a.stats.visual = U.clamp(a.stats.visual + U.ri(10, 20) + Math.round(U.ri(3, 9) * lv), 0, 97);
     A().talentTop(a, true);
     a.rival = true;
     a.agencyId = ag.id;
@@ -205,8 +205,10 @@
       if (U.chance(0.15)) ag.target = U.clamp(ag.target + U.rf(-0.2, 0.2), 0.3, 1);
       const newCap = Rv.cap(ag);
       let cur = Rv.roster(ag);
+      // Người thân, người yêu, vợ/chồng của nghệ sĩ công ty mình được giữ lại sau cùng
+      const tied = (r) => (s.artists.some((a) => (a.family && a.family[r.id]) || ['dating', 'married'].includes(a.bonds && a.bonds[r.id])) ? 1 : 0);
       while (cur.length > newCap) {
-        const out = cur.slice().sort((x, y) => x.fans - y.fans)[0];
+        const out = cur.slice().sort((x, y) => tied(x) - tied(y) || x.fans - y.fans)[0];
         s.rivalArtists = s.rivalArtists.filter((x) => x.id !== out.id);
         cur = Rv.roster(ag);
       }

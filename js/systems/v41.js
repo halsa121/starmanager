@@ -207,6 +207,7 @@
       a.projectGroup = null;
       s.schedules = s.schedules.filter((e) => !(e.artistId === a.id && e.workId === 'pg_' + pg.id));
       a.debutHype = Math.max(a.debutHype || 1, 1.8);
+      a.promiseUntil = Math.max(a.promiseUntil || 0, s.day + 60); // vừa về nhà, chưa vội nản
       a.mood = U.clamp(a.mood - 5, 0, 100);
       A().addCloseness(a, 'ceo', 6);
       A().diary(a, `Concert chia tay ${pg.name}. Khóc cả đêm, nhưng cuối cùng cũng được về nhà với sếp và mọi người.`);

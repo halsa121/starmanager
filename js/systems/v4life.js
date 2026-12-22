@@ -407,6 +407,8 @@
   const Ev = (G.RandomEv = {});
   const pub = (a) => a.status === 'debuted' || a.publicized;
   const avail = () => G.state.artists.filter((a) => A().available(a));
+  /* Hôm nay và ngày mai chưa vướng công việc nào (để nhận việc gấp) */
+  const idle = (a) => !G.Schedule.workDays(a.id, G.state.day, G.state.day + 1);
   const nm = (a) => A().name(a);
   const money = (n) => U.money(n);
   const gainFans = (a, n, core = 0.12) => F().gain(a, n, core);
@@ -507,7 +509,7 @@
     /* ---------- Cơ hội bất ngờ ---------- */
     {
       key: 'replaceShow', cat: 'Cơ hội', icon: '🎤',
-      need: () => { const c = avail().filter((a) => a.status === 'debuted' && a.stats.stamina >= 40); return c.length ? { a: U.pick(c), show: U.pick(D.LAST_MINUTE_SHOWS), pay: U.ri(4, 12) * 10e6 } : null; },
+      need: () => { const c = avail().filter((a) => a.status === 'debuted' && a.stats.stamina >= 40 && idle(a)); return c.length ? { a: U.pick(c), show: U.pick(D.LAST_MINUTE_SHOWS), pay: U.ri(4, 12) * 10e6 } : null; },
       text: (c) => `Ban tổ chức "${c.show}" gọi gấp: nghệ sĩ chính vừa hủy diễn vì ốm, họ muốn ${nm(c.a)} lên thay ngay tối nay. Cát-xê ${money(c.pay)}, nhưng phải chạy lịch rất căng.`,
       choices: [
         { label: '🔥 Nhận ngay', desc: 'Tiền & fan nhiều · thể lực −25', fx: (c) => { G.addIncome(Math.round(c.pay * W_share(c.a)), `Diễn thay phút chót – ${c.show}`); c.a.stats.stamina = U.clamp(c.a.stats.stamina - 25, 0, 100); const g = gainFans(c.a, 1500 + c.a.stats.vocal * 25); c.a.reputation = U.clamp(c.a.reputation + 2, 0, 100); A().checkStamina(c.a); G.Social.news({ title: `${nm(c.a)} lên thay phút chót ở "${c.show}", khán giả bất ngờ`, body: 'Màn trình diễn không có thời gian tập dượt nhưng vẫn rất chắc chắn.', heat: 44, tag: 'Biểu diễn', ref: F().ref(c.a) }); return [`💰 Cát-xê ${money(c.pay)}`, `💗 +${g.toLocaleString('vi-VN')} fan`, '⭐ Danh tiếng +2', '😓 Thể lực −25']; } },
@@ -516,7 +518,7 @@
     },
     {
       key: 'replaceAd', cat: 'Cơ hội', icon: '📺',
-      need: () => { const c = avail().filter((a) => pub(a) && a.stats.visual >= 45 && a.stats.stamina >= 30); return c.length ? { a: U.pick(c), brand: U.pick(D.LAST_MINUTE_ADS), pay: U.ri(3, 9) * 10e6 } : null; },
+      need: () => { const c = avail().filter((a) => pub(a) && a.stats.visual >= 45 && a.stats.stamina >= 30 && idle(a)); return c.length ? { a: U.pick(c), brand: U.pick(D.LAST_MINUTE_ADS), pay: U.ri(3, 9) * 10e6 } : null; },
       text: (c) => `Nhãn hàng ${c.brand} bị người mẫu hủy hợp đồng sát giờ quay quảng cáo. Họ thấy ảnh ${nm(c.a)} và hỏi có thể quay ngay ngày mai không, thù lao ${money(c.pay)}.`,
       choices: [
         { label: '📸 Nhận lời', desc: 'Thù lao cao · thể lực −15', fx: (c) => { G.addIncome(Math.round(c.pay * W_share(c.a)), `Quảng cáo thay thế – ${c.brand}`); c.a.stats.stamina = U.clamp(c.a.stats.stamina - 15, 0, 100); const g = gainFans(c.a, 500 + c.a.stats.visual * 10); A().checkStamina(c.a); G.Memo.add(c.a, 'job', { partner: c.brand }); return [`💰 Thù lao ${money(c.pay)}`, `💗 +${g.toLocaleString('vi-VN')} fan`, '😓 Thể lực −15']; } },

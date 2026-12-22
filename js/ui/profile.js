@@ -96,7 +96,7 @@
           const can = A().canDebut(a, day);
           const note = a.contract || preview ? '' : can.ok
             ? ' <span class="chip bg-mint">Đủ điều kiện ra mắt</span>'
-            : ` <span class="text-ink/50">(${can.left ? `cần thêm ${can.left} ngày để ra mắt` : 'đủ ngày, nhưng trụ sở đã đủ số nghệ sĩ'})</span>`;
+            : ` <span class="text-ink/50">(${can.busy ? can.busy.toLowerCase() : can.left ? `cần thêm ${can.left} ngày để ra mắt` : 'đủ ngày, nhưng trụ sở đã đủ số nghệ sĩ'})</span>`;
           return (day - a.joinDay > 0 ? U.duration(day - a.joinDay) : 'Mới vào hôm nay') + note;
         })());
       const stageVal = editingName

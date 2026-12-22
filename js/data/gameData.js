@@ -14,6 +14,8 @@
   D.SPEEDS = [0, 1, 2, 4, 8];
   D.ALLOWANCE = 1500000;  // trợ cấp sinh hoạt / người / tháng
   D.HOSPITAL_FEE = 10000000;
+  D.START_SKILL = [5, 25];    // chỉ số ban đầu của thực tập sinh: hát, nhảy, ứng biến, diễn xuất
+  D.START_VISUAL = [15, 42];  // ngoại hình ban đầu
   D.HOSPITAL_DAYS = 30;
   D.DEBUT_COST = 20000000;
   D.MIN_TRAINING_DAYS = 30; // phải thực tập ít nhất 1 tháng mới được ra mắt

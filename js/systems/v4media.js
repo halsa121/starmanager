@@ -541,7 +541,7 @@
     P.wit = music((o) => ents.forEach((e) => { const n = sum(e, 'tvGood'); if (n) o.push(mine(e, `${n} tập được khen`, avg(e, 'improv') + Math.min(n / span, 20))); }), (r) => U.chance(0.4) ? R(r, '', bar('wit', 0.78, 1)) : null);
     P.liveBest = music((o) => ents.forEach((e) => { const n = sum(e, 'live'); if (n) o.push(mine(e, `${n} buổi livestream`, Math.min(n / span, 30) + (e.fandom ? e.fandom.loyalty : 20) * 0.4 + lg(e.fanCore) * 7)); }), (r) => U.chance(0.35) ? R(r, '', bar('liveBest', 0.78, 1)) : null);
     P.survivor = [];
-    survs.forEach((w) => w.entrants.forEach((x) => { const e = x.group ? G.Company.group(x.id) : A().byId(x.id); if (e && ents.includes(e)) P.survivor.push(mine(e, `Hạng ${x.best} "${w.show}"`, 100 - Math.min(x.best || 99, 50) * 2 + e.reputation * 0.1)); }));
+    survs.forEach((w) => w.entrants.filter((x) => x.best < 99).forEach((x) => { const e = x.group ? G.Company.group(x.id) : A().byId(x.id); if (e && ents.includes(e)) P.survivor.push(mine(e, `Hạng ${x.best} "${w.show}"`, 100 - Math.min(x.best || 99, 50) * 2 + e.reputation * 0.1)); }));
     // Quả Cầu Pha Lê
     P.intlAlbum = music((o) => albums.forEach((w) => { const e = F().entity(w.ref); if (e) o.push(mine(e, w.name || w.title, w.quality * 0.6 + lg(w.sales.streams) * 7)); }), (r) => r.reputation >= 60 && U.chance(0.4) ? R(r, rAlbum(), bar('intlAlbum', 0.8, 1)) : null);
     P.intlTour = music((o) => ents.forEach((e) => { const n = sum(e, 'intl'); if (n) o.push(mine(e, `${n} đêm diễn nước ngoài`, Math.min(n, 20) * 1.5 + lg(e.fans) * 9 + (e.fandom ? e.fandom.loyalty : 20) * 0.2)); }), (r) => r.reputation >= 60 && U.chance(0.35) ? R(r, '', bar('intlTour', 0.8, 1)) : null);
@@ -638,8 +638,10 @@
     const day = Aw.dayOf(aw.year, key);
     const prev = new Set(aw.attend[key] || []);
     const add = ids.filter((id) => !prev.has(id));
-    const people = (list) => list.flatMap((id) => { const e = A().byId(id) || G.Company.group(id); return e ? F().members(e) : []; });
-    const cost = people(add).length * d.fee;
+    // Vừa được đề cử cá nhân vừa đi cùng nhóm thì chỉ tính một người
+    const people = (list) => [...new Set(list.flatMap((id) => { const e = A().byId(id) || G.Company.group(id); return e ? F().members(e) : []; }))];
+    const paid = new Set(people([...prev]));
+    const cost = people(add).filter((m) => !paid.has(m)).length * d.fee;
     if (cost && !G.canAfford(cost)) return { ok: false, msg: `Cần ${U.money(cost)} cho làm tóc, trang điểm và trang phục.` };
     if (cost) G.spend(cost, `Làm tóc & trang phục – ${d.short}`);
     // Bỏ lịch của người không đi nữa
@@ -658,7 +660,9 @@
     const d = Aw.def(key);
     if (!aw || aw.done[key]) return null;
     aw.done[key] = true;
-    const attend = new Set(aw.attend[key] || []);
+    // Người đang nằm viện thì không tới dự được
+    const ent = (id) => A().byId(id) || G.Company.group(id);
+    const attend = new Set((aw.attend[key] || []).filter((id) => { const e = ent(id); return e && F().members(e).some((m) => !m.hospital); }));
     const res = [], won = {}, K = D.AWARD_RULES;
     (aw.noms[key] || []).forEach((c) => {
       const scored = c.list.map((n) => {
@@ -673,15 +677,15 @@
     });
     aw.results[key] = res;
     // Người dự lễ: thảm đỏ
-    const att = [...attend].map((id) => A().byId(id) || G.Company.group(id)).filter(Boolean);
-    att.forEach((e) => F().members(e).forEach((m) => {
+    const guests = [...new Set([...attend].flatMap((id) => F().members(ent(id))))].filter((m) => !m.hospital);
+    guests.forEach((m) => {
       m.stats.stamina = U.clamp(m.stats.stamina - 10, 0, 100);
       m.reputation = U.clamp(m.reputation + 1, 0, 100);
       F().gain(m, 150 + m.stats.visual * 8, 0.1);
       A().checkStamina(m);
-    }));
-    const star = att.flatMap((e) => F().members(e)).sort((x, y) => y.stats.visual - x.stats.visual)[0];
-    const styled = star && G.Styling ? G.Styling.reveal('award', `${key}_${aw.year}`, att.flatMap((e) => F().members(e)).map((m) => m.id), `thảm đỏ ${d.name}`) : null;
+    });
+    const star = guests.slice().sort((x, y) => y.stats.visual - x.stats.visual)[0];
+    const styled = star && G.Styling ? G.Styling.reveal('award', `${key}_${aw.year}`, guests.map((m) => m.id), `thảm đỏ ${d.name}`) : null;
     if (star) {
       const [t, b] = U.pick(D.AWARD_NEWS.carpet);
       G.Social.news({ title: fill(t, { name: A().name(star), award: d.name }), body: fill(b, { name: A().name(star) }), heat: 50, tag: 'Giải thưởng', ref: F().ref(star) });

@@ -117,10 +117,10 @@
     G.autosave();
     return { ok: true, msg: 'Đã hủy kỳ nghỉ, được hoàn 70%.' };
   };
-  /* Có việc dài ngày chen vào (vào nhóm dự án): rút người này khỏi các kỳ nghỉ bị trùng, hoàn lại phần tiền của họ */
-  Va.drop = function (a, from) {
+  /* Có việc dài ngày chen vào (vào nhóm dự án, nằm viện): rút người này khỏi các kỳ nghỉ bị trùng, hoàn lại phần tiền của họ */
+  Va.drop = function (a, from, to = Infinity) {
     const s = G.state;
-    Va.list().filter((t) => t.artistIds.includes(a.id) && t.end >= from).forEach((t) => {
+    Va.list().filter((t) => t.artistIds.includes(a.id) && t.end >= from && t.start < to).forEach((t) => {
       s.schedules = s.schedules.filter((e) => !(e.artistId === a.id && e.workId === t.id && e.start > s.day));
       s.schedules.forEach((e) => { if (e.artistId === a.id && e.workId === t.id && e.end >= from) e.end = Math.max(e.start, from - 1); });
       if (t.start > s.day) {
@@ -301,9 +301,8 @@
     A().diary(a, role ? `Hôm nay cất micro. Từ mai mình là ${D.LEGACY_ROLES[role].name.toLowerCase()} của công ty.` : 'Hôm nay cất micro. Cảm ơn Chủ tịch, cảm ơn sân khấu.');
     s.alumni = (s.alumni || []).concat(rec);
     G.Drama.release(a, 'retire');
+    s.exArtists = s.exArtists.filter((x) => x.id !== a.id); // đã giải nghệ thì không công ty nào ký lại nữa
     if (role) {
-      // Đồng nghiệp cũ vẫn còn đây nên không ai phải buồn; ở lại thì không nằm trong danh sách người cũ
-      s.exArtists = s.exArtists.filter((x) => x.id !== a.id);
       const st = { id: 'st_' + a.id, name, gender: a.gender, title: D.LEGACY_ROLES[role].name, appearance: rec.appearance, role, retired: true, legacy: score, hiredDay: s.day, salary: Math.round(D.LEGACY_SALARY[role] * (0.75 + k * 0.5) / 1e5) * 1e5 };
       if (role === 'trainer') Object.assign(st, { stat, tier: 3, boost: Math.round((0.45 + k * 0.45) * 100) / 100 });
       if (role === 'manager') Object.assign(st, { skill: Math.min(1, 0.6 + k * 0.45), assign: { artists: [], groupId: null } });

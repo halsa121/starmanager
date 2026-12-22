@@ -54,8 +54,8 @@
     const bmi = Math.random() < 0.25 ? U.rf(23.1, 24.6) : U.rf(17.6, 22.6);
     const weight = Math.round(bmi * (height / 100) ** 2 * 10) / 10;
     const talents = U.chance(D.TALENT_CHANCE) ? [U.pick(Object.keys(D.TALENTS))] : [];
-    const base = () => U.ri(8, 42);
-    const stats = { stamina: U.ri(70, 100), vocal: base(), dance: base(), improv: base(), acting: base(), visual: U.ri(25, 62) };
+    const base = () => U.ri(...D.START_SKILL);
+    const stats = { stamina: U.ri(70, 100), vocal: base(), dance: base(), improv: base(), acting: base(), visual: U.ri(...D.START_VISUAL) };
     if (talents.includes('iron')) stats.stamina = 100;
     talentTop({ talents, stats }, true);
     const likes = U.pickN(D.LIKES, U.ri(1, 2));
@@ -128,8 +128,9 @@
   /* Hai người có thể nảy sinh tình cảm: đều đủ 18 tuổi, không phải người nhà, chưa có người yêu khác */
   A.canLove = (a, b) => {
     if (!a || !b || A.age(a) < 18 || A.age(b) < 18 || (G.Family && G.Family.blood(a, b))) return false;
-    const pa = G.Drama && G.Drama.partnerOf(a), pb = G.Drama && G.Drama.partnerOf(b);
-    return (!pa || pa === b) && (!pb || pb === a);
+    // Đã có người yêu khác, hoặc đã kết hôn (kể cả khi vợ/chồng đã rời ngành)
+    const taken = (x, y) => Object.keys(x.bonds || {}).some((k) => k !== y.id && (x.bonds[k] === 'married' || (x.bonds[k] === 'dating' && G.Drama && G.Drama.any(k))));
+    return !taken(a, b) && !taken(b, a);
   };
   /* Nhãn theo số tim. Truyền thêm hai người (a, b) để biết là bạn bè, cảm nắng hay người yêu; bỏ trống b là với Chủ tịch */
   A.heartLabel = (h, a, b) => {
@@ -337,13 +338,19 @@
     }
   };
 
+  /* Nghỉ tới ngày `until`: rút khỏi mọi lịch trong thời gian đó, các lịch sau ngày trở lại vẫn giữ */
+  A.standDown = function (a, until) {
+    if (G.Vacation) G.Vacation.drop(a, G.state.day, until);
+    G.Schedule.cancelAll(a.id, until);
+    if (G.Works) G.Works.dropArtist(a, until);
+  };
+
   A.hospitalize = function (a) {
     const s = G.state;
     a.hospital = { start: s.day, until: s.day + D.HOSPITAL_DAYS };
     a.mood = U.clamp(a.mood - 10, 0, 100);
     G.spend(D.HOSPITAL_FEE, `Viện phí – ${A.name(a)}`);
-    G.Schedule.cancelAll(a.id);
-    if (G.Works) G.Works.dropArtist(a);
+    A.standDown(a, a.hospital.until);
     A.diary(a, `Kiệt sức và ngất xỉu khi đang tập. Phải nhập viện ${D.HOSPITAL_DAYS} ngày.`);
     s.eventQueue.push({ type: 'hospital', artistId: a.id });
     if (G.UI && G.UI.flushEvents) G.UI.flushEvents();
@@ -390,7 +397,6 @@
     }
     if (a.status === 'debuted' && a.contract && s.day >= a.contract.endDay) {
       a.status = 'trainee';
-      a.joinDay = s.day;
       A.diary(a, 'Hợp đồng nghệ sĩ đã hết hạn. Đang chờ công ty gia hạn.');
       s.eventQueue.push({ type: 'contractEnd', artistId: a.id });
     }
@@ -449,8 +455,7 @@
     if (t.downtime > 0) {
       a.hadSurgery = true;
       a.recovery = { start: s.day, until: s.day + t.downtime, label: t.name.toLowerCase() };
-      G.Schedule.cancelAll(a.id);
-      if (G.Works) G.Works.dropArtist(a);
+      A.standDown(a, a.recovery.until);
       A.diary(a, `Làm ${t.name.toLowerCase()} (Ngoại hình +${gain}). Phải nghỉ hồi phục ${t.downtime} ngày.`);
       return `Ngoại hình +${gain}. Cần ${t.downtime} ngày hồi phục, lịch tập đã được hủy.`;
     }
@@ -463,6 +468,8 @@
   A.trainingDays = (a, day = G.state.day) => Math.max(0, day - a.joinDay);
   A.canDebut = function (a, day = G.state.day) {
     if (a.contract) return { ok: true, left: 0 };
+    const busy = !G.state ? '' : a.hospital ? 'Đang nằm viện' : G.ProjectGroup && G.ProjectGroup.away(a) ? 'Đang hoạt động cùng nhóm dự án' : G.Works.forArtist(a.id).some((w) => w.kind === 'survival') ? 'Đang tham gia show sống còn' : '';
+    if (busy) return { ok: false, left: 0, busy, why: `${busy}, xong rồi mới ký hợp đồng ra mắt được.` };
     const left = Math.max(0, D.MIN_TRAINING_DAYS - A.trainingDays(a, day));
     const full = !!G.state && !G.Company.hasRoom('artist'); // trụ sở đã đủ số nghệ sĩ
     const why = left ? `Cần thực tập đủ ${D.MIN_TRAINING_DAYS} ngày (còn ${left} ngày) mới được ra mắt.` : full ? `Trụ sở cấp ${G.state.officeLevel} chỉ đủ chỗ cho ${G.Company.capacity('artist')} nghệ sĩ. Lên cấp công ty để ra mắt thêm người.` : '';

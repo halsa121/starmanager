@@ -117,7 +117,7 @@
       <p class="text-sm font-semibold leading-relaxed"><b>${U.esc(A().name(a))}</b> kiệt sức và ngất xỉu khi đang tập. Bác sĩ yêu cầu nằm viện <b>${D.HOSPITAL_DAYS} ngày</b>.</p></div>
       <ul class="mt-3 space-y-1 text-xs font-bold text-ink/70">
         <li>💸 Viện phí ${U.money(D.HOSPITAL_FEE)} đã được thanh toán.</li>
-        <li>🗓️ Mọi lịch trình và công việc sắp tới của ${U.esc(A().name(a))} đã bị hủy.</li>
+        <li>🗓️ Lịch và công việc của ${U.esc(A().name(a))} trong thời gian nằm viện đã bị hủy, các lịch sau đó vẫn giữ.</li>
         <li>🏥 Xuất viện ngày ${U.fmtDate(a.hospital ? a.hospital.until : s.day + D.HOSPITAL_DAYS)}.</li>
       </ul>
       <button class="btn btn-peach mt-4 w-full" data-close>Đã hiểu</button></div>`);
@@ -180,6 +180,7 @@
   UI.EVENTS.castingOffer = function (ev, done, a) {
     const w = G.Works.byId(ev.workId);
     if (!w) { done(); return; }
+    if (G.Works.castingTaken(w.casting)) { A().diary(a, `Đậu vai trong "${w.casting.title}", nhưng vai đã giao cho người khác trong công ty.`); UI.toast(`🎬 ${A().name(a)} cũng đậu vai trong "${w.casting.title}", nhưng vai này đã có người nhận.`); done(); return; }
     const c = w.casting;
     const t = D.ACTING_TYPES[c.type];
     const span = G.Works.shootSpan(c);
