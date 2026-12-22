@@ -52,14 +52,14 @@
     if (g) return `Thành viên ${g.name}${a.career === 'singer' ? '' : ' · Diễn viên'}`;
     return Ca.isPro(a) ? Ca.name(a) : `Hướng ${Ca.name(a).toLowerCase()}`;
   };
-  /* Bản ngắn cho thẻ nhỏ: chỉ tên nhóm */
-  Ca.short = (a) => { const g = Ca.team(a); return `${Ca.icon(a)} ${g ? g.name : Ca.role(a)}`; };
+  /* Bản ngắn cho thẻ nhỏ: chỉ tên nhóm. Thực tập sinh chưa ra mắt thì để trống: hướng hoạt động chỉ xem trong hồ sơ */
+  Ca.short = (a) => { const g = Ca.team(a); if (!g && !Ca.isPro(a)) return ''; return `${Ca.icon(a)} ${g ? g.name : Ca.role(a)}`; };
   Ca.debutDay = (a) => (a.debutDay != null ? a.debutDay : a.contract && a.contract.no ? a.contract.startDay : null);
   Ca.debutText = function (a) {
     const g = Ca.team(a), d = Ca.isPro(a) ? Ca.debutDay(a) : g ? g.debutDay : null;
     return d == null ? 'Chưa debut' : `Debut ${U.fmtDate(d)}`;
   };
-  Ca.line = (a) => (a.outside ? Ca.role(a) : `${Ca.icon(a)} ${Ca.role(a)} · ${Ca.debutText(a)}`);
+  Ca.line = (a) => (a.outside ? Ca.role(a) : !Ca.isPro(a) && !Ca.team(a) ? 'Thực tập sinh' : `${Ca.icon(a)} ${Ca.role(a)} · ${Ca.debutText(a)}`);
   /* Dòng "Ngày debut" ở hồ sơ */
   Ca.debutRow = function (a) {
     const s = G.state, g = Ca.team(a), d = Ca.isPro(a) ? Ca.debutDay(a) : null, out = [];

@@ -76,7 +76,7 @@
             <span data-av></span>
             <span class="text-left">
               <span class="block text-xs font-extrabold">${U.esc(G.Artists.name(a))}</span>
-              <span class="block text-[10px] font-bold">${U.esc(G.Career.short(a))}</span>
+              ${G.Career.short(a) ? `<span class="block text-[10px] font-bold">${U.esc(G.Career.short(a))}</span>` : ''}
               <span class="block text-[10px] font-bold ${a.stats.stamina <= 20 ? 'text-rose' : 'text-ink/60'}">${ok ? `Thể lực ${a.stats.stamina}` : U.esc(UI.activityLabel(a))}</span>
             </span>
           </button>`);
