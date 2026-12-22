@@ -19,7 +19,7 @@
   Pu.open = function (opt) {
     const s = G.state;
     s.photos = s.photos || [];
-    let ph = opt.photo ? small(opt.photo) : { s: 'Solid pastel studio backdrop', f: opt.people.length > 1 ? 'Two staggered rows' : 'Single straight line', o: 'stage', m: opt.people.slice(0, Pt.MAX).map((a) => [a.id, '', '']) };
+    let ph = opt.photo ? Pt.thaw(small(opt.photo)) : { s: 'Solid pastel studio backdrop', f: opt.people.length > 1 ? 'Two staggered rows' : 'Single straight line', o: 'stage', m: opt.people.slice(0, Pt.MAX).map((a) => [a.id, '', '']) };
     ph.m = ph.m.filter((r) => A().anyById(r[0]));
     let tab = 'scene', sg = (L.scene.find((x) => x.id === ph.s) || { g: SCENE_GROUPS[0] }).g, who = ph.m[0] && ph.m[0][0], part = 'pose', alive = true, t = 0;
     const body = U.el(`<div class="studio is-photo space-y-2">
@@ -79,7 +79,7 @@
     }
     function whoTab(host) {
       if (!ph.m.some((r) => r[0] === who)) who = ph.m[0] && ph.m[0][0];
-      const cur = ph.m.find((r) => r[0] === who), others = s.artists.filter((a) => !ph.m.some((r) => r[0] === a.id));
+      const cur = ph.m.find((r) => r[0] === who), others = s.artists.filter((a) => a.status === 'debuted' && !ph.m.some((r) => r[0] === a.id));
       const minor = cur && St.minor(A().anyById(who));
       const items = part === 'pose' ? L.pose : L.expr.filter((x) => St.kindOk('expr', x.id, minor));
       host.innerHTML = `<div class="flex flex-wrap items-center gap-1" data-ms>${ph.m.map((r) => `<button class="chip-select flex items-center gap-1 px-1 py-0.5 text-[12px]" data-w="${r[0]}" aria-pressed="${r[0] === who}"><span data-avatar="${r[0]}" data-size="26"></span>${U.esc(nameOf(r[0]))}</button>`).join('')}
@@ -115,7 +115,7 @@
       s.photos.forEach((p, i) => {
         const el = U.el(`<div class="style-item"><button class="block w-full" data-op aria-label="Mở lại ảnh ${i + 1}"></button><span class="flex w-full items-center justify-between gap-1"><span>${U.fmtDate(p.d)}</span><button class="text-rose underline" data-del aria-label="Xóa ảnh ${i + 1}">Xóa</button></span></div>`);
         el.querySelector('[data-op]').appendChild(Pu.still(p));
-        el.querySelector('[data-op]').onclick = () => { const x = small(p); delete x.d; x.m = x.m.filter((r) => A().anyById(r[0])); ph = x; sg = (L.scene.find((y) => y.id === ph.s) || { g: sg }).g; describe(); };
+        el.querySelector('[data-op]').onclick = () => { const x = Pt.thaw(small(p)); delete x.d; x.m = x.m.filter((r) => A().anyById(r[0])); ph = x; sg = (L.scene.find((y) => y.id === ph.s) || { g: sg }).g; describe(); };
         el.querySelector('[data-del]').onclick = () => { s.photos.splice(i, 1); G.autosave(); render(); };
         host.firstChild.appendChild(el);
       });
@@ -124,7 +124,7 @@
     q('[data-rand]').onclick = () => { const z = ph.z, keep = ph.m.map((r) => A().anyById(r[0])).filter(Boolean); if (!keep.length) return; ph = Pt.random(keep, ph.o); if (z) ph.z = 1; sg = L.scene.find((x) => x.id === ph.s).g; render(); };
     q('[data-keep]').onclick = () => {
       if (!ph.m.length) { UI.toast('Ảnh cần ít nhất một người.', 'warn'); return; }
-      s.photos.unshift(Object.assign(small(ph), { d: s.day }));
+      s.photos.unshift(Object.assign(Pt.freeze(small(ph)), { d: s.day }));
       const over = s.photos.length > ALBUM_MAX;
       if (over) s.photos.length = ALBUM_MAX;
       G.autosave();
@@ -134,7 +134,7 @@
     q('[data-use]').onclick = () => {
       if (!ph.m.length) { UI.toast('Ảnh cần ít nhất một người.', 'warn'); return; }
       m.close();
-      opt.onUse(small(ph));
+      opt.onUse(Pt.freeze(small(ph)));
     };
     render();
     return m;

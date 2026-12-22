@@ -132,12 +132,11 @@
     const look = Object.assign({ g: a.gender }, St.hairOf(a.appearance.look), clothes ? Object.assign({ wear: 1 }, clothes) : null);
     if (look.hair || look.wear) a.appearance.look = look; else delete a.appearance.look;
   };
-  const fitsMinor = (c) => (!c.set || St.kindOk(c.set.k, c.set.id, true)) && ['top', 'jacket', 'bottom', 'shoes'].every((k) => !c[k] || St.kindOk(k, c[k], true)) && (c.acc || []).every((x) => St.kindOk('acc', x.id || x, true));
+  const fitsMinor = (c) => (!c.set || St.kindOk(c.set.k, c.set.id, true)) && ['top', 'jacket', 'bottom', 'shoes'].every((k) => !c[k] || St.kindOk(k, c[k], true)) && ['topP', 'jacP', 'botP'].every((k) => !c[k] || St.kindOk('pattern', c[k], true)) && (c.acc || []).every((x) => St.kindOk('acc', x.id || x, true));
   const isTrain = (look) => !!(look && look.set && look.set.k === 'train');
   St.sync = function (a) {
     if (!a || !a.appearance || !a.gender) return a;
-    const ap = a.appearance, now = ap.look || {};
-    if (St.minor(a) && now.wear && !fitsMinor(St.clothesOf(now))) wearClothes(a, St.randomClothes(a.gender, true));
+    const ap = a.appearance;
     if (St.isTrainee(a)) {
       const look = ap.look || {}, k = (a.kit = a.kit || { own: null });
       if (!isTrain(look)) { if (look.wear) k.own = St.clothesOf(look); wearClothes(a, St.autoTrain(a)); } else wearClothes(a, { set: look.set });
@@ -155,6 +154,8 @@
       }
       delete a.kit;
     }
+    // Tuổi có thể được chỉnh sau khi phối đồ, nên luôn kiểm tra lại ở bước cuối
+    if (St.minor(a) && ap.look && ap.look.wear && !fitsMinor(St.clothesOf(ap.look))) wearClothes(a, St.randomClothes(a.gender, true));
     return a;
   };
 

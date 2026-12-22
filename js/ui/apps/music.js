@@ -219,6 +219,7 @@
 
   /* Tạo hình sân khấu cho từng người và chụp ảnh bìa (dùng khi chuẩn bị album) */
   function conceptBox(host, people, photo, setPhoto) {
+    if (!people.length) { host.innerHTML = '<p class="text-[11px] font-bold text-ink/60">Chọn ít nhất một thành viên ở mục Đội hình trước nhé.</p>'; return; }
     host.innerHTML = `<div class="flex flex-wrap gap-1.5" data-ps></div>
       ${photo ? '<div class="mt-2 overflow-hidden rounded-lg border-2 border-ink" data-shot></div>' : ''}
       <div class="mt-2 flex gap-1.5"><button class="btn btn-sm btn-sky flex-1" data-shoot>📸 ${photo ? 'Chụp lại ảnh bìa' : 'Chụp ảnh bìa'}</button>${photo ? '<button class="btn btn-sm" data-drop>✕ Bỏ ảnh</button>' : ''}</div>`;
@@ -257,7 +258,8 @@
     form.mvs = U.clamp(form.mvs, 0, form.titles);
     const isG = F().isGroup(e);
     const allIds = F().members(e).map((m) => m.id);
-    if (!form.members || form.members.some((id) => !allIds.includes(id))) form.members = allIds.slice();
+    if (!form.members || form.members.some((id) => !allIds.includes(id))) { form.members = allIds.slice(); form.photo = null; }
+    if (form.photo && form.photo.m.some((r) => allIds.includes(r[0]) && !form.members.includes(r[0]))) form.photo = null; // bỏ bớt thành viên thì chụp lại bìa
     const partners = ents.filter((x) => x.id !== e.id && !(F().isGroup(x) && x.members.some((id) => allIds.includes(id))) && !(isG && e.members.includes(x.id)));
     const crewOpt = (sel, self) => `${self ? `<option value="self" ${sel === 'self' ? 'selected' : ''}>Nghệ sĩ tự làm (${U.moneyShort(D.SELF_COMPOSE_FEE)})</option>` : ''}${D.CREW_TIERS.map((c) => `<option value="${c.key}" ${String(sel) === String(c.key) ? 'selected' : ''}>${c.label} · ${U.moneyShort(c.fee)} · Tay nghề ${c.skill}</option>`).join('')}`;
     const wrap = U.el(`<div class="mx-3 mt-2 px-card bg-white p-3">

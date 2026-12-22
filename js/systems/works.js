@@ -209,7 +209,7 @@
     const t = D.ALBUM_TYPES[o.type];
     const ids = o.members && o.members.length ? o.members : F().members(e).map((m) => m.id);
     if (e.status !== 'debuted') return { ok: false, msg: 'Cần ra mắt trước khi phát hành nhạc.' };
-    if (!ids.length) return { ok: false, msg: 'Chưa chọn thành viên.' };
+    if (!ids.length || (o.members && !o.members.length)) return { ok: false, msg: 'Chưa chọn thành viên nào cho đội hình.' };
     if (ids.some((id) => !A().available(A().byId(id)))) return { ok: false, msg: 'Có thành viên đang nằm viện hoặc hồi phục.' };
     if (o.mvs > o.titles) return { ok: false, msg: 'Số MV không vượt quá số bài chủ đề.' };
     if ((o.crew.song === 'self' || o.crew.arr === 'self') && selfSkill(ids) < 35) return { ok: false, msg: 'Chưa ai đủ khả năng tự sáng tác (cần Thanh nhạc + Ứng biến tốt hơn).' };

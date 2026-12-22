@@ -107,6 +107,7 @@
       });
       if (off.length) A().diary(a, `Vào nhóm dự án nên công ty đã xin hủy giúp mình: ${off.map((x) => x.title).join(', ')}.`);
       G.Schedule.addWork(a.id, 'projectgroup', debutDay, until - 1, 'pg_' + pg.id);
+      (s.weddings || []).filter((x) => !x.done && (x.a === a.id || x.b === a.id)).forEach((x) => G.Schedule.projectDayOff(a.id, x.day));
       a.mood = U.clamp(a.mood + 15, 0, 100);
       A().diary(a, `Chính thức ra mắt cùng nhóm dự án ${name} với hạng ${rank}! Sáu tháng tới sẽ sống cùng 10 người bạn mới.`);
       G.Memo && G.Memo.add(a, 'release', { title: name });

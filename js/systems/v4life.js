@@ -179,13 +179,17 @@
   Mr.approve = function (a, b, daysLater) {
     const s = G.state;
     s.weddings = s.weddings || [];
-    const day = s.day + daysLater;
+    // Ngày cưới trùng lịch làm việc thì dời sang ngày trống gần nhất (đang ở nhóm dự án thì được nghỉ hôm đó)
+    const own = [a, b].filter((x) => !x.rival);
+    const busy = (d) => own.some((x) => s.schedules.some((e) => e.artistId === x.id && e.workId && !['filming', 'cinetour', 'projectgroup'].includes(e.activity) && e.start <= d && e.end >= d));
+    let day = s.day + daysLater;
+    for (let d = day; d < day + 90; d++) if (!busy(d)) { day = d; break; }
     s.weddings.push({ id: U.uid('wd'), a: a.id, b: b.id, day, done: false });
     G.spend(D.WEDDING_COST, `Mừng cưới & truyền thông – ${A().name(a)}`);
     A().addCloseness(a, 'ceo', 60);
     a.mood = U.clamp(a.mood + 20, 0, 100);
     A().diary(a, `Sếp đồng ý cho em cưới ${A().name(b)}! Ngày cưới: ${U.fmtDate(day)}.`);
-    [a, b].forEach((x) => { if (!x.rival) G.Schedule.addWork(x.id, 'wedding', day, day, 'wedding_' + a.id); });
+    own.forEach((x) => { G.Schedule.projectDayOff(x.id, day); G.Schedule.addWork(x.id, 'wedding', day, day, 'wedding_' + a.id); });
     if (!b.rival) { b.mood = U.clamp(b.mood + 15, 0, 100); A().addCloseness(b, 'ceo', 40); A().diary(b, `Sắp cưới ${A().name(a)} rồi, hồi hộp quá!`); }
     G.autosave();
     return day;

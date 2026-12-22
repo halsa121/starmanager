@@ -49,7 +49,10 @@
   };
 
   /* ---------- VẼ ---------- */
-  const person = (id) => G.Artists.anyById(id);
+  const person = (id) => G.Artists.anyById(id) || ((G.state && G.state.exArtists) || []).find((x) => x.id === id);
+  /* Chốt ảnh: ghi lại tóc và trang phục lúc chụp (ph.a) để sau này đổi đồ thì ảnh cũ vẫn giữ nguyên */
+  Pt.freeze = (ph) => { ph.a = {}; Pt.people(ph).forEach(({ a }) => { ph.a[a.id] = G.Style.clean(G.Style.dressed(a, ph.o || 'daily').look); }); return ph; };
+  Pt.thaw = (ph) => { delete ph.a; return ph; };
   Pt.people = (ph) => (ph.m || []).map((r) => ({ a: person(r[0]), pose: r[1] || '', expr: r[2] || '' })).filter((x) => x.a && x.a.appearance);
   function shadow(ctx, x, y, w) { ctx.fillStyle = 'rgba(46,32,56,.2)'; ctx.fillRect(x - w, y - 1, w * 2, 2); ctx.fillRect(x - w + 2, y - 2, w * 2 - 4, 4); }
   function block(ctx, x, y, w, h) { ctx.fillStyle = '#B9A6CC'; ctx.fillRect(x + 1, y, w - 2, h + 2); ctx.fillRect(x, y + 1, w, h); ctx.fillStyle = '#EFE4F6'; ctx.fillRect(x + 1, y + 1, w - 2, 5); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x + 2, y + 1, w - 4, 1); ctx.fillStyle = '#D6C6E4'; ctx.fillRect(x + 1, y + 6, w - 2, h - 5); }
@@ -68,7 +71,8 @@
     if (pos.length && pos.every((o) => o.heart)) heartMark(ctx);
     B.fx(ctx, id, T);
     pos.map((o, i) => ({ o, w: who[i], i })).sort((a, b) => a.o.y - b.o.y || b.i - a.i).forEach(({ o, w, i }) => {
-      const ap = G.Style.dressed(w.a, ph.o || 'daily', opt.dress && opt.dress[w.a.id]);
+      const kept = ph.a && ph.a[w.a.id];
+      const ap = kept ? Object.assign({}, w.a.appearance, { g: w.a.gender, look: kept }) : G.Style.dressed(w.a, ph.o || 'daily', opt.dress && opt.dress[w.a.id]);
       const pose = w.pose || o.p || '', ex = w.expr || opt.expr || 'happy';
       const fr = t === undefined || pose ? 0 : Math.floor(t / 14 + i) % 4, blink = t !== undefined && (t + i * 37) % 170 < 5;
       const img = G.Sprites.frameCanvas(ap, ex, fr, blink, pose);

@@ -86,6 +86,15 @@
     if (end < start) return;
     G.state.schedules.push({ id: U.uid('s'), artistId, activity, start, end, workId });
   };
+  /* Nhóm dự án cho nghỉ một ngày (đám cưới): tách lịch dài thành hai đoạn quanh ngày đó */
+  Sc.projectDayOff = function (artistId, day) {
+    const s = G.state;
+    s.schedules.filter((e) => e.artistId === artistId && e.activity === 'projectgroup' && e.start <= day && e.end >= day).forEach((e) => {
+      const end = e.end;
+      if (e.start < day) e.end = day - 1; else s.schedules = s.schedules.filter((x) => x !== e);
+      Sc.addWork(artistId, 'projectgroup', day + 1, end, e.workId);
+    });
+  };
   /* Số ngày trong khoảng đã có lịch công việc (bỏ qua quay phim nếu softFilm) */
   Sc.workDays = function (artistId, start, end, softFilm) {
     const soft = (act) => softFilm && (act === 'filming' || act === 'cinetour');
