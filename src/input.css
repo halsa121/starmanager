@@ -103,6 +103,12 @@
     /* Hộp thoại không kéo giãn hết bề ngang */
     .modal { max-width: 500px; }
     .modal.modal-wide { max-width: 720px; }
+    /* Mặt cắt trụ sở bên trái, các con phố xếp dọc bên phải; vừa khung, không phải cuộn */
+    .sheet.map-sheet { width: auto; max-width: 96%; max-height: 96%; }
+    .game-shell .map-wrap { display: flex; gap: 16px; align-items: flex-start; }
+    .game-shell .map-house { width: min(560px, calc((min(100dvh, 56.25vw) * .96 - 96px) * .926)); }
+    .game-shell .map-out { width: clamp(108px, calc((min(100dvh, 56.25vw) * .96 - 290px) / 2), 180px); margin-top: 0; }
+    .game-shell .map-streets { grid-template-columns: 1fr; gap: 12px; }
     .sheet { max-width: 600px; border-bottom-width: 3px; border-radius: 1rem; }
     .phone-frame {
       height: min(720px, 88dvh, 49.5vw);
@@ -306,6 +312,24 @@
   }
   .hatch { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 4px, transparent 4px 8px); }
 
+  /* Mặt cắt trụ sở */
+  .map-stage { transition: transform .28s ease-in, opacity .28s ease-in; }
+  .map-enter { transform: scale(2.2); opacity: .15; pointer-events: none; }
+  .map-sign { @apply text-ink; font: 400 clamp(13px, 1.2em, 17px)/1 'VT323', monospace; }
+  .map-sign-sm { font-size: 12px; }
+  .map-house { width: min(100%, max(270px, calc((88dvh - 250px) * .926))); margin-inline: auto; }
+  .map-room { @apply absolute block cursor-pointer; container-type: inline-size; }
+  .map-room::after { content: ''; @apply pointer-events-none absolute inset-0; transition: box-shadow var(--dur-fast, .12s), background-color .12s; }
+  .map-room:hover::after { background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 3px #FFFFFF; }
+  .map-room:active::after { background: rgba(255,255,255,.34); }
+  .map-room[aria-current]::after { box-shadow: inset 0 0 0 3px #7C5CFF; }
+  .map-room:focus-visible { outline: 3px solid #7C5CFF; outline-offset: 1px; z-index: 2; }
+  .map-tag { @apply absolute left-1 top-1 z-[1] rounded border-2 border-ink px-1 text-[10px] font-extrabold leading-[14px] whitespace-nowrap; }
+  .map-count { @apply absolute right-1 top-1 z-[1] rounded border-2 border-ink bg-white px-1 text-[10px] font-extrabold leading-[14px]; }
+  .map-person { @apply pointer-events-none absolute; width: 17%; transform: translate(-50%, -100%); }
+  .map-out { margin-top: 14px; }
+  .map-streets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .street-tab { @apply inline-flex h-8 items-center justify-center rounded-md border-2 border-ink text-[11px] font-extrabold; box-shadow: 0 2px 0 var(--ink); }
   .sprite-slot { @apply absolute flex cursor-pointer flex-col items-center; transform: translateX(-50%); }
   .sprite-tag { @apply mt-[-6px] rounded-md border-2 border-ink bg-white px-1.5 text-[10px] font-bold leading-4 whitespace-nowrap; }
   .sprite-emote {

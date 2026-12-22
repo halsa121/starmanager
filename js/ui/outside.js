@@ -9,12 +9,15 @@
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(4 - n);
   const chanceLabel = (c) => (c >= 0.9 ? 'Rất dễ' : c >= 0.7 ? 'Khá dễ' : c >= 0.5 ? 'Ngang ngửa' : c >= 0.3 ? 'Khó' : 'Rất khó');
 
-  /* Danh bạ các nhãn hàng khác trong khu (không có mặt tiền riêng trên phố) */
+  /* Danh bạ của cả con phố, chia theo dãy; dãy đang đứng xếp trước */
   Out.openDirectory = function (district) {
-    const list = D.PARTNERS.filter((p) => p.district === district && p.extra).sort((x, y) => x.tier - y.tier);
+    const street = D.streetOf(district);
+    const blocks = [district, ...street.blocks.filter((k) => k !== district)];
     const body = U.el(`<div class="space-y-1.5"><p class="text-[11px] font-bold text-ink/60">Các nhãn hàng có văn phòng trong ${U.esc(D.DISTRICTS[district].name)}. Bấm vào để xem thương vụ và đàm phán.</p></div>`);
-    const m = UI.modal({ title: `🏬 Nhãn hàng khác – ${U.esc(D.DISTRICTS[district].name)}`, body, sheet: true });
-    list.forEach((p) => {
+    const m = UI.modal({ title: `🏬 Danh bạ – ${U.esc(street.name)}`, body, sheet: true });
+    blocks.forEach((k) => {
+      if (blocks.length > 1) body.appendChild(U.el(`<h4 class="section-title pt-2">${D.DISTRICTS[k].block}</h4>`));
+      D.PARTNERS.filter((p) => p.district === k).sort((x, y) => x.tier - y.tier).forEach((p) => {
       const cd = G.Works.cooldown(p);
       const b = U.el(`<button class="px-card-flat flex w-full items-center justify-between gap-2 bg-white p-2 text-left">
         <span class="min-w-0"><span class="block truncate text-[13px] font-extrabold">${p.invitedOnly ? '★ ' : ''}${U.esc(p.name)}</span>
@@ -22,6 +25,7 @@
         <span class="chip ${p.invitedOnly ? 'bg-butter' : 'bg-mint'} shrink-0">${p.invitedOnly ? 'Chỉ nhận lời mời' : 'Đàm phán được'}</span></button>`);
       b.onclick = () => { m.close(); Out.openPartner(p); };
       body.appendChild(b);
+      });
     });
   };
 

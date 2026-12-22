@@ -42,7 +42,7 @@
       },
       {
         title: 'Ra ngoài kiếm việc', expr: 'normal',
-        text: 'Nút <b>Di chuyển</b> đưa sếp qua các phòng, hoặc <b>ra ngoài</b> tới Phố Báo Chí, Đại lộ Thời Trang, Khu Thương Mại để đàm phán với nhãn hàng. Nhãn hàng lớn chỉ hợp tác qua <b>lời mời</b>, khi đó Trưởng phòng Quản lý nghệ sĩ sẽ báo cáo.',
+        text: 'Nút <b>Di chuyển</b> mở mặt cắt trụ sở: bấm phòng nào là vào phòng đó. Bên dưới là đường <b>ra ngoài</b> tới Phố Báo Chí, Đại lộ Thời Trang, Khu Thương Mại để đàm phán với nhãn hàng. Nhãn hàng lớn chỉ hợp tác qua <b>lời mời</b>, khi đó Trưởng phòng Quản lý nghệ sĩ sẽ báo cáo.',
         tip: 'Ngày 1 mỗi tháng có Báo tháng tổng hợp tin nóng của tháng trước. Bấm 📰 để đọc lại.',
       },
       {

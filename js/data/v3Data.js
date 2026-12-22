@@ -13,6 +13,15 @@
     luxury: { name: 'Đại lộ Xa Xỉ', desc: 'Nước hoa, trang sức, đồng hồ và nhà mốt quốc tế.', color: '#F2E4C8', stat: 'visual' },
   });
   D.DISTRICT_KEYS = ['press', 'fashion', 'brand', 'food', 'tech', 'luxury'];
+  /* Gộp còn 3 con phố; mỗi phố có một hoặc vài dãy cửa hàng, đi qua lại bằng mũi tên trên phố */
+  D.STREETS = [
+    { key: 'press', name: 'Phố Báo Chí', color: '#D4ECFF', blocks: ['press'] },
+    { key: 'fashion', name: 'Đại lộ Thời Trang', color: '#FFD0E0', blocks: ['fashion', 'luxury'] },
+    { key: 'brand', name: 'Khu Thương Mại', color: '#FFF1B8', blocks: ['brand', 'food', 'tech'] },
+  ];
+  const BLOCK = { press: 'Báo & tạp chí', fashion: 'Thời trang', luxury: 'Hàng cao cấp', brand: 'Tiêu dùng', food: 'Ẩm thực', tech: 'Công nghệ' };
+  D.streetOf = (district) => D.STREETS.find((x) => x.blocks.includes(district));
+  D.DISTRICT_KEYS.forEach((k) => { D.DISTRICTS[k].name = D.streetOf(k).name; D.DISTRICTS[k].block = BLOCK[k]; });
 
   /* Tên ngắn hiện trên biển hiệu */
   const SHORT = {
