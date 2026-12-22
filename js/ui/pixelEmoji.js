@@ -45,7 +45,7 @@
           if (nb) { d[i * 4] = OUT[0]; d[i * 4 + 1] = OUT[1]; d[i * 4 + 2] = OUT[2]; d[i * 4 + 3] = 230; }
         }
         x.putImageData(img, 0, 0);
-        url = c.toDataURL();
+        url = G.Crisp.up(c, 12).toDataURL();
       }
     } catch (e) { url = null; }
     cache.set(ch, url);

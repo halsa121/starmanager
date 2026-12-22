@@ -581,19 +581,19 @@
     /* Cấp trụ sở quyết định trần và cửa sổ */
     level() { try { return (G.state && G.office && G.office().level) || 1; } catch (e) { return 1; } },
     /* rl: cấp thiết bị phòng tập · wide: bề ngang riêng (phòng nghỉ trên mặt cắt tòa nhà) */
-    draw(canvas, key, lvl, rl, wide) {
+    draw(canvas, key, lvl, rl, wide, n = 4) {
       lvl = lvl || G.Rooms.level();
       rl = rl || (G.Facility ? G.Facility.level(key) : 1);
       const big = key === 'lounge' && !wide; // phòng nghỉ rộng hơn nên lùi góc nhìn ra xa
       RW = wide || (big ? 432 : 288); RH = big ? 242 : 192; YT = big ? -46 : 0;
-      canvas.width = RW; canvas.height = RH - YT;
-      ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
+      const art = G.Crisp.buffer(RW, RH - YT);
+      ctx = art.getContext('2d');
       const img = G.Aseprite && G.Aseprite.roomImage(key);
-      if (img) { ctx.drawImage(img, 0, 0, RW, RH - YT); return; }
+      if (img) { ctx.drawImage(img, 0, 0, RW, RH - YT); G.Crisp.show(canvas, art, n); return; }
       ctx.save(); ctx.translate(0, -YT);
       (ROOM_DRAW[key] || ROOM_DRAW.ceo)(lvl, rl);
       ctx.restore();
+      G.Crisp.show(canvas, art, n);
     },
     /* Vị trí đứng (tính theo %) cho tối đa 6 nhân vật */
     SLOTS: [

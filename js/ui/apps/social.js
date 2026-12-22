@@ -279,8 +279,7 @@
   /* ================= FANDOM ================= */
   /* Lightstick pixel theo mẫu và màu */
   Apps.drawStick = function (canvas, stick, hex) {
-    canvas.width = 14; canvas.height = 24;
-    const c = canvas.getContext('2d');
+    const art = G.Crisp.buffer(14, 24), c = art.getContext('2d');
     const px = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
     const shapes = {
       star: ['......k......', '.....kck.....', '....kccck....', 'kkkkcccccckkk', '.kcccwccccck.', '..kcccccccck.', '...kcccccck..', '..kccckkccck.', '.kcck....kcck', '.kk.......kk.'],
@@ -292,6 +291,7 @@
     const rows = shapes[stick] || shapes.orb;
     rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'k') px(x + 1, y, '#3B2B2B'); else if (ch === 'c') px(x + 1, y, hex); else if (ch === 'w') px(x + 1, y, '#FFFFFF'); }));
     for (let y = 10; y < 24; y++) { px(5, y, '#3B2B2B'); px(6, y, y > 20 ? '#3B2B2B' : '#F1ECE8'); px(7, y, y > 20 ? '#3B2B2B' : '#C2BDC9'); px(8, y, '#3B2B2B'); }
+    G.Crisp.show(canvas, art);
   };
 
   Apps.fandomCreate = function (e, after) {

@@ -302,19 +302,17 @@
   function drawIcon(canvas, name) {
     const map = ICONS[name];
     if (!map) return;
-    canvas.width = map[0].length; canvas.height = map.length;
-    const ctx = canvas.getContext('2d');
+    const art = G.Crisp.buffer(map[0].length, map.length), ctx = art.getContext('2d');
     map.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) { ctx.fillStyle = PAL[ch]; ctx.fillRect(x, y, 1, 1); } }));
+    G.Crisp.show(canvas, art);
   }
 
   /* Hình nền điện thoại: thành phố hoàng hôn kiểu pixel */
   function drawWallpaper(canvas) {
     const Wd = 90, Ht = 180;
-    canvas.width = Wd; canvas.height = Ht;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
+    const art = G.Crisp.buffer(Wd, Ht), ctx = art.getContext('2d');
     const img = G.Aseprite && G.Aseprite.wallpaperImage();
-    if (img) { ctx.drawImage(img, 0, 0, Wd, Ht); return; }
+    if (img) { ctx.drawImage(img, 0, 0, Wd, Ht); G.Crisp.show(canvas, art); return; }
     // Hoàng hôn pastel: chuyển màu mịn (dither thưa), mây bông, đồi tròn, nhà mái vòm
     const bands = ['#5C4C86', '#7A64A0', '#A07CB4', '#C893BE', '#EDA9BE', '#F8C3B4', '#FFDDB5'];
     const bh = 18;
@@ -356,6 +354,7 @@
     }
     ctx.fillStyle = '#4C3A68'; ctx.fillRect(0, Ht - 8, Wd, 8);
     ctx.fillStyle = '#5A4776'; ctx.fillRect(0, Ht - 8, Wd, 1);
+    G.Crisp.show(canvas, art);
   }
 
   G.Icons = { drawIcon, drawWallpaper, ICONS };

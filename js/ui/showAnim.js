@@ -66,11 +66,8 @@
 
   function pyramid(opts = {}) {
     const c = document.createElement('canvas');
-    c.width = Wd; c.height = Ht;
     c.className = 'pixelated mx-auto block w-full max-w-[640px] rounded-xl border-[3px] border-ink';
-    c.style.imageRendering = 'pixelated';
-    const ctx = c.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
+    const ctx = G.Crisp.stage(c, Wd, Ht);
     const actors = new Map();
     const lit = new Set();      // ghế sáng (thí sinh khác đã công bố)
     const confetti = [], fireworks = [];
@@ -157,6 +154,7 @@
       // pháo giấy
       if (burst > 0) { burst--; for (let i = 0; i < 5; i++) confetti.push({ x: U.ri(10, Wd - 10), y: -2, vy: U.rf(0.8, 2), vx: U.rf(-0.5, 0.5), c: U.pick(['#FFD34D', '#FF9DB0', '#8EC5FF', '#7ED6A5', '#FFFFFF']) }); }
       for (let i = confetti.length - 1; i >= 0; i--) { const p = confetti[i]; p.x += p.vx; p.y += p.vy; r(Math.round(p.x), Math.round(p.y), 2, 3, p.c); if (p.y > Ht) confetti.splice(i, 1); }
+      ctx.flush();
       requestAnimationFrame(draw);
     }
     requestAnimationFrame(draw);

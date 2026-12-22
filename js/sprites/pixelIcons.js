@@ -4,7 +4,7 @@
 (function () {
   const G = (window.G = window.G || {});
   const PI = (G.PixelIcons = {});
-  const N = 16, UP = 6;
+  const N = 16, UP = 12;
 
   const K = '#4A3234', W = '#FFFFFF', D = '#463F54';
   const R = '#EE6B78', R2 = '#F9A9B0', R3 = '#C94A5C';

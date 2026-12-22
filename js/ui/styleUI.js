@@ -87,7 +87,7 @@
 
     /* ----- Khung xem trước ----- */
     let alive = true, t = 0;
-    const cv = q('[data-view]'), ctx = cv.getContext('2d');
+    const cv = q('[data-view]'), ctx = G.Crisp.stage(cv, 96, 72, 8);
     const SCENES = { daily: 'Dance practice mirror room', stage: 'Music show LED stage', gala: 'Red carpet press wall' };
     (function loop() {
       if (!alive || (!cv.isConnected && t > 20)) return;
@@ -98,6 +98,7 @@
         ctx.drawImage(G.Backdrop.canvas(SCENES[occ]), 64, 40, 96, 72, 0, 0, 96, 72);
         ctx.fillStyle = 'rgba(46,32,56,.2)'; ctx.fillRect(38, 66, 20, 3); ctx.fillRect(40, 65, 16, 5);
         ctx.drawImage(G.Sprites.frameCanvas(ap, turn === 1 ? 'joy' : 'happy', pose ? 0 : fr, t % 200 < 8, pose), 32, 21);
+        ctx.flush();
       }
       t++;
       requestAnimationFrame(loop);
@@ -169,10 +170,9 @@
         if (my !== run || !alive) return;
         const end = Math.min(btns.length, i + 14);
         for (; i < end; i++) {
-          const c = btns[i].querySelector('canvas'), x = c.getContext('2d');
-          x.imageSmoothingEnabled = false;
+          const c = btns[i].querySelector('canvas');
           const img = G.Sprites.frameCanvas(apOf(tryOn(btns[i].dataset.id)), 'happy', 0, false);
-          if (crop === 'full') x.drawImage(img, 0, 0); else if (crop === 'feet') x.drawImage(img, 2, 32, 28, 16, 0, 0, 28, 16); else x.drawImage(img, 2, tab === 'acc' ? 6 : 0, 28, 28, 0, 0, 28, 28);
+          if (crop === 'full') G.Crisp.show(c, img); else if (crop === 'feet') G.Crisp.crop(c, img, 2, 32, 28, 16); else G.Crisp.crop(c, img, 2, tab === 'acc' ? 6 : 0, 28, 28);
         }
         if (i < btns.length) requestAnimationFrame(chunk);
       })();

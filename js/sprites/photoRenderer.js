@@ -88,8 +88,9 @@
       z.drawImage(ctx.canvas, 56, 61, 112, 63, 0, 0, 112, 63); ctx.drawImage(zoom, 0, 0, 224, 126);
     }
   };
-  Pt.canvas = function (ph, cls = 'pixelated block w-full') {
-    const c = document.createElement('canvas'); c.width = Pt.W; c.height = Pt.H; c.className = cls; c.style.imageRendering = 'pixelated';
+  Pt.paint = (c, ph, t, opt) => { Pt.draw(c._art, ph, t, opt); c._art.flush(); };
+  Pt.canvas = function (ph, cls = 'pixelated block w-full', n = 4) {
+    const c = document.createElement('canvas'); c.className = cls; c._art = G.Crisp.stage(c, Pt.W, Pt.H, n);
     c.setAttribute('role', 'img'); c.setAttribute('aria-label', Pt.caption(ph));
     return c;
   };

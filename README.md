@@ -39,6 +39,7 @@ js/
   data/sceneData.js           ← danh mục phông nền
   data/nameData.js            ← tên và quê quán (Việt Nam, Hàn, Nhật, Thái, Trung, Mỹ)
   sprites/aseprite.js         ← nạp PNG Aseprite theo manifest
+  sprites/crisp.js            ← nhân nguyên từng ô pixel để phóng to vẫn sắc và đều
   sprites/characterRenderer.js← nhân vật chibi pixel 32×48 (dự phòng) + hoạt ảnh thở/chớp mắt
   sprites/lookRenderer.js     ← tóc, quần áo, phụ kiện, dáng, biểu cảm trong tủ đồ (cùng nét 32×48)
   sprites/backdropRenderer.js ← 145 phông nền chụp ảnh 224×126

@@ -59,10 +59,8 @@
   function stageCanvas(d, people) {
     const Wd = 192, Ht = 116;
     const c = document.createElement('canvas');
-    c.width = Wd; c.height = Ht;
     c.className = 'pixelated block w-full rounded-xl border-[3px] border-ink';
-    c.style.imageRendering = 'pixelated';
-    const ctx = c.getContext('2d');
+    const ctx = G.Crisp.stage(c, Wd, Ht);
     const art = AArt().ART[d.key];
     const [envD, envC, envS] = art.env;
     const confetti = [];
@@ -146,6 +144,7 @@
         AArt().bit(ctx, d.key, Math.round(p.x), Math.round(p.y), p.c);
         if (p.y > Ht) confetti.splice(i, 1);
       }
+      ctx.flush();
       requestAnimationFrame(draw);
     }
     requestAnimationFrame(draw);

@@ -507,7 +507,6 @@
 .photo-grid .style-item canvas, .photo-grid .photo-ph { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: #EAF6FF; }
 .style-item[aria-pressed="true"] { background: var(--butter); box-shadow: inset 0 0 0 2px var(--ink); }
 .style-item:disabled { opacity: .7; }
-.style-item canvas { image-rendering: pixelated; }
 .style-hue { width: 100%; height: 30px; border: 2px solid var(--ink); border-radius: 7px; }
 .style-dot { width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 8px; }
 .style-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }

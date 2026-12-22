@@ -247,14 +247,13 @@
     return { step, draw };
   }
   function run(canvas, h, y0, still) {
-    canvas.width = W; canvas.height = h;
     const night = isNight();
     const bg = document.createElement('canvas'); bg.width = W; bg.height = h;
     c = bg.getContext('2d'); const info = still(night);
-    const cx = canvas.getContext('2d'); cx.imageSmoothingEnabled = false;
+    const cx = G.Crisp.stage(canvas, W, h);
     const tr = traffic();
     let t = 0, last = 0, born = performance.now();
-    const paint = () => { c = cx; c.clearRect(0, 0, W, h); c.drawImage(bg, 0, 0); tr.draw(y0, night, t); };
+    const paint = () => { c = cx; c.clearRect(0, 0, W, h); c.drawImage(bg, 0, 0); tr.draw(y0, night, t); cx.flush(); };
     paint();
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return info;
     const loop = (now) => {
@@ -271,6 +270,6 @@
     strip: (canvas) => run(canvas, HEAD + STRIP_H, HEAD, (night) => { road(HEAD, night); }),
     scene: (canvas, lvl) => run(canvas, SCENE_H, GROUND, (night) => { sky(GROUND, night); neighbours(W / 2, GROUND, lvl, night); const f = facade(W / 2, GROUND, lvl, night); road(GROUND, night); furniture(GROUND, night); return f; }),
     /* Ảnh nhỏ trong app Nhà đất */
-    thumb(canvas, lvl) { canvas.width = 170; canvas.height = 150; c = canvas.getContext('2d'); r(0, 0, 170, 150, '#D4ECFF'); r(0, 140, 170, 10, '#A79CA0'); facade(85, 140, lvl, false); },
+    thumb(canvas, lvl) { const art = G.Crisp.buffer(170, 150); c = art.getContext('2d'); r(0, 0, 170, 150, '#D4ECFF'); r(0, 140, 170, 10, '#A79CA0'); facade(85, 140, lvl, false); G.Crisp.show(canvas, art, 2); },
   };
 })();

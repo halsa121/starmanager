@@ -116,10 +116,10 @@
     box(s.x, s.y, s.w, s.h, '#FFF8EA', tone(roof, -0.45)); r(s.x + 2, s.y + s.h - 3, s.w - 4, 1, tone(roof, 0.2));
     for (let x = s.x + 4; x < s.x + s.w - 2; x += 9) r(x, s.y - 2, 2, 2, night ? '#FFE48A' : '#FFD34D');
     const tmp = document.createElement('canvas');
-    ctx.imageSmoothingEnabled = L.w * S !== 288; ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     L.rooms.forEach((q) => {
       r(q.x - 1, q.y - 1, q.w + 2, q.h + 2, tone(wall, -0.5));
-      G.Rooms.draw(tmp, q.key, L.lvl, null, q.key === 'lounge' ? Math.round(q.w / q.h * 192) : 0);
+      G.Rooms.draw(tmp, q.key, L.lvl, null, q.key === 'lounge' ? Math.round(q.w / q.h * 192) : 0, 2);
       ctx.drawImage(tmp, q.x * S, q.y * S, q.w * S, q.h * S);
     });
     ctx.imageSmoothingEnabled = false;

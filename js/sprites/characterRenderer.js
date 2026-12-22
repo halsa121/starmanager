@@ -1006,7 +1006,8 @@
       if (n.length >= 3) add.push([x, y, g[n[0][1]][n[0][0]]]);
     }
     add.forEach(([x, y, c]) => { g[y][x] = c; mask[y][x] = true; });
-    const src = g.map((r) => r.slice());
+    // Làm mịn nhẹ để bỏ các điểm lẻ, sau đó gom về vài tông màu phẳng: tóc mềm nhưng mép và mảng màu vẫn sắc khi phóng to
+    const src = g.map((r) => r.slice()), cells = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (!mask[y][x]) continue;
       const me = rgb(src[y][x]); let sum = me.map((v) => v * own), w = own;
@@ -1018,30 +1019,34 @@
       }
       let c = sum.map((v) => v / w);
       const Y = y - dy, dx = x - 14.2;
-      if (Y < 13) { const yc = 5.6 + (dx * dx) / 26, k = Math.exp(-(((Y - yc) / 1.25) ** 2)) * Math.max(0, 1 - Math.abs(dx) / 9.5) * (0.82 + 0.18 * Math.sin(x * 2.2)); c = blend(c, LIGHT, 0.34 * k); }
-      if (Y > 9) { const k = 0.085 * Math.sin(x * 2.05 + Math.sin(Y * 0.33) * 1.3); c = blend(c, k > 0 ? LIGHT : DARK, Math.abs(k)); }
-      if (!at(mask, x + 1, y) && !g[y][x + 1]) c = blend(c, DARK, 0.13); else if (!at(mask, x - 1, y) && !g[y][x - 1]) c = blend(c, LIGHT, 0.07);
-      if (!at(mask, x, y - 1)) c = blend(c, LIGHT, 0.06);
-      g[y][x] = hexOf(c);
+      const yc = 5.6 + (dx * dx) / 26;
+      if (Y < 13 && Math.abs(Y - yc) < 0.75 && Math.abs(dx) < 6.5) c = blend(c, LIGHT, Math.abs(dx) < 4 ? 0.3 : 0.17); // vệt bóng trên đỉnh
+      if (!at(mask, x + 1, y) && !g[y][x + 1]) c = blend(c, DARK, 0.16); else if (!at(mask, x - 1, y) && !g[y][x - 1]) c = blend(c, LIGHT, 0.09);
+      cells.push({ x, y, c });
     }
+    const tones = [];
+    cells.forEach((e) => {
+      let t = null, best = 34;
+      tones.forEach((q) => { const d = Math.abs(q.c[0] - e.c[0]) + Math.abs(q.c[1] - e.c[1]) + Math.abs(q.c[2] - e.c[2]); if (d < best) { best = d; t = q; } });
+      if (!t) { t = { c: e.c.slice(), n: 0 }; tones.push(t); }
+      t.n++; t.c = t.c.map((v, q) => v + (e.c[q] - v) / t.n); e.t = t;
+    });
+    cells.forEach((e) => { g[e.y][e.x] = hexOf(e.t.c); });
   }
-  /* Viền quanh tóc: cùng tông tóc thay vì nâu đen, góc gãy có điểm mờ để mép tóc tròn hơn */
+  /* Viền quanh tóc: cùng tông tóc thay vì nâu đen, một màu đặc cho cả viền để không bị nhòe */
   function softEdge(o, g, mask) {
-    const edge = grid();
+    const list = [], sum = [0, 0, 0];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const inner = g[y][x] === OUT && !mask[y][x];
       if (!o[y][x] || (g[y][x] && !inner)) continue;
       const nb = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]], hair = nb.filter(([a, b]) => at(mask, a, b));
-      if (!hair.length) continue;
-      const other = nb.some(([a, b]) => at(g, a, b) && !at(mask, a, b) && g[b][a] !== OUT);
-      const c = hair.map(([a, b]) => rgb(g[b][a])).reduce((q, v) => q.map((t, i) => t + v[i] / hair.length), [0, 0, 0]);
-      o[y][x] = edge[y][x] = hexOf(blend(blend(c, DARK, 0.5), OUT_RGB, other || inner ? 0.45 : 0.12));
+      if (!hair.length || nb.some(([a, b]) => at(g, a, b) && !at(mask, a, b) && g[b][a] !== OUT)) continue; // chỗ giáp mặt, áo giữ viền thân
+      const c = rgb(g[hair[0][1]][hair[0][0]]);
+      list.push({ x, y, c }); c.forEach((v, i) => { sum[i] += v; });
     }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (o[y][x]) continue;
-      const h = at(edge, x - 1, y) || at(edge, x + 1, y), v = at(edge, x, y - 1) || at(edge, x, y + 1);
-      if (h && v) { const c = rgb(h); o[y][x] = `rgba(${c[0]},${c[1]},${c[2]},0.4)`; }
-    }
+    if (!list.length) return;
+    const all = hexOf(blend(blend(sum.map((v) => v / list.length), DARK, 0.55), OUT_RGB, 0.3));
+    list.forEach((e) => { o[e.y][e.x] = all; });
   }
   /* Ô nào đổi sau khi vẽ tóc thì là tóc (trừ bóng da) */
   const hairDiff = (before, after, skin) => after.map((r, y) => r.map((c, x) => (c && c !== before[y][x] && c !== skin.b && c !== skin.s && c !== skin.l && c[0] === '#' ? c : null)));
@@ -1112,30 +1117,22 @@
     const key = JSON.stringify(ap) + '|' + expr + '|' + frame + '|' + (blink ? 1 : 0) + '|' + pose;
     let c = cache.get(key);
     if (c) return c;
-    c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c = G.Crisp.buffer(W, H);
     const ctx = c.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
     if (G.LookSprite && G.LookSprite.wants(ap, expr, pose)) G.LookSprite.render(ctx, ap, expr, frame, blink, pose);
     else if (!renderAseprite(ctx, ap, expr, frame, blink)) renderProcedural(ctx, ap, expr, frame, blink);
-    if (cache.size > 600) cache.clear();
+    if (cache.size > 320) cache.clear();
     cache.set(key, c);
     return c;
   }
 
   function drawTo(canvas, ap, expr, frame, blink) {
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(frameCanvas(ap, expr, frame, blink), 0, 0, W, H, 0, 0, canvas.width, canvas.height);
+    G.Crisp.crop(canvas, frameCanvas(ap, expr, frame, blink));
   }
 
   /* Ảnh đại diện: cắt phần đầu-vai */
   function drawAvatar(canvas, ap, expr = 'normal') {
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(frameCanvas(ap, expr, 0, false), 2, 0, 28, 28, 0, 0, canvas.width, canvas.height);
+    G.Crisp.crop(canvas, frameCanvas(ap, expr, 0, false), 2, 0, 28, 28);
   }
 
   function expressionFor(a) {

@@ -104,9 +104,7 @@
     </div>`);
     h.appendChild(card);
     const c = card.querySelector('canvas');
-    c.style.imageRendering = 'pixelated';
-    const ctx = c.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
+    const ctx = G.Crisp.stage(c, Wd, Ht);
     const frames = (trip.people || []).slice(0, 3).map((ap) => G.Sprites.frameCanvas(ap, 'happy', 0, false));
     const dur = reduce() ? 1800 : 4200;
     const t0 = performance.now();
@@ -115,6 +113,7 @@
       tick++;
       const t = reduce() ? 1 : Math.min(1, (now - t0) / (dur - 700));
       drawTrip(ctx, t, trip, frames, tick);
+      ctx.flush();
       if (now - t0 < dur) requestAnimationFrame(step);
       else {
         card.classList.add('out');

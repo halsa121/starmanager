@@ -8,10 +8,10 @@
   const small = (ph) => JSON.parse(JSON.stringify(ph));
 
   /* Khung ảnh dùng ở bảng tin: vẽ khi cuộn tới để danh sách dài không bị khựng */
-  const seen = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && e.target._ph) { seen.unobserve(e.target); Pt.draw(e.target.getContext('2d'), e.target._ph, undefined, e.target._opt); } }), { rootMargin: '300px' }) : null;
-  Pu.still = function (ph, cls, opt) {
-    const c = Pt.canvas(ph, cls);
-    if (seen) { c._ph = ph; c._opt = opt; seen.observe(c); } else Pt.draw(c.getContext('2d'), ph, undefined, opt);
+  const seen = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && e.target._ph) { seen.unobserve(e.target); Pt.paint(e.target, e.target._ph, undefined, e.target._opt); } }), { rootMargin: '300px' }) : null;
+  Pu.still = function (ph, cls, opt, n) {
+    const c = Pt.canvas(ph, cls, n);
+    if (seen) { c._ph = ph; c._opt = opt; seen.observe(c); } else Pt.paint(c, ph, undefined, opt);
     return c;
   };
 
@@ -37,13 +37,13 @@
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     (function loop() {
       if (!alive || (!cv.isConnected && t > 20)) return;
-      if (t % 4 === 0 && !(still && t % 24)) Pt.draw(cv.getContext('2d'), ph, still ? 40 : t, { focus: tab === 'who' && ph.m.length > 1 ? who : null });
+      if (t % 4 === 0 && !(still && t % 24)) Pt.paint(cv, ph, still ? 40 : t, { focus: tab === 'who' && ph.m.length > 1 ? who : null });
       t++;
       requestAnimationFrame(loop);
     })();
     const nameOf = (id) => { const a = A().anyById(id); return a ? A().name(a) : ''; };
     const describe = () => { q('[data-desc]').textContent = `${L.name('scene', ph.s)} · ${ph.m.length > 1 ? L.name('formation', ph.f) + ' · ' : ''}${St.OCCASIONS.find((o) => o[0] === ph.o)[2].toLowerCase()}`; cv.setAttribute('aria-label', Pt.caption(ph)); const z = q('[data-zoom]'); z.hidden = ph.m.length > Pt.CLOSE; z.setAttribute('aria-pressed', !!ph.z); };
-    const mini = (over) => { const c = document.createElement('canvas'); c.width = 112; c.height = 63; c.className = 'pixelated block w-full'; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; if (over.scene) x.drawImage(G.Backdrop.canvas(over.scene), 0, 0, 112, 63); return c; };
+    const mini = (over) => { const c = document.createElement('canvas'); c.className = 'pixelated block w-full'; return G.Crisp.show(c, G.Backdrop.canvas(over.scene), 1); };
 
     let run = 0;
     const later = (btns, fn) => { const my = ++run; let i = 0; (function go() { if (!alive || my !== run) return; const end = Math.min(btns.length, i + 5); for (; i < end; i++) fn(btns[i]); if (i < btns.length) requestAnimationFrame(go); })(); };
@@ -99,7 +99,7 @@
       const btns = [...host.querySelectorAll('[data-i]')];
       btns.forEach((b) => (b.onclick = () => { if (!cur) return; cur[part === 'pose' ? 1 : 2] = b.dataset.i; press(host, 'data-i', b.dataset.i); }));
       const a = cur && A().anyById(who);
-      if (a) later(btns, (b) => { const c = b.querySelector('canvas').getContext('2d'); c.imageSmoothingEnabled = false; const ap = St.dressed(a, ph.o), id = b.dataset.i; if (part === 'pose') c.drawImage(G.Sprites.frameCanvas(ap, cur[2] || 'happy', 0, false, id), 0, 0); else c.drawImage(G.Sprites.frameCanvas(ap, id || 'happy', 0, false), 2, 0, 28, 28, 0, 0, 28, 28); });
+      if (a) later(btns, (b) => { const c = b.querySelector('canvas'), ap = St.dressed(a, ph.o), id = b.dataset.i; if (part === 'pose') G.Crisp.show(c, G.Sprites.frameCanvas(ap, cur[2] || 'happy', 0, false, id)); else G.Crisp.crop(c, G.Sprites.frameCanvas(ap, id || 'happy', 0, false), 2, 0, 28, 28); });
     }
     function wear(host) {
       host.innerHTML = `<div class="grid grid-cols-3 gap-1.5">${St.OCCASIONS.map(([k, ic, n]) => `<button class="chip-select px-1 text-center" data-o="${k}" aria-pressed="${ph.o === k}">${ic} ${n}</button>`).join('')}</div>
@@ -107,14 +107,14 @@
       host.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { ph.o = b.dataset.o; wear(host); describe(); }));
       const btns = [...host.querySelectorAll('[data-ed]')];
       btns.forEach((b) => { const a = A().anyById(b.dataset.ed); if (!s.artists.includes(a)) b.disabled = true; else b.onclick = () => G.StyleUI.open(a, () => { if (alive && tab === 'wear') wear(host); }, [ph.o]); });
-      later(btns, (b) => { const c = b.querySelector('canvas').getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(G.Sprites.frameCanvas(St.dressed(A().anyById(b.dataset.ed), ph.o), 'happy', 0, false), 0, 0); });
+      later(btns, (b) => { G.Crisp.show(b.querySelector('canvas'), G.Sprites.frameCanvas(St.dressed(A().anyById(b.dataset.ed), ph.o), 'happy', 0, false)); });
     }
     function album(host) {
       if (!s.photos.length) { host.innerHTML = '<p class="rounded-xl border-2 border-dashed border-ink/40 p-3 text-center text-[13px] font-bold text-ink/70">Chưa có ảnh nào. Bấm Lưu ảnh để giữ lại tấm đang chụp.</p>'; return; }
       host.innerHTML = '<div class="photo-grid"></div>';
       s.photos.forEach((p, i) => {
         const el = U.el(`<div class="style-item"><button class="block w-full" data-op aria-label="Mở lại ảnh ${i + 1}"></button><span class="flex w-full items-center justify-between gap-1"><span>${U.fmtDate(p.d)}</span><button class="text-rose underline" data-del aria-label="Xóa ảnh ${i + 1}">Xóa</button></span></div>`);
-        el.querySelector('[data-op]').appendChild(Pu.still(p));
+        el.querySelector('[data-op]').appendChild(Pu.still(p, undefined, undefined, 2));
         el.querySelector('[data-op]').onclick = () => { const x = Pt.thaw(small(p)); delete x.d; x.m = x.m.filter((r) => A().anyById(r[0])); ph = x; sg = (L.scene.find((y) => y.id === ph.s) || { g: sg }).g; describe(); };
         el.querySelector('[data-del]').onclick = () => { s.photos.splice(i, 1); G.autosave(); render(); };
         host.firstChild.appendChild(el);

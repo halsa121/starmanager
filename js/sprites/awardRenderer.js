@@ -332,7 +332,7 @@
     x.putImageData(im, 0, 0);
     return (trophies[key] = src);
   };
-  AA.trophy = (key, h = 68) => `<img class="pixelated shrink-0" src="${AA.trophyCanvas(key).toDataURL()}" width="${Math.round((h * TW) / TH)}" height="${h}" alt="" />`;
+  AA.trophy = (key, h = 68) => `<img class="pixelated shrink-0" src="${G.Crisp.up(AA.trophyCanvas(key)).toDataURL()}" style="image-rendering:auto" width="${Math.round((h * TW) / TH)}" height="${h}" alt="" />`;
 
   /* ---------- Sân khấu ---------- */
   const stills = {};
@@ -368,8 +368,8 @@
   AA.sign = (key) => { const d = D.AWARDS.find((x) => x.key === key); return `<p class="award-sign font-pixel" style="color:${ART[key].sign.ink}"><span class="award-name">${U.esc(d.short)}</span></p>`; };
   /* Ảnh bìa tĩnh: sân khấu + biển tên + cúp ở giữa */
   AA.banner = function (key) {
-    const c = document.createElement('canvas'); c.width = W; c.height = 84; c.className = 'pixelated block w-full';
-    const x = c.getContext('2d'); AA.stage(x, key, 30); AA.floor(x, key); AA.plinth(x, key, 96, true);
+    const c = document.createElement('canvas'); c.className = 'pixelated block w-full';
+    const x = G.Crisp.stage(c, W, 84); AA.stage(x, key, 30); AA.floor(x, key); AA.plinth(x, key, 96, true); x.flush();
     const el = U.el(`<div class="award-banner">${AA.sign(key)}</div>`);
     el.appendChild(c);
     return el;

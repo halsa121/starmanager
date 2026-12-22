@@ -60,11 +60,10 @@
   }
 
   function drawDistrict(canvas, key) {
-    canvas.width = RW; canvas.height = RH;
-    ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
+    const art = G.Crisp.buffer(RW, RH);
+    ctx = art.getContext('2d');
     const img = G.Aseprite && G.Aseprite.roomImage && G.Aseprite.roomImage('out_' + key);
-    if (img) { ctx.drawImage(img, 0, 0, RW, RH); return; }
+    if (img) { ctx.drawImage(img, 0, 0, RW, RH); G.Crisp.show(canvas, art); return; }
     const t = THEMES[key] || THEMES.press;
     // Bầu trời chuyển màu nhẹ (dither thưa) + mây bồng
     r(0, 0, RW, 56, t.sky[0]);
@@ -139,6 +138,7 @@
       blob(x + 1, 58, 2, 1, '#FFFFFF');
       rbox(x - 2, 94, 6, 3, '#6E6078', '#5A4E64', 1);
     });
+    G.Crisp.show(canvas, art);
   }
 
   G.Rooms.drawDistrict = drawDistrict;

@@ -65,7 +65,7 @@
             <div class="min-w-0 flex-1"><p class="text-[13px] font-extrabold">${D.ROOMS[key].name}</p><p class="text-[11px] font-bold text-ink/60">Cấp ${lv} · ${pct(Fc().bonus(key))} lên điểm</p>${pips(lv)}
               ${lv < D.ROOM_MAX ? `<p class="mt-0.5 text-[11px] font-bold">Tiếp theo: ${U.esc(D.ROOM_GEAR[key][lv])}</p>` : ''}</div></div>
           <div data-btn></div></div>`);
-        G.Rooms.draw(card.querySelector('canvas'), key);
+        G.Rooms.draw(card.querySelector('canvas'), key, 0, 0, 0, 2);
         card.querySelector('[data-btn]').replaceWith(upgradeBtn(key, () => G.Phone.refresh()));
         list.appendChild(card);
       });
