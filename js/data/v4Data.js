@@ -163,6 +163,8 @@
   };
 
   /* ================= 3. TRÒ CHUYỆN BẠN CÙNG PHÒNG ================= */
+  /* Thân nhau nhờ ở chung phòng: tăng chậm, càng thân càng chậm. night: điểm mỗi đêm; nightClose: khi đã từ 5 tim; talk: mỗi cuộc trò chuyện tối */
+  D.DORM_BOND = { night: 0.25, nightClose: 0.12, talk: [1, 3], talkHard: [1, 2] };
   D.ROOMMATE = {
     sibling: [
       [['a', 'Ai ăn hết hộp bánh của em để trong tủ lạnh vậy?'], ['b', 'Ủa có tên em trên hộp đâu mà.'], ['a', 'Hồi nhỏ đã vậy giờ vẫn vậy!'], ['b', 'Thôi mai anh/chị mua bù, đừng méc mẹ nha.']],

@@ -345,13 +345,13 @@
     const base = 25 + (a.talents.includes('iron') ? 5 : 0);
     return Co.roomOf(a) === undefined ? base - D.NO_DORM_PENALTY : base + Co.dorm().bonus;
   };
-  /* Bạn cùng phòng thân nhau dần */
+  /* Bạn cùng phòng thân nhau dần, rất chậm */
   Co.dormNight = function () {
     const rooms = Co.rooms();
     rooms.forEach((r) => {
       for (let i = 0; i < r.members.length; i++) for (let j = i + 1; j < r.members.length; j++) {
         const a = A().byId(r.members[i]);
-        if (a && !a.hospital) A().addCloseness(a, r.members[j], 1);
+        if (a && !a.hospital) A().addCloseness(a, r.members[j], (a.closeness[r.members[j]] || 0) >= 400 ? D.DORM_BOND.nightClose : D.DORM_BOND.night);
       }
     });
   };

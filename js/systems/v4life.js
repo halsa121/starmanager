@@ -371,9 +371,9 @@
     const R = D.ROOMMATE;
     const pts = a.closeness[b.id] || 0;
     const tag = Fa.tag(a, b);
-    let kind, lines, mood = 0, close = U.ri(3, 7);
-    if (!Dr().commonLang(a, b)) { kind = 'barrier'; lines = U.pick(R.barrier); close = U.ri(2, 5); }
-    else if (Dr().bond(a, b) === 'dislike') { kind = 'tense'; lines = U.pick(R.tense); close = U.chance(0.5) ? -U.ri(2, 6) : U.ri(1, 4); mood = -2; }
+    let kind, lines, mood = 0, close = U.ri(...D.DORM_BOND.talk);
+    if (!Dr().commonLang(a, b)) { kind = 'barrier'; lines = U.pick(R.barrier); close = U.ri(...D.DORM_BOND.talkHard); }
+    else if (Dr().bond(a, b) === 'dislike') { kind = 'tense'; lines = U.pick(R.tense); close = U.chance(0.5) ? -U.ri(2, 6) : U.ri(...D.DORM_BOND.talkHard); mood = -2; }
     else if (tag === 'sibling' || tag === 'cousin') { kind = 'sibling'; lines = U.pick(R.sibling); }
     else if (a.stats.stamina < 30 || b.stats.stamina < 30 || a.mood < 30 || b.mood < 30) { kind = 'tired'; lines = U.pick(R.tired); mood = 3; }
     else {
@@ -505,8 +505,8 @@
       need: () => { const p = Rm.pairs(); return p.length ? { pair: U.pick(p) } : null; },
       text: (c) => `Ký túc xá mất điện cả tối. ${nm(c.pair[0])} và ${nm(c.pair[1])} thắp nến ngồi kể chuyện ma, cười tới tận khuya.`,
       choices: [
-        { label: '🔦 Gửi thêm đèn pin & đồ ăn', desc: 'Tốn 500.000₫ · thân nhau hơn nhiều', fx: (c) => { G.spend(500000, 'Đồ dùng khi mất điện'); A().addCloseness(c.pair[0], c.pair[1].id, 15); c.pair.forEach((a) => { a.mood = U.clamp(a.mood + 5, 0, 100); }); return ['🕯️ Một buổi tối đáng nhớ.', '💗 Hai bạn thân nhau hơn hẳn']; } },
-        { label: '😴 Nhắc đi ngủ sớm', desc: 'Thể lực +5', fx: (c) => { c.pair.forEach((a) => { a.stats.stamina = U.clamp(a.stats.stamina + 5, 0, 100); }); A().addCloseness(c.pair[0], c.pair[1].id, 5); return ['😴 Ngủ sớm một hôm cũng tốt.', '💪 Thể lực +5']; } },
+        { label: '🔦 Gửi thêm đèn pin & đồ ăn', desc: 'Tốn 500.000₫ · thân nhau hơn', fx: (c) => { G.spend(500000, 'Đồ dùng khi mất điện'); A().addCloseness(c.pair[0], c.pair[1].id, 6); c.pair.forEach((a) => { a.mood = U.clamp(a.mood + 5, 0, 100); }); return ['🕯️ Một buổi tối đáng nhớ.', '💗 Hai bạn thân nhau hơn']; } },
+        { label: '😴 Nhắc đi ngủ sớm', desc: 'Thể lực +5', fx: (c) => { c.pair.forEach((a) => { a.stats.stamina = U.clamp(a.stats.stamina + 5, 0, 100); }); A().addCloseness(c.pair[0], c.pair[1].id, 2); return ['😴 Ngủ sớm một hôm cũng tốt.', '💪 Thể lực +5']; } },
       ],
     },
     {
