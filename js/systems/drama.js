@@ -89,7 +89,7 @@
     const txt = { name, other: o.other, agency: o.agency, work: o.work, third: o.third };
     const sc = {
       id: U.uid('sc'), type, ref: F().ref(e), members: F().members(e).map((m) => m.id), sev, truth, day: s.day,
-      title: fresh(T.titles, txt, 'title'), body: fresh(T.bodies, txt, 'body'),
+      title: fresh(G.Career.only(e, T.titles), txt, 'title'), body: fresh(G.Career.only(e, T.bodies), txt, 'body'),
       resolved: false, until: s.day + 12 * sev, response: null, other: o.other || null, agency: o.agency || null,
     };
     // Thiệt hại ban đầu: fan thường & fan trung thành thấp rời đi, một phần quay sang anti; fandom mạnh thì đỡ đòn

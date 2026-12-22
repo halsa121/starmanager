@@ -373,6 +373,7 @@
       <div class="px-card-flat p-2" style="background:${ag.color}33"><p class="text-sm font-extrabold">${U.esc(ag.name)}</p>
         <p class="text-[11px] font-bold text-ink/70">Cấp ${ag.level} · ${roster.length} nghệ sĩ · ${F().fmt(G.Rivals.fans(ag))} fan · Thành lập ${U.fmtDate(ag.founded)}</p>
         <p class="text-[11px] font-bold text-ink/70">📱 Tài khoản Phở bò công ty: ${F().fmt(ag.followers)} người theo dõi</p></div>
+      ${G.Career.agencyGroups(ag).length ? `<h4 class="section-title">Nhóm nhạc</h4><div class="col-grid space-y-1.5">${G.Career.agencyGroups(ag).map((g) => `<div class="px-card-flat bg-white p-2"><p class="text-[13px] font-extrabold">👥 ${U.esc(g.name)} <span class="text-[11px] font-bold text-ink/60">· nhóm ${g.gender === 'Nữ' ? 'nữ' : 'nam'} ${g.members.length} người · Debut ${U.fmtDate(g.debutDay)}</span></p><p class="text-[11px] font-semibold text-ink/70">${G.Career.members(g).map((x) => U.esc(A().name(x))).join(', ')}</p></div>`).join('')}</div><h4 class="section-title">Nghệ sĩ</h4>` : ''}
       <div class="col-grid space-y-1.5" data-l></div>
       </div>`);
     const l = body.querySelector('[data-l]');
@@ -381,6 +382,7 @@
       const rel = knows.map((a) => { const bd = Dr().bond(a, r); return `${A().name(a)} ${bd === 'dating' ? '💕' : bd === 'dislike' ? '😤' : `${A().hearts(a.closeness[r.id])}♥`}`; }).join(' · ');
       const row = U.el(`<button class="px-card-flat flex w-full items-center gap-2 bg-white p-1.5 text-left"><span data-av></span><span class="block min-w-0 flex-1">
         <span class="block truncate text-xs font-extrabold">${U.esc(A().name(r))} ${r.account ? '<span title="Có tài khoản Phở bò riêng">📱</span>' : ''} ${r.prevAgency === s.ceo.companyName ? '<span class="chip bg-butter">Cựu nghệ sĩ của bạn</span>' : ''}</span>
+        <span class="block text-[11px] font-extrabold">${U.esc(G.Career.line(r))}</span>
         <span class="block text-[10px] font-bold text-ink/60">${A().age(r)} tuổi · ${U.esc(r.nationality)} · ${F().fmt(r.fans)} fan · Danh tiếng ${r.reputation}</span>
         ${rel ? `<span class="block text-[10px] font-bold text-[#7C5CFF]">Quen biết: ${U.esc(rel)}</span>` : ''}</span><span class="text-ink/40">›</span></button>`);
       row.querySelector('[data-av]').replaceWith(UI.avatar(r.appearance, 34, 'happy', 'rounded-md bg-cream shrink-0'));
@@ -435,7 +437,8 @@
             <p class="truncate text-lg font-extrabold leading-tight">${U.esc(A().name(r))}</p>
             ${r.stageName ? `<p class="truncate text-[11px] font-bold text-ink/60">Tên thật: ${U.esc(r.realName)}</p>` : ''}
             <div class="mt-1 flex flex-wrap gap-1">
-              <span class="chip bg-butter">★ Nghệ sĩ</span>
+              <span class="chip bg-butter">${G.Career.icon(r)} ${U.esc(G.Career.role(r))}</span>
+              <span class="chip bg-white">📅 ${G.Career.debutText(r)}</span>
               ${ag ? `<span class="chip" style="background:${ag.color}55">🏢 ${U.esc(ag.name)}</span>` : '<span class="chip bg-white">Tự do</span>'}
               ${r.account ? '<span class="chip bg-sky2">📱 Phở bò</span>' : ''}
               ${r.prevAgency === s.ceo.companyName ? '<span class="chip bg-peach">Cựu nghệ sĩ của bạn</span>' : ''}
@@ -447,13 +450,15 @@
       </div><div class="duo-r px-4 py-3">
         ${scandal ? `<div class="mb-2 rounded-lg border-2 border-ink bg-[#FFF0F1] px-2 py-1.5 text-xs font-bold">🚨 Đang dính lùm xùm trên mạng</div>` : ''}
         ${ag ? row('Công ty', `${U.esc(ag.name)} · cấp ${ag.level}`) : ''}
+        ${row('Nghề', `<b>${G.Career.icon(r)} ${U.esc(G.Career.role(r))}</b>`)}
+        ${row('Ngày debut', G.Career.debutRow(r))}
+        ${G.Career.groupOf(r) ? row('Cùng nhóm', G.Career.members(G.Career.groupOf(r)).filter((x) => x !== r).map((x) => U.esc(A().name(x))).join(', ')) : ''}
         ${row('Tuổi', `${A().age(r)} tuổi · ${r.gender} · ${dob}`)}
         ${G.V4UI ? G.V4UI.familyRow(r, row) : ''}
         ${row('Quốc tịch', `${U.esc(r.nationality)} · ${U.esc(r.hometown)}`)}
         ${row('Chiều cao', `${r.height} cm`)}
         ${row('Tính cách', r.personality.join(', '))}
         ${row('MBTI', r.mbti)}
-        ${row('Hướng hoạt động', (G.Apps.CAREER || {})[r.career] || 'Ca sĩ')}
         ${row('Tài năng', `<span class="flex flex-wrap gap-1">${talents}</span>`)}
         ${row('Ngôn ngữ', r.languages.join(', '))}
         ${row('Danh tiếng', `<span class="flex items-center gap-2"><span class="stat-bar"><span style="width:${r.reputation}%;background:#FFB38A"></span></span><b class="tabular-nums">${r.reputation}</b></span>`)}
@@ -481,7 +486,7 @@
       const rows = G.Rivals.ranking();
       el.innerHTML = `<p class="mx-3 mt-3 text-[11px] font-bold text-ink/60">${s.rivals.length}/${D.RIVAL_MAX} công ty đối thủ<span class="note">Công ty đối thủ mới sẽ xuất hiện dần theo thời gian; mỗi công ty có thể lên hoặc xuống cấp tùy thành tích.</span></p>
         <h4 class="section-title mx-3 mb-1 mt-3">Bảng xếp hạng theo tổng fan</h4><div class="mx-3 space-y-1.5" data-l></div>
-        ${s.exArtists.length ? `<h4 class="section-title mx-3 mb-1 mt-3">Cựu nghệ sĩ đang tự do</h4><div class="mx-3 space-y-1">${s.exArtists.slice(-6).reverse().map((x) => `<p class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1 text-[11px] font-bold">${U.esc(A().name(x))} · rời ${U.fmtDM(x.leftDay)} · ${F().fmt(x.fans)} fan</p>`).join('')}</div>` : ''}`;
+        ${s.exArtists.length ? `<h4 class="section-title mx-3 mb-1 mt-3">Cựu nghệ sĩ đang tự do</h4><div class="mx-3 space-y-1">${s.exArtists.slice(-6).reverse().map((x) => `<p class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1 text-[11px] font-bold">${U.esc(A().name(x))} · rời ${U.fmtDM(x.leftDay)} · ${F().fmt(x.fans)} fan<span class="block text-ink/60">${U.esc(G.Career.line(x))}</span></p>`).join('')}</div>` : ''}`;
       const l = el.querySelector('[data-l]');
       rows.forEach((r, i) => {
         const b = U.el(`<button class="px-card-flat flex w-full items-center gap-2 p-2 text-left ${r.mine ? 'bg-butter' : 'bg-white'}">

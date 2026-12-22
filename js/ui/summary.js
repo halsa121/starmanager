@@ -22,7 +22,7 @@
       return `<div class="flex items-center gap-2 rounded-lg border-2 border-ink bg-white p-2">
         <span data-avatar="${a.id}" data-size="36" class="rounded bg-cream"></span>
         <div class="min-w-0 flex-1">
-          <p class="truncate text-xs font-extrabold">${U.esc(A().name(a))} <span class="font-bold text-ink/50">· ${a.hospital ? 'Nằm viện' : a.status === 'debuted' ? 'Nghệ sĩ' : 'Thực tập sinh'}</span></p>
+          <p class="truncate text-xs font-extrabold">${U.esc(A().name(a))} <span class="font-bold text-ink/50">· ${a.hospital ? 'Nằm viện' : a.status === 'debuted' ? U.esc(G.Career.role(a)) : 'Thực tập sinh'}</span></p>
           <p class="text-[11px] font-bold ${st <= 20 ? 'text-rose' : 'text-ink/60'}">Thể lực ${st}${a.hospital ? '' : ` → mai ${Math.min(100, st + G.Company.recovery(a))}`} · Fan ${a.fans.toLocaleString('vi-VN')}</p>
           ${gains.length ? `<div class="mt-0.5 flex flex-wrap gap-1">${gains.map(([k, v]) => `<span class="chip bg-mint">${D.STATS[k].name} +${v}</span>`).join('')}</div>` : ''}
         </div>

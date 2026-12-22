@@ -52,6 +52,8 @@
     a.status = debuted ? 'debuted' : 'trainee';
     G.Style.sync(a);
     a.reputation = debuted ? Math.round(U.ri(5, 15) * lv) : U.ri(0, 6);
+    a.career = G.Career.pick(a); // năng lực vừa đổi nên chọn lại hướng hoạt động
+    a.debutDay = debuted ? G.Career.pastDebut(a, s.day) : null;
     const fans = debuted ? Math.round(U.rf(400, 2500) * lv * lv * (0.6 + Math.random())) : U.ri(0, 120);
     a.fanCore = Math.round(fans * U.rf(0.08, 0.18));
     a.fanCasual = fans - a.fanCore;
@@ -118,7 +120,7 @@
   Rv.artistPost = function (a) {
     const s = G.state;
     const type = U.chance(0.8) ? 'daily' : 'thanks';
-    const text = G.Social.fill(U.pick(D.POST_TEXT[type]), a);
+    const text = G.Social.fill(U.pick(G.Social.texts(a, type)), a);
     const target = engagement(a.fans * 1.4);
     const p = { id: U.uid('p'), ref: { type: 'rival', id: a.id }, type, text, day: s.day, minute: U.ri(D.DAY_START, D.DAY_END - 60), target, speed: 1.2, cmts: [] };
     p.cmts = comments(a, p);
@@ -222,10 +224,11 @@
       Rv.roster(ag).filter((a) => a.status === 'trainee').forEach((a) => {
         if (U.chance(0.18)) {
           a.status = 'debuted';
+          a.debutDay = s.day;
           G.Style.sync(a);
           F().gain(a, U.ri(300, 1500) * Rv.tier(ag), 0.1);
           a.reputation = U.clamp(a.reputation + 8, 0, 100);
-          G.Social.newsT('rivalDebut', null, { name: A().name(a), agency: ag.name, age: A().age(a), hometown: a.hometown || 'tỉnh nhà' }, { heat: 18 + Rv.tier(ag) * 4, tag: 'Tân binh' });
+          G.Social.newsT('rivalDebut', null, { name: A().name(a), agency: ag.name, age: A().age(a), hometown: a.hometown || 'tỉnh nhà', career: a.career }, { heat: 18 + Rv.tier(ag) * 4, tag: 'Tân binh' });
         }
       });
     });
@@ -245,6 +248,7 @@
     a.contract = null;
     a.hospital = null; a.recovery = null;
     if (a.wasDebuted) a.status = 'debuted';
+    a.rgroup = null;
     G.Style.sync(a);
     a.account = a.account || U.chance(0.6);
     a.diary = (a.diary || []).slice(-10);

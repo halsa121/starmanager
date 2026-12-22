@@ -89,6 +89,7 @@
     if (vn(child) && vn(p)) setSurname(child, surname(p));
     p.nationality = child.nationality;
     p.veteran = true;
+    p.debutDay = s.day - U.ri(12, 20) * 365 - U.ri(0, 364);
     s.rivalArtists.push(p);
     Fa.set(child, p, 'parent');
     child.closeness[p.id] = U.ri(450, 640); p.closeness[child.id] = child.closeness[p.id];

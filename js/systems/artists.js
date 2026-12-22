@@ -166,15 +166,16 @@
     const ceoHearts = A.hearts(a.closeness.ceo);
     const pools = [];
     const add = (w, list) => { if (list && list.length) pools.push([w, list]); };
+    const fit = (list) => G.Career.only(a, list), actor = a.career === 'actor';
     if (a.hospital) add(1, X.hospital);
     else {
       if (a.dob.d === t.d && a.dob.m === t.m) add(60, X.birthday);
-      add(18, X.dates[`${t.d}/${t.m}`]);
+      add(18, X.dates[`${t.d}/${t.m}`] && fit(X.dates[`${t.d}/${t.m}`]));
       add(14, actKey && X.act[actKey]);
-      a.personality.forEach((p) => add(5, X.persona[p]));
+      a.personality.forEach((p) => add(5, fit(X.persona[p])));
       if (a.stats.stamina < 30) add(9, X.tired);
-      add(a.mood < 35 ? 9 : 4, a.mood >= 75 ? X.happy : a.mood < 35 ? X.sad : X.calm);
-      add(4, a.status === 'debuted' ? X.debuted : X.trainee);
+      add(a.mood < 35 ? 9 : 4, fit(a.mood >= 75 ? X.happy : a.mood < 35 ? X.sad : X.calm));
+      add(4, fit(a.status === 'debuted' ? X.debuted : X.trainee).concat(actor ? D.ACTOR_DIARY[a.status === 'debuted' ? 'debuted' : 'trainee'] : []));
       if (a.publicized || a.status === 'debuted') add(a.fans > 500 ? 3 : 0, X.known); else add(2, X.hidden);
       if (n <= 14) add(5, X.early); else if (n >= 365) add(2, X.veteran);
       if (friend) add(5, X.friend);
@@ -185,7 +186,7 @@
       add(4, X.like); add(2, X.dislike);
       if (a.hometown) add(2, X.home);
       add(4, X.season[t.m]);
-      add(9, D.DIARY_FLAVOR);
+      add(9, fit(D.DIARY_FLAVOR));
       if (s.officeLevel <= D.BASEMENT_MAX) add(2, D.BASEMENT_DIARY);
     }
     const vars = { company: s.ceo.companyName, like: U.pick(a.likes), dislike: U.pick(a.dislikes), friend: nameOf(friend), mate: nameOf(mate), foe: nameOf(foe), love: nameOf(love), home: a.hometown, n: n.toLocaleString('vi-VN') };
@@ -208,6 +209,7 @@
       const persona = a.personality.map((p) => D.PERSONA_TALK[p]).filter(Boolean);
       pool = persona.length && U.chance(0.4) ? U.pick(persona) : D.MBTI_TALK[D.MBTI_GROUP(a.mbti)];
     }
+    pool = G.Career.lines(a, kind, pool);
     if (kind === 'normal' && G.state && G.state.officeLevel <= D.BASEMENT_MAX && U.chance(0.12)) pool = D.BASEMENT_LINES;
     return U.pick(pool)
       .replace(/\{like\}/g, U.pick(a.likes))
@@ -509,6 +511,7 @@
     const skill = (a.stats.vocal + a.stats.dance + a.stats.acting + a.stats.improv + a.stats.visual) / 5;
     const boost = Math.round((300 + skill * 20 * (a.talents.includes('camera') ? 1.3 : 1)) * (a.fans > 200 ? 1.3 : 1) * (a.debutHype || 1));
     a.debutDay = s.day;
+    if (a.groupId && a.career === 'actor') a.career = 'all';
     G.Fans.gain(a, boost, 0.1);
     G.Memo.add(a, 'debut');
     if (G.Family) G.Family.reveal(a);

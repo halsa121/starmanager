@@ -119,11 +119,12 @@
   function rivalSongs() {
     const s = G.state;
     s.chartSongs = (s.chartSongs || []).filter((x) => x.until > s.day && G.Rivals.artist(x.id));
-    const pool = s.rivalArtists.filter((r) => G.Rivals.isPublic(r) && r.fans > 3000 && !s.chartSongs.some((x) => x.id === r.id));
+    const pool = s.rivalArtists.filter((r) => G.Rivals.isPublic(r) && r.career !== 'actor' && r.fans > 3000 && !s.chartSongs.some((x) => x.id === r.id));
     const used = G.Songs.used();
     U.shuffle(pool.slice()).slice(0, Math.max(0, 14 - s.chartSongs.length)).forEach((r) => {
       const genre = U.pick(D.GENRE_KEYS), title = G.Songs.song(genre, used);
-      s.chartSongs.push({ id: r.id, title, genre, base: Math.round((r.fans * U.rf(2.2, 5.5) + 20000) * (0.6 + r.stats.vocal / 130)), from: s.day, until: s.day + U.ri(28, 84) });
+      const team = G.Career.groupOf(r), g = team && !s.chartSongs.some((x) => x.g === team.id) && U.chance(0.6) ? team.id : null;
+      s.chartSongs.push({ id: r.id, g, title, genre, base: Math.round((r.fans * U.rf(2.2, 5.5) + 20000) * (0.6 + r.stats.vocal / 130)), from: s.day, until: s.day + U.ri(28, 84) });
     });
     return s.chartSongs;
   }
@@ -138,7 +139,7 @@
     rivalSongs().forEach((x) => {
       const r = G.Rivals.artist(x.id), age = (s.day - x.from) / 7;
       const wob = 0.85 + 0.3 * U.seeded(ph * 31 + x.from * 7 + x.title.length)();
-      rows.push({ title: x.title, name: A().name(r), e: r, n: Math.round(x.base * Dg.split(x.genre)[key] * Math.max(0.15, 1 - age * 0.08) * wob * (tr.genres.includes(x.genre) ? 1.2 : 1)) });
+      rows.push({ title: x.title, name: (x.g && (G.Career.groups().find((g) => g.id === x.g) || {}).name) || A().name(r), e: r, n: Math.round(x.base * Dg.split(x.genre)[key] * Math.max(0.15, 1 - age * 0.08) * wob * (tr.genres.includes(x.genre) ? 1.2 : 1)) });
     });
     return rows.sort((a, b) => b.n - a.n).map((r, i) => Object.assign(r, { rank: i + 1 }));
   };

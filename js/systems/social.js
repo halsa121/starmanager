@@ -23,7 +23,8 @@
 
   /* Tin theo mẫu (D.NEWS_T): chọn ngẫu nhiên một cách viết, điền {name} {company} {age} {hometown} {forte} và biến riêng */
   So.newsT = function (key, e, vars = {}, opts = {}) {
-    const pool = D.NEWS_T && D.NEWS_T[key];
+    const own = vars.career === 'actor' || e && e.career === 'actor' ? D.ACTOR_NEWS[key] : null;
+    const pool = own || (D.NEWS_T && D.NEWS_T[key]);
     if (!pool) return;
     const [t, b] = U.pick(pool);
     const fill = (x) => {
@@ -69,7 +70,7 @@
     const famous = [...s.artists.filter((a) => a.status === 'debuted' || (a.publicized && rnd() < 0.12)), ...(s.groups || []).filter((g) => g.status === 'debuted')];
     if (items.length < N && famous.length && D.BUZZ_NEWS && rnd() < 0.8) {
       const e = famous[Math.floor(rnd() * famous.length)];
-      const [t, b] = D.BUZZ_NEWS[Math.floor(rnd() * D.BUZZ_NEWS.length)];
+      const buzz = G.Career.only(e, D.BUZZ_NEWS), [t, b] = buzz[Math.floor(rnd() * buzz.length)];
       const fill = (x) => x.replace(/\{name\}/g, G.Fans.name(e)).replace(/\{company\}/g, s.ceo.companyName);
       items.push({ id: `b${issue}`, day: issue, title: fill(t), body: fill(b), heat: Math.round(14 + rnd() * 10 + Math.min(20, e.fans / 5000)), tag: 'Dân mạng', ref: G.Fans.ref(e), filler: true });
     }
@@ -101,7 +102,9 @@
   /* Thế mạnh: chỉ số kỹ năng cao nhất */
   So.forte = function (m) {
     if (!m || !m.stats) return 'năng khiếu biểu diễn';
-    const k = D.SKILL_KEYS.slice().sort((x, y) => m.stats[y] - m.stats[x])[0];
+    const actor = m.career === 'actor';
+    const k = (actor ? ['acting', 'improv', 'visual'] : D.SKILL_KEYS.slice()).sort((x, y) => m.stats[y] - m.stats[x])[0];
+    if (actor && k === 'visual') return 'gương mặt hợp ống kính';
     return D.FORTE[k] || 'năng khiếu biểu diễn';
   };
   /* Tên sản phẩm sắp ra mắt dùng trong bài nhá hàng */
@@ -133,7 +136,7 @@
     const job = Mm.last(e, 14, 'job');
     const rec = Mm.last(e, 21, RECENT);
     const bad = Mm.unapologized(e);
-    return (D.CO_POST[type] || D.CO_POST.daily).filter((x) => {
+    return G.Career.only(e, D.CO_POST[type] || D.CO_POST.daily).filter((x) => {
       if (x.solo && grp) return false;
       if (x.grp && !grp) return false;
       if (x.kind && (!up || up.kind !== x.kind)) return false;
@@ -169,7 +172,9 @@
   };
   /* Bốc n câu khác nhau trong một kho */
   const pickN = (pool, n) => pool.slice().sort(() => Math.random() - 0.5).slice(0, n);
-  So.suggest = (e, type) => So.fill(U.pick(D.POST_TEXT[type] || D.POST_TEXT.daily), e);
+  So.suggest = (e, type) => So.fill(U.pick(So.texts(e, type)), e);
+  /* Mẫu bài hợp nghề: diễn viên không đăng chuyện sân khấu, album */
+  So.texts = (e, type) => G.Career.only(e, D.POST_TEXT[type] || D.POST_TEXT.daily).concat(e.career === 'actor' && D.ACTOR_POSTS[type] || []);
 
   So.canPost = function (e, type) {
     const s = G.state;

@@ -148,7 +148,9 @@
     /* Hộp thoại không kéo giãn hết bề ngang */
     .overlay > *, #toasts > *, #screen > :not(.office-wrap) { zoom: var(--z); }
     .game-shell .overlay { align-items: center; }
-    .title-stage { max-width: max(300px, calc((var(--sh) - 335px) * 1.5)); margin-block: 14px; }
+    .game-shell .title-name span { display: inline; }
+    .game-shell .title-actions { flex-direction: row; }
+    .game-shell .title-screen { padding-block: 18px; }
     .modal { max-width: 640px; }
     .modal.modal-paper { max-width: 760px; }
     .modal.modal-wide { max-width: 860px; }
@@ -205,6 +207,16 @@
   @media (min-width: 2300px) and (min-height: 1294px) and (min-aspect-ratio: 4/3) { .game-shell { --z: 1.98; } }
   @media (min-width: 3000px) and (min-height: 1688px) and (min-aspect-ratio: 4/3) { .game-shell { --z: 2.6; } }
 
+  /* Màn hình mở đầu: hình co theo chỗ trống nên không bao giờ phải cuộn */
+  .title-screen { @apply flex h-full w-full flex-col items-center overflow-hidden bg-cream px-6 py-7; }
+  .title-name { @apply mt-1 text-[52px] leading-[0.9] text-ink; text-shadow: 3px 3px 0 #FFD6CC; }
+  .title-name span { display: block; }
+  .title-line { @apply mt-2; }
+  .title-stage { flex: 1 1 0; min-height: 0; width: 100%; margin-block: 14px 18px; display: flex; align-items: center; justify-content: center; container-type: size; }
+  .title-stage > .px-card { width: min(100cqw, 150cqh - 3px); }
+  #titleParade canvas { height: 100% !important; width: auto !important; }
+  .title-actions { @apply flex w-full shrink-0 flex-col gap-3; }
+  @media (max-height: 480px) { .title-screen { padding-block: 10px; } .title-name { font-size: 40px; } .title-name span { display: inline; } .title-actions { flex-direction: row; } .title-stage { margin-block: 8px 12px; } }
   .px-card {
     @apply rounded-[10px] border-[3px] border-ink bg-white;
     box-shadow: 0 4px 0 var(--ink);

@@ -166,8 +166,11 @@
     if (a.recovery) return '<span class="chip bg-sky2">🩹 Hồi phục</span>';
     const g = G.Company && G.state && G.Company.groupOf(a);
     const gc = g ? ` <span class="chip bg-lav">👥 ${U.esc(g.name)}</span>` : '';
-    if (a.status === 'debuted') return '<span class="chip bg-butter">★ Nghệ sĩ</span>' + gc;
-    return `<span class="chip bg-mint">Thực tập sinh${a.publicized ? ' · 🌱 Đã công khai' : ''}</span>` + gc;
+    const C = G.Career, tm = C.team(a), own = tm && g && tm.id === g.id;
+    const role = `<span class="chip bg-butter">${C.icon(a)} ${U.esc(C.role(a))}</span>`;
+    if (C.isPro(a)) return role + (own ? '' : gc);
+    if (tm) return role + gc;
+    return `<span class="chip bg-mint">Thực tập sinh${a.publicized ? ' · 🌱 Đã công khai' : ''}</span> ${role}` + gc;
   };
 
   UI.activityLabel = function (a) {

@@ -28,7 +28,7 @@
       fanCasual: 0, fanCore: 0, anti: 0, fans: 0, reputation: Math.round(ms.reduce((t, m) => t + m.reputation, 0) / ms.length / 2),
       fandom: null, createdDay: s.day, lastWorkDay: -999, debutDay: null,
     };
-    ms.forEach((m) => { m.groupId = g.id; A().diary(m, `Được chọn vào đội hình nhóm ${name}!`); });
+    ms.forEach((m) => { m.groupId = g.id; if (m.career === 'actor') m.career = 'all'; A().diary(m, `Được chọn vào đội hình nhóm ${name}!`); });
     // Ai đang được quản lý riêng thì chuyển sang chế độ quản lý theo nhóm
     s.staff.forEach((st) => { if (st.role === 'manager' && st.assign) st.assign.artists = st.assign.artists.filter((id) => !g.members.includes(id)); });
     Co.autoRoles(g);
@@ -152,7 +152,8 @@
     const fans = Math.round(U.rf(800, 6000) * (1 + a.reputation / 15));
     a.fanCore = Math.round(fans * U.rf(0.1, 0.2)); a.fanCasual = fans - a.fanCore; a.fans = fans;
     a.publicized = true;
-    a.career = U.pick(['singer', 'singer', 'actor', 'all']);
+    a.career = G.Career.pick(a);
+    a.debutDay = G.Career.pastDebut(a, s.day);
     a.prevAgency = U.pick(AGENCIES);
     a.freeReason = U.pick(['vừa hết hạn hợp đồng với', 'chấm dứt hợp đồng sớm với', 'đang hoạt động tự do sau khi rời']);
     a.signFee = Math.round((25000000 + fans * 2500 + a.reputation * 1200000) / 1e6) * 1e6;

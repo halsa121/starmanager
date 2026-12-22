@@ -464,6 +464,8 @@
   Aw.gate = (d, e, c) => d.gate.map((g) => ({ text: g.text, ok: !!g.ok(e, c.yx(e)) }));
   Aw.passGate = (d, e, c) => d.gate.every((g) => g.ok(e, c.yx(e)));
 
+  const SONG_BY = new Set(['albumQ', 'vocal', 'writer', 'sales', 'streams', 'stage', 'allround', 'dance', 'concert', 'versatile', 'newSinger', 'intlAlbum', 'intlTour', 'eraVoice']);
+  const FILM_BY = new Set(['dramaQ', 'tvActor', 'rising', 'box', 'actorFans', 'newFace', 'filmQ', 'leadActing', 'subActing', 'filmGrand', 'tvSupport', 'screenVisual', 'dedication', 'versatile', 'newActor', 'intlFilm', 'eraActor']);
   /* Tập ứng viên trong kỳ cho từng tiêu chí */
   function pools(c) {
     const { n: span, from, albums, acts, survs, ents, sum, antiRate, films, inYear, yx } = c;
@@ -494,7 +496,7 @@
     P.fans = music((o) => ents.forEach((e) => { if (e.lastWorkDay >= from || G.Works.upcomingFor(e).length) o.push(mine(e, '', Math.log10(e.fans + 10) * 20)); }), (r) => R(r, '', Math.log10(r.fans + 10) * 20 + U.ri(-3, 3)));
     P.viral = music((o) => ents.forEach((e) => { const ys = sum(e, 'viral'); if (ys || e.fans > 5000) o.push(mine(e, ys ? `${ys} lần lên xu hướng` : '', ys / span * 12 + Math.log10(e.fans + 10) * 8)); }), (r) => r.account ? R(r, '', Math.log10(r.fans + 10) * 9 + U.ri(0, 25)) : null);
     P.fandom = music((o) => ents.forEach((e) => { if (e.fandom) o.push(mine(e, e.fandom.name, F().power(e) * 1.1)); }), (r) => r.fans > 20000 ? R(r, `fan ${A().name(r)}`, Math.log10(r.fanCore + 10) * 16 + U.ri(-5, 5)) : null);
-    P.rookie = music((o) => ents.forEach((e) => { const d = F().isGroup(e) ? e.debutDay : e.debutDay ?? (e.contract && e.contract.no ? e.contract.startDay : null); if (inYear(d)) o.push(mine(e, '', Math.log10(e.fans + 10) * 12 + e.reputation * 0.6 + avg(e, 'vocal') * 0.2)); }), (r) => r.reputation < 30 && U.chance(0.4) ? R(r, '', Math.log10(r.fans + 10) * 12 + r.reputation * 0.6 + U.ri(-4, 8)) : null);
+    P.rookie = music((o) => ents.forEach((e) => { const d = F().isGroup(e) ? e.debutDay : e.debutDay ?? (e.contract && e.contract.no ? e.contract.startDay : null); if (inYear(d)) o.push(mine(e, '', Math.log10(e.fans + 10) * 12 + e.reputation * 0.6 + avg(e, 'vocal') * 0.2)); }), (r) => inYear(r.debutDay) && U.chance(0.7) ? R(r, '', Math.log10(r.fans + 10) * 12 + r.reputation * 0.6 + U.ri(-4, 8)) : null);
     P.stage = music((o) => ents.forEach((e) => { const n = yx(e).stages; if (n) o.push(mine(e, `${n} sân khấu`, avg(e, 'dance') * 0.6 + avg(e, 'vocal') * 0.3 + n / span * 4)); }), (r) => U.chance(0.45) ? R(r, '', r.stats.dance * 0.6 + r.stats.vocal * 0.3 + U.ri(0, 20)) : null);
     P.allround = music((o) => ents.forEach((e) => {
       const best = albums.filter((w) => w.ref.id === e.id).sort((a, b) => b.quality - a.quality)[0];
@@ -533,10 +535,10 @@
     P.dedication = film((o) => { const seen = new Set(); acts.forEach((w) => { const a = actOf(w); if (a && !seen.has(a.id)) { seen.add(a.id); o.push(mine(a, `${films(a)} dự án phim`, a.stats.acting * 0.6 + a.reputation * 0.3 + Math.min(films(a), 14) * 1.5)); } }); }, (r) => r.reputation >= 45 && U.chance(0.35) ? R(r, '', r.stats.acting * 0.6 + r.reputation * 0.3 + U.ri(4, 20)) : null);
     // Búp Sen
     const rook = (fn) => ents.filter((e) => yx(e).debutIn).forEach(fn);
-    P.newSinger = music((o) => rook((e) => { const x = yx(e); if (x.albums || x.stages) o.push(mine(e, '', avg(e, 'vocal') * 0.7 + lg(e.fans) * 7 + x.albumQ * 0.15)); }), (r) => r.reputation < 35 && U.chance(0.4) ? R(r, '', bar('newSinger', 0.75, 0.98)) : null);
-    P.newActor = music((o) => rook((e) => { const x = yx(e); if (!F().isGroup(e) && x.acts) o.push(mine(e, '', e.stats.acting * 0.7 + x.actQ * 0.3 + lg(e.fans) * 4)); }), (r) => r.reputation < 35 && U.chance(0.3) ? R(r, rFilm(), bar('newActor', 0.75, 0.98)) : null);
+    P.newSinger = music((o) => rook((e) => { const x = yx(e); if (x.albums || x.stages) o.push(mine(e, '', avg(e, 'vocal') * 0.7 + lg(e.fans) * 7 + x.albumQ * 0.15)); }), (r) => inYear(r.debutDay) && U.chance(0.7) ? R(r, '', bar('newSinger', 0.75, 0.98)) : null);
+    P.newActor = music((o) => rook((e) => { const x = yx(e); if (!F().isGroup(e) && x.acts) o.push(mine(e, '', e.stats.acting * 0.7 + x.actQ * 0.3 + lg(e.fans) * 4)); }), (r) => inYear(r.debutDay) && U.chance(0.7) ? R(r, rFilm(), bar('newActor', 0.75, 0.98)) : null);
     P.newGroup = music((o) => rook((e) => { if (F().isGroup(e)) o.push(mine(e, '', lg(e.fans) * 14 + e.reputation * 0.3 + avg(e, 'dance') * 0.2)); }), () => null);
-    P.newLove = music((o) => rook((e) => o.push(mine(e, e.fandom ? e.fandom.name : '', lg(e.fans) * 14 + (e.fandom ? e.fandom.loyalty : 20) * 0.4))), (r) => r.reputation < 35 && U.chance(0.4) ? R(r, '', bar('newLove', 0.75, 0.98)) : null);
+    P.newLove = music((o) => rook((e) => o.push(mine(e, e.fandom ? e.fandom.name : '', lg(e.fans) * 14 + (e.fandom ? e.fandom.loyalty : 20) * 0.4))), (r) => inYear(r.debutDay) && U.chance(0.7) ? R(r, '', bar('newLove', 0.75, 0.98)) : null);
     // Ong Vàng
     P.tvStar = music((o) => ents.forEach((e) => { const n = sum(e, 'tv'); if (n) o.push(mine(e, `${n} tập lên sóng`, Math.min(n / span, 30) * 1.2 + avg(e, 'improv') * 0.5 + e.reputation * 0.3)); }), (r) => r.reputation >= 30 && U.chance(0.4) ? R(r, '', bar('tvStar', 0.78, 1)) : null);
     P.wit = music((o) => ents.forEach((e) => { const n = sum(e, 'tvGood'); if (n) o.push(mine(e, `${n} tập được khen`, avg(e, 'improv') + Math.min(n / span, 20))); }), (r) => U.chance(0.4) ? R(r, '', bar('wit', 0.78, 1)) : null);
@@ -555,6 +557,11 @@
     P.eraGroup = music((o) => ents.filter((e) => F().isGroup(e)).forEach((e) => { const x = yx(e); o.push(mine(e, `${x.albums} album`, lg(e.fans) * 12 + e.reputation * 0.3 + Math.min(x.albums, 8) * 2)); }), () => null);
     P.eraFandom = music((o) => ents.forEach((e) => { if (e.fandom) o.push(mine(e, e.fandom.name, lg(e.fanCore) * 12 + e.fandom.loyalty * 0.5)); }), (r) => r.reputation >= 70 && U.chance(0.5) ? R(r, `fan ${A().name(r)}`, bar('eraFandom', 0.82, 1)) : null);
     P.eraGrand = music((o) => ents.forEach((e) => { const x = yx(e); o.push(mine(e, `${x.cups} cúp`, e.reputation * 0.5 + lg(e.fans) * 9 + Math.min(x.cups, 20) * 1.5)); }), (r) => r.reputation >= 80 ? R(r, '', bar('eraGrand', 0.82, 1)) : null);
+    // Đúng nghề: diễn viên không tranh giải âm nhạc, ca sĩ không tranh giải phim
+    Object.keys(P).forEach((by) => {
+      const no = FILM_BY.has(by) ? 'singer' : SONG_BY.has(by) ? 'actor' : null;
+      if (no) P[by] = P[by].filter((n) => n.mine || (G.Rivals.artist(n.id) || {}).career !== no);
+    });
     // Điều kiện hạng mục: nghệ sĩ công ty mình phải đạt ngưỡng của từng hạng mục
     Object.keys(P).forEach((by) => {
       const rq = D.AWARD_REQ && D.AWARD_REQ[by];
@@ -569,7 +576,10 @@
   function filler(aw, cat) {
     const K = D.AWARD_RULES;
     const film = aw.kind === 'film' || cat.film;
-    const name = U.pick(D.AWARD_FILLERS[film ? 'film' : /group/i.test(cat.by) && D.AWARD_FILLERS.groups ? 'groups' : 'music']);
+    // Giải cho nhóm: có thể là nhóm của công ty đối thủ (giải tân binh thì phải ra mắt trong năm)
+    const yr = U.dateParts(G.state.day).y;
+    const teams = /group/i.test(cat.by) ? G.Career.groups().filter((g) => cat.by !== 'newGroup' || U.dateParts(g.debutDay).y === yr) : [];
+    const name = teams.length && U.chance(0.6) ? U.pick(teams).name : U.pick(D.AWARD_FILLERS[film ? 'film' : /group/i.test(cat.by) && D.AWARD_FILLERS.groups ? 'groups' : 'music']);
     const work = cat.by === 'survivor' ? `Hạng ${U.ri(1, 6)} "${U.pick(['Sàn Đấu Ngôi Sao', 'Trại Huấn Luyện 99', 'Đêm Cuối Cùng'])}"` : film ? U.pick(D.ACTING_TITLES) : ['streams', 'vocal', 'writer', 'dance'].includes(cat.by) ? G.Songs.song(null) : G.Songs.album();
     return { kind: 'filler', id: 'f_' + name, name, work: NO_WORK.has(cat.by) ? '' : work, score: D.AWARD_BAR[cat.by] * (U.rf(...K.spread) + K.prestige[aw.prestige] + (cat.grand ? K.grand : 0)), mine: false };
   }
