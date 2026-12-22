@@ -20,6 +20,7 @@
       title: preview ? 'Hồ sơ ứng viên' : 'Hồ sơ nghệ sĩ',
       body,
       bodyClass: 'flex-1 overflow-y-auto',
+      className: 'modal-duo',
       onClose: () => { clearTimeout(exprTimer); if (!preview) G.Office.refresh(); },
     });
 
@@ -83,6 +84,9 @@
 
     const row = (label, value) => `<div class="flex gap-2 border-b border-dashed border-ink/20 py-1.5 text-[13px]"><span class="w-[92px] shrink-0 font-bold text-ink/60">${label}</span><span class="min-w-0 flex-1 font-semibold">${value}</span></div>`;
 
+    /* Màn hình rộng: chỉ số nằm dưới chân dung; màn hẹp: nằm cuối thẻ Thông tin */
+    const statsBlock = () => `<h4 class="section-title mb-2">Chỉ số</h4><div class="space-y-1.5">${D.STAT_KEYS.map((k) => UI.statBar(k, a.stats[k])).join('')}</div>`;
+
     function infoTab() {
       const age = A().age(a, day);
       const dob = `${U.p2(a.dob.d)}/${U.p2(a.dob.m)}/${a.dob.y}`;
@@ -122,8 +126,7 @@
           ${row('Danh tiếng', `<span class="flex items-center gap-2"><span class="stat-bar"><span style="width:${a.reputation}%;background:#FFB38A"></span></span><b class="tabular-nums">${a.reputation}</b></span>`)}
           ${row('Fan', `<b class="tabular-nums">${a.fans.toLocaleString('vi-VN')}</b> người hâm mộ<div class="mt-1">${G.Apps.fanBar(a)}</div>${a.fandom ? `<span class="chip mt-1" style="background:${(D.FANDOM_COLORS.find((c) => c.key === a.fandom.color) || {}).hex}">💖 Fandom ${U.esc(a.fandom.name)}</span>` : ''}`)}
           ${v2Rows()}
-          <h4 class="section-title mb-2 mt-4">Chỉ số</h4>
-          <div class="space-y-1.5">${D.STAT_KEYS.map((k) => UI.statBar(k, a.stats[k])).join('')}</div>
+          <div class="duo-hide mt-4">${statsBlock()}</div>
           <p class="mt-2 text-[11px] font-semibold text-ink/50">Thanh nhạc 100 mở khóa "Giọng hát thiên thần", Vũ đạo 100 mở khóa "Vũ vương".</p>
         </div>`;
     }
@@ -216,7 +219,8 @@
     }
 
     function render() {
-      body.innerHTML = header() + actions() + tabs() + `<div data-tabbody>${tab === 'info' ? infoTab() : tab === 'proj' ? `<div class="px-4 py-3">${G.Apps.projectsHtml(a)}</div>` : tab === 'diary' ? diaryTab() : relTab()}</div>`;
+      body.className = 'duo';
+      body.innerHTML = `<div class="duo-l">${header()}${actions()}<div class="duo-only px-4 py-3">${statsBlock()}</div></div><div class="duo-r">${tabs()}<div data-tabbody>${tab === 'info' ? infoTab() : tab === 'proj' ? `<div class="px-4 py-3">${G.Apps.projectsHtml(a)}</div>` : tab === 'diary' ? diaryTab() : relTab()}</div></div>`;
       const c = document.createElement('canvas');
       c.width = 32; c.height = 48;
       c.style.width = '128px'; c.style.height = '192px';

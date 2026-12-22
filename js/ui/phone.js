@@ -59,7 +59,7 @@
       <div class="relative flex min-h-0 flex-1 flex-col" data-screen></div>
       <button class="phone-home" aria-label="Về màn hình chính" data-home></button>
     </div>`);
-    const wrap = U.el(`<div class="relative flex flex-col items-center"></div>`);
+    const wrap = U.el(`<div class="phone-wrap relative flex flex-col items-center"></div>`);
     wrap.appendChild(frame);
     wrap.appendChild(U.el(`<button class="btn btn-sm mt-3" data-close>✕ Cất điện thoại</button>`));
     m = UI.modal({ boxClass: 'relative', noHead: true, bodyClass: '', body: wrap, onClose: () => { m = null; G.Office.refresh(); } });
@@ -257,7 +257,8 @@
       // Chạm vào ô trống: thêm lịch cho nghệ sĩ ngày đó
       track.addEventListener('click', (ev) => {
         if (ev.target.closest('.tl-bar')) return;
-        const x = ev.clientX - track.getBoundingClientRect().left;
+        const box = track.getBoundingClientRect();
+        const x = (ev.clientX - box.left) * (track.offsetWidth / box.width); // khung có thể đang được phóng to
         const day = from + Math.floor(x / COL);
         if (day < today) { UI.toast('Ngày đã qua, không xếp lịch được nữa.'); return; }
         if (a.hospital && day < a.hospital.until) { UI.toast(`${A().name(a)} đang nằm viện tới ${U.fmtDate(a.hospital.until)}.`, 'warn'); return; }

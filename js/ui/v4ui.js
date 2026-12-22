@@ -78,7 +78,7 @@
       // bảng tên lễ trao giải
       ctx.fillStyle = d.color; ctx.fillRect(56, 9, 80, 16);
       ctx.fillStyle = '#2B1D1D'; ctx.fillRect(56, 9, 80, 1); ctx.fillRect(56, 24, 80, 1); ctx.fillRect(56, 9, 1, 16); ctx.fillRect(135, 9, 1, 16);
-      ctx.fillStyle = '#FFF4D0'; ctx.fillRect(92, 12, 8, 10); ctx.fillStyle = '#FFD34D'; ctx.fillRect(93, 13, 6, 5); ctx.fillRect(95, 18, 2, 3);
+      [59, 125].forEach((x) => { ctx.fillStyle = '#FFF4D0'; ctx.fillRect(x, 12, 8, 10); ctx.fillStyle = '#FFD34D'; ctx.fillRect(x + 1, 13, 6, 5); ctx.fillRect(x + 3, 18, 2, 3); });
       // đèn chiếu
       ctx.fillStyle = 'rgba(255,244,190,0.16)';
       [[46, Math.sin(t / 30) * 18], [146, Math.cos(t / 34) * 18]].forEach(([x0, dx]) => {
@@ -179,13 +179,13 @@
     const aw = G.Awards.state();
     const res = aw.results[key] || G.Awards.run(key) || [];
     const att = (aw.attend[key] || []).map((id) => A().byId(id) || G.Company.group(id)).filter(Boolean).flatMap((e) => F().members(e)).slice(0, 5);
-    const body = U.el(`<div class="space-y-2">
-      <div class="relative" data-stage><p class="absolute inset-x-0 top-[8%] z-10 text-center font-pixel text-[15px] leading-none text-ink">${U.esc(d.short)}</p></div>
+    const body = U.el(`<div class="stage-split space-y-2">
+      <div class="relative" data-stage><p class="award-sign font-pixel"><span>${U.esc(d.short)}</span></p></div>
       <p class="text-center text-[11px] font-bold text-ink/60">${U.weekday(s.day)}, ${U.fmtDate(s.day)} · ${U.esc(d.desc)}</p>
       <div data-step></div>
       <div class="flex gap-2"><button class="btn flex-1" data-skip>Xem nhanh kết quả</button><button class="btn btn-peach flex-[2]" data-next>🎬 Bước lên thảm đỏ</button></div>
     </div>`);
-    const m = UI.modal({ title: `🏆 ${U.esc(d.name)}`, body, closable: false, headClass: 'bg-butter', onClose: () => { sc.stop(); done && done(); } });
+    const m = UI.modal({ title: `🏆 ${U.esc(d.name)}`, body, closable: false, headClass: 'bg-butter', className: 'modal-stage', onClose: () => { sc.stop(); done && done(); } });
     const sc = stageCanvas(d, att.map((x) => x.appearance));
     body.querySelector('[data-stage]').appendChild(sc.canvas);
     const step = body.querySelector('[data-step]');

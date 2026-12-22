@@ -99,8 +99,8 @@
 
   Gd.open = function (key) {
     let cur = Gd.SECTIONS.some((x) => x.key === key) ? key : 'start';
-    const body = U.el(`<div class="space-y-2"><div class="-mx-1 flex gap-1 overflow-x-auto pb-1" data-tabs role="tablist"></div><div class="space-y-2" data-body></div></div>`);
-    const m = UI.modal({ title: 'ⓘ Sổ tay giám đốc', body, headClass: 'bg-sky2' });
+    const body = U.el(`<div class="space-y-2"><div class="tab-strip -mx-1 flex gap-1 overflow-x-auto pb-1" data-tabs role="tablist"></div><div class="text-cols space-y-2" data-body></div></div>`);
+    const m = UI.modal({ title: 'ⓘ Sổ tay giám đốc', body, headClass: 'bg-sky2', className: 'modal-duo' });
     const render = () => {
       body.querySelector('[data-tabs]').innerHTML = Gd.SECTIONS.map((x) => `<button class="chip-select shrink-0 px-2 py-0.5 text-[11px]" role="tab" data-k="${x.key}" aria-pressed="${x.key === cur}">${x.icon} ${x.title}</button>`).join('');
       body.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { cur = b.dataset.k; render(); }));

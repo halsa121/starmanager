@@ -28,14 +28,15 @@
     const render = () => {
       const lv = Fc().level(key), gear = D.ROOM_GEAR[key];
       const next = lv < D.ROOM_MAX;
-      body.innerHTML = `
+      body.className = 'cols2';
+      body.innerHTML = `<div>
         <canvas class="pixelated block w-full rounded-lg border-[3px] border-ink" style="aspect-ratio:3/2" role="img" aria-label="${D.ROOMS[key].name} cấp ${lv}"></canvas>
         <div class="mt-2 flex items-center justify-between gap-2"><p class="text-base font-extrabold">Cấp ${lv}/${D.ROOM_MAX}</p>${pips(lv)}</div>
         <p class="text-[12px] font-semibold text-ink/70">Thiết bị giúp buổi tập dễ lên điểm hơn <b class="text-ink">${pct(Fc().bonus(key))}</b>${next ? `, cấp sau <b class="text-ink">${pct(lv * D.ROOM_BONUS)}</b>` : ''}. Muốn tiến bộ thì vẫn phải tập đều.</p>
-        <div data-btn></div>
-        <h4 class="section-title mb-1 mt-3">Thiết bị</h4>
+        <div data-btn></div></div>
+        <div class="side"><h4 class="section-title mb-1 mt-3">Thiết bị</h4>
         <ol class="gear-list">${gear.map((g, i) => `<li class="${i < lv ? 'on' : ''}"><span>${i + 1}</span>${U.esc(g)}${i === lv ? '<em>Tiếp theo</em>' : ''}</li>`).join('')}</ol>
-        <p class="mt-2 text-[11px] font-semibold text-ink/55">Mỗi phòng tập được ${D.ROOM_CAP} người một buổi.${Fc().sets() > 1 ? ` Công ty có ${Fc().sets()} phòng loại này, nâng cấp một lần là lắp cho tất cả.` : ' Trụ sở lớn hơn sẽ có thêm phòng cùng loại.'}</p>`;
+        <p class="mt-2 text-[11px] font-semibold text-ink/55">Mỗi phòng tập được ${D.ROOM_CAP} người một buổi.${Fc().sets() > 1 ? ` Công ty có ${Fc().sets()} phòng loại này, nâng cấp một lần là lắp cho tất cả.` : ' Trụ sở lớn hơn sẽ có thêm phòng cùng loại.'}</p></div>`;
       G.Rooms.draw(body.querySelector('canvas'), key);
       body.querySelector('[data-btn]').replaceWith(upgradeBtn(key, render));
     };

@@ -204,7 +204,7 @@
     const w = G.Works.byId(ev.workId);
     if (!w) { done(); return; }
     const rows = ev.rows.slice().sort((a, b) => b.rank - a.rank); // công bố từ thấp tới cao cho hồi hộp
-    const body = U.el(`<div class="space-y-2">
+    const body = U.el(`<div class="stage-split space-y-2">
       <div data-stage></div>
       <div class="mx-auto max-w-[640px] rounded-xl border-[3px] border-ink bg-[#FFF4F6] p-2 text-center">
         <p class="text-[11px] font-extrabold text-ink/60" data-sub>"${U.esc(w.show)}" · Tuần ${ev.week} · ${U.esc(ev.round)}</p>
@@ -218,7 +218,7 @@
     rows.forEach((r) => { const e = entOf(r.id); const ap = apOf(e); if (ap) sc.add(r.id, ap); });
     const num = body.querySelector('[data-num]'), cap = body.querySelector('[data-cap]'), next = body.querySelector('[data-next]');
     let skipped = false, closed = false;
-    const m = UI.modal({ title: '⚔️ Công bố thứ hạng', body, closable: false, headClass: 'bg-[#FFE0E0]', className: 'modal-wide', onClose: () => { closed = true; sc.stop(); done(); } });
+    const m = UI.modal({ title: '⚔️ Công bố thứ hạng', body, closable: false, headClass: 'bg-[#FFE0E0]', className: 'modal-wide modal-stage', onClose: () => { closed = true; sc.stop(); done(); } });
     const tap = () => new Promise((res) => { next.disabled = false; next.onclick = () => { next.disabled = true; res(); }; if (skipped) res(); });
     const summary = () => {
       cap.innerHTML = ev.cut ? `Vòng loại trừ: ${ev.cut} người đi tiếp` : 'Thứ hạng tuần này đã công bố';
@@ -280,7 +280,7 @@
     }
     lineup.sort((a, b) => b.rank - a.rank);
     const mine = w.entrants.map((x) => ({ x, e: entOf(x.id) })).filter((o) => o.e);
-    const body = U.el(`<div class="space-y-2">
+    const body = U.el(`<div class="stage-split space-y-2">
       <div data-stage></div>
       <div class="mx-auto max-w-[640px] rounded-xl border-[3px] border-ink bg-[#FFF8E6] p-2 text-center">
         <p class="text-[11px] font-extrabold text-ink/60">🔴 Trực tiếp · Đêm chung kết "${U.esc(w.show)}"</p>
@@ -294,7 +294,7 @@
     mine.forEach(({ x, e }) => { const ap = apOf(e); if (ap) sc.add(x.id, ap); });
     const num = body.querySelector('[data-num]'), cap = body.querySelector('[data-cap]'), next = body.querySelector('[data-next]');
     let skipped = false, closed = false;
-    const m = UI.modal({ title: '🌟 Đêm chung kết', body, closable: false, headClass: 'bg-butter', className: 'modal-wide', onClose: () => { closed = true; sc.stop(); done(); } });
+    const m = UI.modal({ title: '🌟 Đêm chung kết', body, closable: false, headClass: 'bg-butter', className: 'modal-wide modal-stage', onClose: () => { closed = true; sc.stop(); done(); } });
     const tap = (auto) => new Promise((res) => { next.disabled = false; let ok = false; const go = () => { if (ok) return; ok = true; next.disabled = true; res(); }; next.onclick = go; if (skipped) go(); if (auto) setTimeout(go, reduce() ? 150 : auto); });
     const finish = () => {
       // người của công ty không vào top: xếp dưới sàn, mờ đi

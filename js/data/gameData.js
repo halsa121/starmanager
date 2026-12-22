@@ -147,7 +147,6 @@
       'Nhắc tới {like} là em hết mệt liền á, sếp.',
       'Em đang cố từng chút một nè sếp.',
       'Sếp có biết em ghét nhất là {dislike} không? Thiệt đó!',
-      'Tầng hầm hơi bí nhưng ấm cúng ha sếp.',
     ],
     tired: [
       'Sếp ơi... em đuối quá rồi...',
@@ -197,12 +196,24 @@
     ],
   };
 
+  /* Chỉ nói, chỉ viết khi công ty còn ở tầng hầm */
+  D.BASEMENT_LINES = [
+    'Tầng hầm hơi bí nhưng ấm cúng ha sếp.',
+    'Mai mốt mình lên mặt đường, em được đứng cạnh cửa sổ nha sếp.',
+    'Dưới này tập khuya thoải mái, không sợ hàng xóm la sếp ạ.',
+  ];
+  D.BASEMENT_DIARY = [
+    'Tập thêm một chút sau giờ, đèn tầng hầm chập chờn hơi sợ.',
+    'Trưa leo cầu thang lên phố phơi nắng mười phút rồi lại xuống tập tiếp.',
+    'Tầng hầm bắt sóng yếu, muốn gọi về nhà phải đứng ngay chân cầu thang.',
+  ];
+
   /* Chuyện thường ngày ghi vào nhật ký */
   D.DIARY_FLAVOR = [
     'Trốn tập 5 phút để ăn vặt, may mà không ai thấy.',
     'Xem lại video tập luyện, tự thấy mình có tiến bộ.',
     'Gọi điện về nhà, mẹ dặn nhớ ăn uống đầy đủ.',
-    'Tập thêm một chút sau giờ, đèn tầng hầm chập chờn hơi sợ.',
+    'Tập thêm một chút sau giờ, cả tòa nhà yên ắng hơi sợ.',
     'Ngồi nghe nhạc một mình, nghĩ về ước mơ ngày xưa.',
     'Lén tập nhảy trước gương trong nhà vệ sinh.',
     'Viết vài câu hát linh tinh vào sổ tay.',

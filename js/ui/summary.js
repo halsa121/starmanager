@@ -34,19 +34,19 @@
         <div class="px-card-flat bg-mint p-2"><p class="text-[10px] font-extrabold uppercase text-ink/60">Tổng thu</p><p class="text-sm font-extrabold tabular-nums">${sum.totalIncome ? '+' : ''}${U.money(sum.totalIncome)}</p></div>
         <div class="px-card-flat bg-peach p-2"><p class="text-[10px] font-extrabold uppercase text-ink/60">Tổng chi</p><p class="text-sm font-extrabold tabular-nums">${sum.totalExpense ? '-' : ''}${U.money(sum.totalExpense)}</p></div>
       </div>
-      <div class="px-card-flat bg-white p-2"><h4 class="section-title mb-1">Thu nhập</h4>${lines(sum.income, '+')}</div>
-      <div class="px-card-flat bg-white p-2"><h4 class="section-title mb-1">Chi phí</h4>${lines(sum.expense, '-')}</div>
+      <div class="col-grid space-y-3"><div class="px-card-flat bg-white p-2"><h4 class="section-title mb-1">Thu nhập</h4>${lines(sum.income, '+')}</div>
+      <div class="px-card-flat bg-white p-2"><h4 class="section-title mb-1">Chi phí</h4>${lines(sum.expense, '-')}</div></div>
       <div class="px-card-flat flex items-center justify-between bg-butter p-3">
         <span class="text-xs font-extrabold uppercase">Số dư hiện tại</span>
         <span class="text-lg font-extrabold tabular-nums ${sum.balance < 0 ? 'text-rose' : ''}">${U.money(sum.balance)}</span>
       </div>
       ${s.bank.loan > 0 ? `<p class="text-[11px] font-bold text-ink/60">Dư nợ ngân hàng: ${U.money(s.bank.loan)} · Tiết kiệm: ${U.money(s.bank.savings)}</p>` : ''}
       ${sum.balance < 0 ? '<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] p-2 text-xs font-bold text-rose">Công ty đang âm tiền! Hãy vay ngân hàng hoặc rút tiết kiệm để xoay xở.</p>' : ''}
-      <div><h4 class="section-title mb-1">Nghệ sĩ (${s.artists.length})</h4><div class="space-y-2">${roster || '<p class="text-xs font-semibold text-ink/50">Chưa có nghệ sĩ.</p>'}</div></div>
+      <div><h4 class="section-title mb-1">Nghệ sĩ (${s.artists.length})</h4><div class="col-grid space-y-2">${roster || '<p class="text-xs font-semibold text-ink/50">Chưa có nghệ sĩ.</p>'}</div></div>
       <button class="btn btn-peach w-full py-3" data-next>☀ Bắt đầu ngày mới</button>
     </div>`);
     UI.hydrateAvatars(body, (id) => A().byId(id));
-    const m = UI.modal({ title: `🌙 Tổng kết ${U.weekday(sum.day)}, ${U.fmtDate(sum.day)}`, body, closable: false, headClass: 'bg-lav', onClose: () => { summaryOpen = false; } });
+    const m = UI.modal({ title: `🌙 Tổng kết ${U.weekday(sum.day)}, ${U.fmtDate(sum.day)}`, body, closable: false, headClass: 'bg-lav', className: 'modal-wide', onClose: () => { summaryOpen = false; } });
     body.querySelector('[data-next]').onclick = () => { m.close(); G.Time.startNewDay(); };
   };
 

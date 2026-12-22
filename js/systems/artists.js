@@ -161,6 +161,7 @@
       if (a.hometown) add(2, X.home);
       add(4, X.season[t.m]);
       add(9, D.DIARY_FLAVOR);
+      if (s.officeLevel <= D.BASEMENT_MAX) add(2, D.BASEMENT_DIARY);
     }
     const vars = { company: s.ceo.companyName, like: U.pick(a.likes), dislike: U.pick(a.dislikes), friend: nameOf(friend), mate: nameOf(mate), foe: nameOf(foe), love: nameOf(love), home: a.hometown, n: n.toLocaleString('vi-VN') };
     const used = new Set(a.diary.map((e) => e.text));
@@ -182,6 +183,7 @@
       const persona = a.personality.map((p) => D.PERSONA_TALK[p]).filter(Boolean);
       pool = persona.length && U.chance(0.4) ? U.pick(persona) : D.MBTI_TALK[D.MBTI_GROUP(a.mbti)];
     }
+    if (kind === 'normal' && G.state && G.state.officeLevel <= D.BASEMENT_MAX && U.chance(0.12)) pool = D.BASEMENT_LINES;
     return U.pick(pool)
       .replace(/\{like\}/g, U.pick(a.likes))
       .replace(/\{dislike\}/g, U.pick(a.dislikes));

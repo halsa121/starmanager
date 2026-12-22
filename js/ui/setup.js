@@ -69,7 +69,7 @@
           <h1 class="font-pixel mt-2 text-[52px] leading-[0.9] text-ink" style="text-shadow:3px 3px 0 #FFD6CC">Ươm Mầm<br/>Ngôi Sao</h1>
           <p class="mt-3 text-sm font-semibold text-ink/70" id="titleLine" style="text-wrap:balance">${U.esc(titleLine(has))}</p>
         </div>
-        <div class="relative my-6 w-full">
+        <div class="title-stage relative my-6 w-full">
           <div class="px-card relative overflow-hidden bg-peach">
             <canvas id="titleRoom" class="block w-full"></canvas>
             <div id="titleParade" class="absolute inset-x-0 bottom-[6%] flex items-end justify-center gap-1"></div>

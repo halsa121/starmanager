@@ -30,13 +30,14 @@
         const old = body.querySelector('#spArtists');
         const keep = old ? old.scrollTop : 0;
         body.innerHTML = `
-          <div class="space-y-4 pb-2">
-            ${idle.length > 1 ? `<button class="btn btn-mint w-full" id="spAuto">⚡ Tự xếp tuần tập cho ${idle.length} người trống lịch</button>` : ''}
+          <div class="cols2 sched-cols space-y-4 pb-2">
+            ${idle.length > 1 ? `<button class="btn btn-mint span2 w-full" id="spAuto">⚡ Tự xếp tuần tập cho ${idle.length} người trống lịch</button>` : ''}
             <section>
               <h3 class="section-title mb-2">1. Chọn nghệ sĩ</h3>
               ${many ? `<div class="mb-2 flex gap-1.5" role="group" aria-label="Lọc danh sách">${[['all', 'Tất cả', s.artists.length], ['artist', 'Nghệ sĩ', Fc.artists().length], ['trainee', 'Thực tập sinh', Fc.trainees().length]].map(([k, l, n]) => `<button class="chip-select flex-1 whitespace-nowrap px-1 py-1 text-[11px]" data-group="${k}" aria-pressed="${st.group === k}">${l} ${n}</button>`).join('')}</div>` : ''}
               <div class="flex flex-wrap gap-2 ${many ? 'max-h-[232px] overflow-y-auto p-0.5' : ''}" id="spArtists"></div>
             </section>
+            <div class="side space-y-4">
             <section>
               <h3 class="section-title mb-2">2. Chọn hoạt động</h3>
               <div class="grid grid-cols-2 gap-2" id="spActs"></div>
@@ -56,6 +57,7 @@
             <button class="btn btn-peach w-full py-3" id="spSubmit" ${chosen.length && st.activity ? '' : 'disabled'}>
               ${chosen.length && st.activity ? `Xếp lịch cho ${chosen.length} người` : 'Chọn nghệ sĩ và hoạt động'}
             </button>
+            </div>
             <section>
               <div class="mb-2 flex items-center justify-between">
                 <h3 class="section-title">Lịch sắp tới</h3>

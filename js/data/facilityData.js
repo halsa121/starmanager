@@ -8,8 +8,8 @@
      need: điều kiện để chuyển lên cấp này (debuted, fans, rooms = tổng cấp 4 loại phòng tập, days, jobs, rep, albums, awards) */
   D.OFFICES = [
     { level: 1, name: 'Tầng hầm ẩm thấp', rent: 8 * TR, capacity: 2, trainees: 4, sets: 1, buyName: 'Mua lại tầng hầm', price: 0.9 * TY, desc: 'Tường loang nước, đèn chập chờn, nhưng là nơi giấc mơ bắt đầu.' },
-    { level: 2, name: 'Nhà ống cũ trong hẻm', rent: 14 * TR, capacity: 3, trainees: 6, sets: 1, buyName: 'Mua nhà ống trong hẻm', price: 1.8 * TY, desc: 'Cuối cùng cũng có cửa sổ và nắng sớm.', need: { debuted: 1, fans: 3000, rooms: 6, days: 60 } },
-    { level: 3, name: 'Nhà phố mặt tiền', rent: 22 * TR, capacity: 5, trainees: 8, sets: 1, buyName: 'Mua nhà phố mặt tiền', price: 3.2 * TY, desc: 'Nằm ngay mặt đường, ai đi qua cũng thấy biển tên.', need: { debuted: 2, fans: 20000, rooms: 10, jobs: 20 } },
+    { level: 2, name: 'Tầng hầm mới sửa', rent: 12 * TR, capacity: 3, trainees: 6, sets: 1, buyName: 'Mua tầng hầm đã sửa', price: 1.4 * TY, desc: 'Tường chống thấm, sơn mới, đèn sáng. Vẫn dưới lòng đất nhưng đã ra dáng công ty.', need: { debuted: 1, fans: 3000, rooms: 6, days: 60 } },
+    { level: 3, name: 'Nhà phố mặt tiền', rent: 22 * TR, capacity: 5, trainees: 8, sets: 1, buyName: 'Mua nhà phố mặt tiền', price: 3.2 * TY, desc: 'Rời tầng hầm, lên hẳn mặt đường. Có cửa sổ, nắng sớm và biển tên ai cũng thấy.', need: { debuted: 2, fans: 20000, rooms: 10, jobs: 20 } },
     { level: 4, name: 'Nhà phố thông hai căn', rent: 34 * TR, capacity: 6, trainees: 10, sets: 2, buyName: 'Mua hai căn nhà phố', price: 4.8 * TY, desc: 'Đập tường thông hai căn, mỗi bộ môn có hai phòng tập.', need: { debuted: 3, fans: 100000, rooms: 14, jobs: 60, rep: 35 } },
     { level: 5, name: 'Tòa văn phòng nhỏ', rent: 48 * TR, capacity: 8, trainees: 13, sets: 2, buyName: 'Mua tòa văn phòng nhỏ', price: 7 * TY, desc: 'Có thang máy, sảnh đón khách và chỗ cho đội quản lý.', need: { debuted: 4, fans: 220000, rooms: 18, albums: 2, rep: 45 } },
     { level: 6, name: 'Tòa văn phòng kính', rent: 65 * TR, capacity: 9, trainees: 16, sets: 2, buyName: 'Mua tòa văn phòng kính', price: 9.5 * TY, desc: 'Mặt kính sáng bóng, fan hay đứng chụp ảnh check-in.', need: { debuted: 5, fans: 450000, rooms: 22, jobs: 150, rep: 55 } },
@@ -19,6 +19,7 @@
     { level: 10, name: 'Tháp giải trí Ngôi Sao', rent: 180 * TR, capacity: 15, trainees: 30, sets: 3, buyName: 'Mua tòa tháp', price: 35 * TY, desc: 'Biểu tượng của làng giải trí, sáng đèn suốt đêm.', need: { debuted: 12, fans: 3000000, rooms: 38, jobs: 700, awards: 6, rep: 88 } },
   ];
   D.OFFICE_MAX = D.OFFICES.length;
+  D.BASEMENT_MAX = 2;      // cấp 1–2 còn ở tầng hầm, từ cấp 3 mới lên mặt đất
   D.OFFICE_FROM_OLD = { 1: 1, 2: 3, 3: 5, 4: 7, 5: 10 }; // bản lưu cũ chỉ có 5 cấp
   D.START_PICKS = 2;       // số thực tập sinh chọn lúc lập công ty
   D.MOVE_FEE_MONTHS = 3;   // chuyển tới nơi thuê mới: đặt cọc 3 tháng tiền thuê

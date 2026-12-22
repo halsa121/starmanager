@@ -37,9 +37,9 @@ js/
   data/nameData.js            ← tên và quê quán (Việt Nam, Hàn, Nhật, Thái, Trung, Mỹ)
   sprites/aseprite.js         ← nạp PNG Aseprite theo manifest
   sprites/characterRenderer.js← nhân vật chibi pixel 32×48 (dự phòng) + hoạt ảnh thở/chớp mắt
-  sprites/roomRenderer.js     ← 6 phòng công ty 288×192, thiết bị phòng tập đổi theo 10 cấp
+  sprites/roomRenderer.js     ← 6 phòng công ty 288×192; phòng CEO, phòng nghỉ đổi theo cấp công ty, phòng tập đổi theo cấp thiết bị
   sprites/streetRenderer.js   ← con phố có xe và người qua lại, mặt tiền trụ sở 10 cấp
-  sprites/buildingRenderer.js ← bản đồ công ty: tầng hầm nhìn từ trên xuống, từ cấp 2 là mặt cắt dọc
+  sprites/buildingRenderer.js ← bản đồ công ty: tầng hầm nhìn từ trên xuống, từ cấp 3 là mặt cắt dọc
   sprites/pixelIcons.js       ← bộ icon pixel 16×16 vẽ tay thay emoji
   sprites/icons.js            ← icon ứng dụng 12×12 + hình nền điện thoại
   systems/artists.js          ← tạo nghệ sĩ, tập luyện, sức khỏe, thân thiết, ra mắt
@@ -59,6 +59,7 @@ tools/sprite-exporter.html    ← xuất sprite sheet mẫu đúng quy cách đ�
 |---|---|
 | Vốn ban đầu | 100.000.000 ₫ |
 | Trụ sở cấp 1 | Tầng hầm ẩm thấp, 8.000.000 ₫/tháng, tối đa 2 nghệ sĩ và 4 thực tập sinh |
+| Trụ sở cấp 2 → 3 | Cấp 2 vẫn là tầng hầm (đã sửa sang), từ cấp 3 mới lên mặt đất |
 | Trụ sở cấp 10 | Tối đa 15 nghệ sĩ và 30 thực tập sinh, mỗi môn 3 phòng tập |
 | Phòng | Mỗi phòng tập 5 người, phòng nghỉ 15 người; phòng tập nâng tới cấp 10 (+2,5% cơ hội lên điểm mỗi cấp) |
 | Thời gian | 07:00 → 22:00, x1 = 0,6 giây thật mỗi phút; có Dừng, x1, x2, x4, x8, Qua ngày |

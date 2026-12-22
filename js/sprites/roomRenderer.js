@@ -6,6 +6,7 @@
   let RW = 288, RH = 192, YT = 0; // YT: mép trên của tường (âm khi cảnh cao hơn, vd. phòng nghỉ)
   const FY = 126; // mép trên của sàn
 
+
   let ctx;
   const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   const px = (x, y, c) => r(x, y, 1, 1, c);
@@ -83,6 +84,10 @@
       r(0, FY + 30, RW, 1, tone(fl, -0.13));
       for (let k = 0; k * 190 < RW; k++) { let x = 118 + k * 190, y = FY + 8; for (let i = 0; i < 16; i++) { px(x, y, tone(fl, -0.4)); x += i % 3 ? 1 : 2; y += rnd() < 0.5 ? 1 : 0; } }
     } else {
+      if (t.marble) { // đá hoa cương
+        for (let y = FY, j = 0; y < RH; y += 13, j++) for (let x = (j % 2) * -18; x < RW; x += 36) { r(x, y, 36, 13, (x / 18 + j) % 4 ? tone(fl, 0.25) : tone(fl, -0.06)); r(x, y, 36, 1, '#FFFFFF'); r(x, y, 1, 13, tone(fl, -0.14)); line(x + 6, y + 3, x + 18, y + 8, tone(fl, -0.09)); }
+        r(0, FY - 5, RW, 1, '#F0C24E');
+      } else
       // sàn gỗ: ván so le, nhiều sắc độ, vân nhẹ
       for (let y = FY; y < RH; y += 11) {
         let x = -Math.floor(rnd() * 40);
@@ -98,7 +103,7 @@
     }
     r(0, FY, RW, 3, 'rgba(70,40,60,.12)'); r(0, FY + 3, RW, 2, 'rgba(70,40,60,.06)');
     ctx.save(); ctx.translate(0, YT);
-    if (lvl <= 1) basement(wall); else if (raw) bareCeiling(); else ceiling(wall, lvl);
+    if (lvl <= 2) basement(wall, lvl > 1); else if (raw) bareCeiling(); else ceiling(wall, lvl);
     ctx.restore();
   }
   /* Tường xi măng: mảng gạch lộ, vết nứt, vệt ố */
@@ -116,7 +121,13 @@
     for (let x = 30; x < RW; x += 288) { box(x + 84, 9, 58, 5, '#FFFFFF', { rad: 1, d: 1 }); glow(x + 113, 14, 20, '235,245,255'); }
   }
   /* Tầng hầm ẩm thấp: ống nước rỉ sét, vệt nước rỉ, bóng đèn treo */
-  function basement(wall) {
+  function basement(wall, dry) {
+    if (dry) { // cấp 2: đã sơn trần, bọc ống, thay đèn tuýp
+      r(0, 0, RW, 7, '#EDE8E0'); r(0, 7, RW, 1, '#B9B0A8'); r(0, 9, RW, 5, '#D6DEE6'); r(0, 9, RW, 1, '#FFFFFF'); r(0, 13, RW, 1, '#9FACBA'); r(0, 14, RW, 1, 'rgba(70,40,60,.12)');
+      for (let x = 34; x < RW; x += 70) box(x, 7, 6, 9, '#B4C0CC', { rad: 2, d: 1 });
+      for (let x = 60; x < RW; x += 150) { r(x + 8, 14, 1, 5, '#8E96AE'); r(x + 50, 14, 1, 5, '#8E96AE'); box(x, 19, 58, 5, '#FFFFFF', { rad: 1, d: 1 }); glow(x + 29, 24, 22, '255,248,220'); }
+      return;
+    }
     r(0, 0, RW, 6, '#A39894'); r(0, 6, RW, 1, '#7E736F');
     r(0, 9, RW, 6, '#B9ABA3'); r(0, 9, RW, 1, '#D6CAC2'); r(0, 13, RW, 2, '#988A82'); r(0, 15, RW, 1, 'rgba(70,40,60,.16)');
     for (let x = 34; x < RW; x += 70) { box(x, 7, 7, 10, '#A8968C', { rad: 2, d: 1 }); r(x + 1, 17, 1, 6 + (x % 9), '#A97860'); }
@@ -136,20 +147,20 @@
   }
   /* Cửa sổ có rèm. Tầng hầm nhìn ra bãi cỏ, tầng cao nhìn ra phố */
   function windowAt(x, y, w, h, lvl, cloth = '#FFD6DE', fit = 10) {
-    if (lvl <= 1) { y = 22; h = 24; }
+    if (lvl <= 2) { y = 22; h = 24; }
     box(x, y, w, h, '#FFFDF8', { rad: 3, line: '#B59C96' });
     const X = x + 3, Yy = y + 3, w2 = w - 6, h2 = h - 6;
     fade(X, Yy, w2, h2, ['#BFE2FA', '#D3ECFC', '#E8F6FE']);
     ctx.save(); ctx.beginPath(); ctx.rect(X, Yy, w2, h2); ctx.clip();
     blob(X + w2 * 0.28, Yy + 6, 6, 2, '#FFFFFF'); blob(X + w2 * 0.28 + 5, Yy + 5, 4, 2, '#FFFFFF');
-    if (lvl <= 1) { blob(X + 9, Yy + h2, 13, 5, '#A9DBA2'); blob(X + w2 - 8, Yy + h2, 15, 6, '#93CF95'); for (let k = X + 3; k < X + w2; k += 7) { px(k, Yy + h2 - 6, k % 2 ? '#F7A3C2' : '#FFE48A'); } }
+    if (lvl <= 2) { blob(X + 9, Yy + h2, 13, 5, '#A9DBA2'); blob(X + w2 - 8, Yy + h2, 15, 6, '#93CF95'); for (let k = X + 3; k < X + w2; k += 7) { px(k, Yy + h2 - 6, k % 2 ? '#F7A3C2' : '#FFE48A'); } }
     else {
       [[2, 0.42, '#C9D3EE'], [12, 0.6, '#B8C5E8'], [23, 0.36, '#C9D3EE'], [33, 0.52, '#AEBDE4'], [44, 0.4, '#C2CDEC'], [54, 0.62, '#B8C5E8']].forEach(([dx, k, c]) => { const bh = Math.round(h2 * k * (lvl >= 4 ? 0.7 : 1)); shape(X + dx, Yy + h2 - bh, 9, bh + 3, 2, c); for (let q = Yy + h2 - bh + 3; q < Yy + h2 - 1; q += 4) { px(X + dx + 2, q, '#FFF3C4'); px(X + dx + 6, q, '#FFF3C4'); } });
       blob(X + w2 / 2, Yy + h2 + 2, w2 / 2, 5, '#A9DBA2');
     }
     ctx.restore();
     r(x + w / 2 - 1, y + 2, 2, h - 4, '#FFFDF8'); r(x + w / 2 + 1, y + 3, 1, h - 6, 'rgba(120,100,120,.2)');
-    if (lvl > 1) { r(x + 2, y + h * 0.42, w - 4, 2, '#FFFDF8'); }
+    if (lvl > 2) { r(x + 2, y + h * 0.42, w - 4, 2, '#FFFDF8'); }
     // rèm vải mềm
     if (lvl > 1 && fit >= 3) {
       [[x - 6, 1], [x + w - 7, -1]].forEach(([cx]) => { shape(cx, y - 3, 13, h + 6, 4, tone(cloth, -0.32)); shape(cx + 1, y - 2, 11, h + 4, 3, cloth); r(cx + 3, y, 1, h - 1, tone(cloth, 0.5)); r(cx + 7, y, 1, h, tone(cloth, -0.14)); r(cx + 1, y + h * 0.62, 11, 2, tone(cloth, -0.25)); });
@@ -181,9 +192,6 @@
   /* Thùng gỗ, thùng các-tông thay ghế lúc mới lập nghiệp */
   function crate(x, y) { shadow(x + 14, y + 25, 18); box(x, y, 28, 24, '#C99A72', { rad: 1, d: 2 }); r(x + 2, y + 7, 24, 1, '#A8744E'); r(x + 2, y + 15, 24, 1, '#A8744E'); r(x + 5, y + 2, 2, 20, '#B98962'); r(x + 21, y + 2, 2, 20, '#B98962'); box(x + 5, y - 11, 18, 12, '#D9B088', { rad: 1, d: 1 }); r(x + 13, y - 10, 2, 10, '#EDE3B8'); }
   function poly3(x0, y0, x1, y1, x2, y2, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.fill(); }
-  /* Phòng CEO, phòng nghỉ: hoàn thiện dần theo cấp trụ sở */
-  const OFFICE_FIT = (lvl) => (lvl <= 1 ? 2 : lvl <= 3 ? 5 : 10);
-
   function sofaSet(c) {
     // sofa phồng
     shadow(74, 134, 60, 4);
@@ -191,16 +199,6 @@
     box(26, 104, 48, 18, c[1], { rad: 6, d: 3 }); box(74, 104, 48, 18, c[1], { rad: 6, d: 3 });
     box(14, 94, 20, 34, c[2], { rad: 8, d: 3 }); box(114, 94, 20, 34, c[2], { rad: 8, d: 3 }); box(24, 118, 100, 11, c[3], { rad: 4 }); r(26, 129, 6, 5, '#A8744E'); r(116, 129, 6, 5, '#A8744E');
     box(37, 90, 20, 19, '#FFE48A', { rad: 5 }); star(47, 99, 1, '#FFFFFF'); box(90, 90, 20, 19, '#A9D6FF', { rad: 5 }); heart(98, 98, '#FFFFFF');
-  }
-  function tvCorner() {
-    // đèn cây
-    shadow(147, 135, 12); glow(147, 66, 30); r(146, 72, 3, 60, '#C98F66'); box(138, 131, 19, 5, '#C98F66', { rad: 2, d: 1 }); for (let i = 0; i < 17; i++) { const w = 13 + Math.round(i * 0.7); r(147 - w / 2 - 1, 56 + i, w + 3, 1, '#D9A87C'); r(147 - w / 2, 56 + i, w + 1, 1, i < 2 ? '#FFFFFF' : '#FFF1C0'); } r(134, 73, 27, 1, '#D9A87C');
-    // TV + kệ
-    shadow(198, 134, 42); box(160, 102, 76, 30, '#D9A47A', { rad: 4, d: 3 }); shape(165, 108, 20, 17, 2, '#B87F58'); shape(211, 108, 20, 17, 2, '#B87F58'); shape(166, 109, 18, 15, 2, '#E9BD94'); shape(212, 109, 18, 15, 2, '#E9BD94'); shape(190, 108, 16, 17, 2, '#8F6248'); r(192, 115, 4, 10, '#F08A92'); r(196, 113, 3, 12, '#8FB4E4'); r(199, 116, 4, 9, '#FFD98A');
-    box(166, 54, 64, 42, '#7D7390', { rad: 5 }); fade(170, 58, 56, 33, ['#A9CFF6', '#BFDDFA', '#FFD9DE']); blob(198, 90, 20, 5, '#F7A3C2'); star(198, 74, 2, '#FFFFFF'); r(173, 60, 14, 1, '#FFFFFF'); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.moveTo(206, 58); ctx.lineTo(218, 58); ctx.lineTo(200, 91); ctx.lineTo(188, 91); ctx.fill(); box(188, 96, 20, 6, '#7D7390', { rad: 2, d: 1 });
-    // tủ lạnh dán nam châm
-    shadow(261, 134, 21); box(243, 44, 37, 88, '#F4FAFF', { rad: 6, d: 3, line: '#94A6BE' }); r(244, 76, 35, 1, '#B9C9DC'); r(244, 77, 35, 1, '#FFFFFF'); box(271, 56, 4, 14, '#B9C9DC', { rad: 2, d: 1 }); box(271, 84, 4, 18, '#B9C9DC', { rad: 2, d: 1 });
-    shape(249, 52, 10, 10, 1, '#FFE48A'); r(251, 55, 6, 1, '#C9A24C'); heart(262, 60, '#F08A92'); star(256, 68, 1, '#A993D8'); shape(250, 86, 12, 14, 1, '#FFFFFF'); shape(251, 87, 10, 9, 0, '#BFEACD'); r(252, 98, 8, 1, '#C9B9C0');
   }
   /* Quầy nước, bàn ăn nhẹ và máy bán hàng */
   function pantry(lvl) {
@@ -218,33 +216,199 @@
   /* Kệ truyện, cúp và đĩa */
   function shelf(x) { shadow(x + 26, 134, 28); box(x, 56, 52, 76, '#C99A72', { rad: 4, d: 3 }); [62, 85, 108].forEach((y, j) => { shape(x + 4, y, 44, 19, 2, '#8F6248'); for (let i = 0; i < 9; i++) { if (j === 1 && i > 4) break; const h = 11 + ((i * 5 + j) % 4); shape(x + 6 + i * 4.6, y + 18 - h, 4, h, 1, ['#F08A92', '#8FB4E4', '#FFD98A', '#96D2AE', '#C5B2F2'][(i + j) % 5]); } }); box(x + 34, 91, 10, 8, '#FFD35C', { rad: 2, d: 1 }); r(x + 38, 99, 2, 4, '#D9A23C'); }
 
+  /* ================= PHÒNG CEO & PHÒNG NGHỈ: mỗi cấp trụ sở một diện mạo ================= */
+  const CEO_T = [null,
+    { wall: '#FFF1CE', panel: '#F6E2BC', floor: '#D8AC82' }, { wall: '#ECE9D6', panel: '#C6D6C2', floor: '#C4A48A' },
+    { wall: '#FFF1CE', panel: '#F3DDB2', floor: '#D8AC82' }, { wall: '#FFE9DC', panel: '#F6CDBB', floor: '#D3A27C' },
+    { wall: '#E6F3E6', panel: '#BCDCC4', floor: '#CF9F78' }, { wall: '#E6F0FA', panel: '#C3D8EC', floor: '#D9C3A8' },
+    { wall: '#F0E8FC', panel: '#D3C3EE', floor: '#C69A7C' }, { wall: '#FFE6EC', panel: '#EFB4C5', floor: '#BD8A6E' },
+    { wall: '#DCEAE6', panel: '#86B8AE', floor: '#A8745A' }, { wall: '#FFF6DC', panel: '#EDD08E', floor: '#EFE6DC', marble: true }];
+  const LOUNGE_T = [null,
+    { wall: '#E1F5E9', panel: '#C9EBD6', floor: '#D3AE84' }, { wall: '#EDE8D8', panel: '#D8CBB2', floor: '#C4A48A' },
+    { wall: '#E9F4E4', panel: '#CBE4C2', floor: '#D3AE84' }, { wall: '#E1F5E9', panel: '#BFE6CF', floor: '#D3AE84' },
+    { wall: '#FFF0DC', panel: '#FAD3AC', floor: '#CDA07A' }, { wall: '#E4F1FB', panel: '#BCD9EF', floor: '#D9C3A8' },
+    { wall: '#F3E8FB', panel: '#D9C2EE', floor: '#C69A7C' }, { wall: '#FFE4EE', panel: '#F2B2CB', floor: '#B98BB0' },
+    { wall: '#DDF0EE', panel: '#93CDC4', floor: '#B98468' }, { wall: '#FFF5DC', panel: '#EFD294', floor: '#EFE6DC', marble: true }];
+  /* Độ hoàn thiện: cấp 1 xi măng loang lổ · 2–3 sơn mới, sàn gỗ · từ 4 giấy dán tường */
+  const OFFICE_FIT = (lvl) => (lvl <= 1 ? 2 : lvl <= 3 ? 5 : 10);
+
+  /* Cửa kính lớn nhìn ra thành phố */
+  function bigWindow(x, y, w, h, gold) {
+    const ln = gold ? '#C79A3E' : '#8E96AE', fr = gold ? '#F6DE9C' : '#F4F7FC';
+    box(x, y, w, h, fr, { rad: 3, line: ln }); const X = x + 3, Y = y + 3, w2 = w - 6, h2 = h - 6;
+    fade(X, Y, w2, h2, gold ? ['#FFC9A8', '#FFD9B8', '#FFE9CC', '#FFF4DE'] : ['#A9D4F7', '#BFE0FA', '#D8EDFC', '#EFF8FE']);
+    ctx.save(); ctx.beginPath(); ctx.rect(X, Y, w2, h2); ctx.clip();
+    if (gold) { blob(X + w2 * 0.76, Y + 16, 10, 10, '#FFF3C4'); blob(X + w2 * 0.76, Y + 16, 7, 7, '#FFE08A'); }
+    blob(X + w2 * 0.22, Y + 10, 9, 3, '#FFFFFF'); blob(X + w2 * 0.22 + 8, Y + 8, 7, 3, '#FFFFFF');
+    const far = gold ? '#E7B9A6' : '#B5CBEA', near = gold ? ['#C98F92', '#B87F8C', '#D9A29A'] : ['#8FA9D8', '#A3B9E2', '#7F9BCF'];
+    for (let i = 0, q = X - 3; q < X + w2; i++, q += 11) { const bh = 14 + (i * 7 % 5) * 4; r(q, Y + h2 - bh - 8, 10, bh + 8, far); }
+    for (let i = 0, q = X - 6; q < X + w2; i++, q += 15) { const bh = 12 + (i * 5 % 4) * 7; const c = near[i % 3]; shape(q, Y + h2 - bh, 13, bh + 3, 1, c); for (let yy = Y + h2 - bh + 3; yy < Y + h2 - 1; yy += 4) for (let k = 0; k < 3; k++) if ((i + k + yy) % 3) px(q + 3 + k * 3, yy, '#FFF1B8'); if (i % 4 === 1) r(q + 6, Y + h2 - bh - 6, 1, 6, c); }
+    ctx.restore();
+    const n = Math.max(2, Math.round(w / 38)); for (let i = 1; i < n; i++) { r(x + (w * i) / n - 1, y + 2, 2, h - 4, fr); r(x + (w * i) / n + 1, y + 3, 1, h - 6, 'rgba(90,90,120,.2)'); }
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.moveTo(X + w2 * 0.35, Y); ctx.lineTo(X + w2 * 0.5, Y); ctx.lineTo(X + w2 * 0.3, Y + h2); ctx.lineTo(X + w2 * 0.15, Y + h2); ctx.fill();
+  }
+  function drapes(x, y, w, h, c) { [[x - 5, 1], [x + w - 7, -1]].forEach(([q]) => { for (let i = 0; i < 3; i++) box(q + i * 4, y - 2, 5, h + 8 + (i % 2) * 2, i % 2 ? c : tone(c, -0.08), { rad: 1, d: 1 }); r(q, y + h * 0.62, 13, 2, '#F0C860'); }); box(x - 9, y - 6, w + 18, 4, '#C99A5A', { rad: 2, d: 1 }); }
+  /* Đèn chùm pha lê */
+  function chandelier(cx, y, k = 1) {
+    glow(cx, y + 16, 46 * k, '255,226,150'); r(cx, 0, 1, y, '#C79A3E'); box(cx - 3, y - 2, 7, 5, '#F0C860', { rad: 2, d: 1 });
+    [[-24, 10], [-13, 13], [0, 15], [13, 13], [24, 10]].forEach(([dx, dy]) => { line(cx, y + 3, cx + dx * k, y + dy, '#D9A83E'); r(cx + dx * k - 1, y + dy - 6, 3, 5, '#FFF6D8'); px(cx + dx * k, y + dy - 7, '#FFD76A'); blob(cx + dx * k, y + dy, 3, 1, '#F0C860'); r(cx + dx * k, y + dy + 2, 1, 3, '#CBE6F7'); px(cx + dx * k, y + dy + 5, '#FFFFFF'); });
+    blob(cx, y + 19, 5, 4, '#CBE6F7'); blob(cx, y + 18, 3, 2, '#F4FBFF');
+  }
+  function lampStand(x) { shadow(x, 135, 12); glow(x, 66, 28); r(x - 1, 72, 3, 60, '#C98F66'); box(x - 9, 131, 19, 5, '#C98F66', { rad: 2, d: 1 }); for (let i = 0; i < 17; i++) { const w = 13 + Math.round(i * 0.7); r(x - w / 2 - 1, 56 + i, w + 3, 1, '#D9A87C'); r(x - w / 2, 56 + i, w + 1, 1, i < 2 ? '#FFFFFF' : '#FFF1C0'); } }
+  function goldDisc(x, y) { frame(x, y, 26, 26, '#FFF8E6'); blob(x + 13, y + 13, 8, 8, '#C79A3E'); blob(x + 13, y + 13, 7, 7, '#FFD35C'); blob(x + 11, y + 11, 3, 2, '#FFF0B4'); blob(x + 13, y + 13, 2, 2, '#A9782E'); }
+  function cup(x, y, k = 1) { const c = '#FFD35C'; box(x, y, 9 * k, 8 * k, c, { rad: 2, d: 1 }); r(x - 2, y + 1, 2, 4, '#D9A23C'); r(x + 9 * k, y + 1, 2, 4, '#D9A23C'); r(x + 4 * k - 1, y + 8 * k, 3, 3, '#D9A23C'); r(x + 1, y + 8 * k + 3, 9 * k - 2, 2, '#8A5A48'); }
+  /* Tủ kính trưng cúp */
+  function trophyCase(x, y, w, h, wood = '#8B6A8E') {
+    shadow(x + w / 2, FY + 6, w / 2 + 4); box(x, y, w, h, wood, { rad: 4, d: 3 }); const n = 3, sh = (h - 14) / n;
+    for (let j = 0; j < n; j++) { const yy = y + 5 + j * sh; shape(x + 4, yy, w - 8, sh - 4, 2, '#FFF3D6'); glow(x + w / 2, yy + 5, 12); r(x + 4, yy + sh - 5, w - 8, 2, tone(wood, 0.35)); for (let i = 0; i * 17 + 14 < w - 6; i++) (i + j) % 3 === 2 ? star(x + 13 + i * 17, yy + sh - 13, 1, '#A993D8') : cup(x + 8 + i * 17, yy + sh - 18); }
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.moveTo(x + 8, y + 5); ctx.lineTo(x + 18, y + 5); ctx.lineTo(x + 10, y + h - 12); ctx.lineTo(x + 4, y + h - 12); ctx.fill();
+  }
+  function aquarium(x, y, w, h) {
+    shadow(x + w / 2, FY + 8, w / 2 + 3); box(x, y + h, w, FY + 7 - y - h, '#8A5A48', { rad: 3, d: 3 }); r(x + w / 2, y + h + 5, 1, FY - y - h - 4, '#6B4436');
+    box(x, y, w, h, '#5F86BF', { rad: 3 }); fade(x + 3, y + 4, w - 6, h - 8, ['#BFEAF7', '#9ADBF0', '#7CC6E6', '#69B3DB']); r(x + 3, y + h - 9, w - 6, 5, '#F2DDA8');
+    for (let i = 0; i * 17 + 10 < w; i++) { const q = x + 9 + i * 17; for (let k = 0; k < 11; k++) px(q + Math.round(Math.sin(k * 0.8) * 1.5), y + h - 9 - k, i % 2 ? '#5DB87E' : '#F08AA8'); }
+    [[0.3, 0.35, '#FFB36A'], [0.62, 0.5, '#F0808C'], [0.78, 0.28, '#FFE48A'], [0.45, 0.6, '#A993D8']].forEach(([a, b, c]) => { const fx = x + w * a, fy = y + h * b; blob(fx, fy, 4, 2, c); r(fx - 6, fy - 2, 2, 5, c); px(fx + 2, fy - 1, '#3E3038'); }); [[0.2, 0.3], [0.21, 0.2], [0.7, 0.2]].forEach(([a, b]) => px(x + w * a, y + h * b, '#FFFFFF'));
+    r(x + 5, y + 5, 1, h - 16, 'rgba(255,255,255,.7)');
+  }
+
+  /* ----- Phòng CEO ----- */
+  const CHAIR = [null, null, '#9FB3A4', '#9FBFEA', '#A993D8', '#A993D8', '#5F6F96', '#5F6F96', '#D9566E', '#8F5A44', '#F0C24E'];
+  function bossChair(lvl) {
+    if (lvl <= 1) { box(140, 74, 26, 22, '#E98A8A', { rad: 4 }); [146, 152, 158].forEach((x) => r(x, 78, 2, 12, '#C96A72')); return; } // ghế nhựa đỏ
+    const c = CHAIR[lvl], top = lvl >= 9 ? 52 : lvl >= 6 ? 58 : 66;
+    box(136, top, 34, 112 - top, c, { rad: 9, d: 3 }); shape(141, top + 6, 24, 26, 6, tone(c, 0.2)); [[148, 14], [157, 14], [148, 24], [157, 24]].forEach(([x, y]) => px(x, top + y, tone(c, -0.3)));
+    if (lvl >= 9) { box(132, top - 3, 42, 6, '#F6D36A', { rad: 3, d: 1 }); star(153, top - 6, 2, '#F6D36A'); }
+  }
+  function bossDesk(lvl) {
+    shadow(152, 140, 58, 4);
+    if (lvl <= 1) { // tấm ván kê trên hai thùng gỗ
+      crate(104, 112); crate(172, 112); r(112, 101, 14, 11, '#A79F9D'); r(180, 101, 14, 11, '#A79F9D'); box(96, 102, 112, 7, '#C09070', { rad: 1, d: 2 }); r(110, 104, 40, 1, '#A8744E'); r(160, 105, 32, 1, '#A8744E');
+    } else {
+      const S = lvl === 2 ? ['#D9B690', '#EACBA6'] : lvl === 3 ? ['#D2A06E', '#E8BE92'] : lvl <= 5 ? ['#C98F66', '#E3B188'] : lvl <= 7 ? ['#E9EDF5', '#FFFFFF'] : lvl === 8 ? ['#B8788A', '#E6AFBE'] : lvl === 9 ? ['#7A4A3C', '#A46A50'] : ['#FFF6E2', '#FFFFFF'];
+      if (lvl <= 3) { [106, 188].forEach((x) => { box(x, 106, 8, 33, S[0], { rad: 1, d: 2 }); }); if (lvl === 3) { box(160, 106, 32, 24, S[0], { rad: 2 }); r(163, 117, 26, 1, tone(S[0], -0.3)); r(174, 111, 5, 2, '#FFD98A'); r(174, 122, 5, 2, '#FFD98A'); } }
+      else { box(104, 106, 96, 34, S[0], { rad: 4, d: 3 }); const a = tone(S[0], -0.15), b = tone(S[0], 0.12); [[110, 38], [156, 38]].forEach(([x, w]) => { shape(x, 112, w, 21, 3, a); shape(x + 1, 113, w - 2, 19, 2, b); }); blob(129, 122, 2, 1, '#FFD98A'); blob(175, 122, 2, 1, '#FFD98A'); }
+      if (lvl >= 9) { r(105, 108, 94, 2, '#F0C24E'); r(105, 136, 94, 2, '#F0C24E'); star(152, 122, 2, '#F0C24E'); }
+      box(98, 98, 108, 11, S[1], { rad: lvl <= 3 ? 2 : 4, d: 3 });
+    }
+    // máy tính: cũ → laptop → hai màn hình
+    if (lvl <= 1) { box(136, 78, 32, 23, '#D8D0C2', { rad: 2 }); shape(140, 81, 24, 15, 1, '#7FA08E'); r(142, 84, 12, 1, '#CDE8D2'); r(142, 87, 8, 1, '#CDE8D2'); r(146, 100, 12, 2, '#B9B0A2'); }
+    else if (lvl >= 7) { [[118, '#D6ECFF'], [154, '#FFE1EC']].forEach(([x, c], i) => { box(x, 74, 34, 23, '#5E5A70', { rad: 3 }); shape(x + 3, 77, 28, 16, 1, c); if (i) star(x + 17, 85, 2, '#F0808C'); else [4, 8, 6, 11, 9].forEach((h, k) => r(x + 6 + k * 5, 91 - h, 3, h, '#7DB7E8')); r(x + 14, 97, 6, 2, '#5E5A70'); }); }
+    else { box(134, 78, 38, 24, '#8B849C', { rad: 4 }); shape(137, 81, 32, 17, 2, '#D6ECFF'); star(153, 89, 2, '#FFFFFF'); r(139, 82, 8, 1, '#FFFFFF'); box(130, 100, 46, 4, '#B9B2C6', { rad: 2, d: 1 }); }
+    if (lvl <= 1) { box(176, 91, 9, 11, '#F4F0E8', { rad: 1, d: 1 }); r(178, 88, 5, 3, '#F0808C'); r(106, 98, 18, 4, '#FFFDF8'); r(108, 95, 15, 3, '#EDE3C8'); return; } // mì ly và xấp hồ sơ
+    mug(190, 88, lvl >= 9 ? '#FFE9A8' : '#FFFFFF'); box(102, 91, 14, 7, '#FFFDF8', { rad: 1, d: 1 }); r(104, 94, 9, 1, '#D8C6C8');
+    if (lvl >= 5 && lvl <= 6) { r(180, 84, 2, 14, '#6F8F7C'); box(174, 78, 14, 7, '#7FBF9A', { rad: 3, d: 1 }); glow(181, 88, 10); }
+  }
+  const BOOK = ['#F08A92', '#8FB4E4', '#FFD98A', '#96D2AE', '#C5B2F2', '#FFBFA8'];
+  function bookcase(x, w, wood) {
+    shadow(x + w / 2, FY + 5, w / 2 + 3); box(x, 40, w, 90, wood, { rad: 5, d: 3 });
+    [47, 68, 89, 109].forEach((y, j) => {
+      shape(x + 5, y, w - 10, 17, 2, tone(wood, -0.35)); r(x + 5, y + 16, w - 10, 2, tone(wood, 0.35));
+      if (j === 3) { for (let q = x + 7; q + 15 < x + w - 4; q += 18) box(q, 113, 15, 12, ['#FFD6DE', '#C4E3FF', '#FFE9A8', '#CDEBD6'][(q - x) / 18 | 0], { rad: 2 }); return; }
+      let q = x + 6; for (let i = 0; i < 30; i++) { const bw = 3 + ((i * 5 + j * 3) % 3), h = 11 + ((i * 7 + j * 2) % 4); if (q + bw > x + w - (j === 1 ? 19 : 6)) break; const c = BOOK[(i + j * 2) % 6]; shape(q, y + 16 - h, bw, h, 1, c); r(q, y + 18 - h, bw, 1, tone(c, 0.5)); q += bw + (i % 4 === 3 ? 2 : 0); }
+      if (j === 1) cup(x + w - 17, y + 3);
+    });
+    blob(x + 18, 36, 7, 5, '#6BBD88'); blob(x + 14, 34, 4, 3, '#8ED6A2'); blob(x + 23, 38, 4, 3, '#8ED6A2'); box(x + 12, 38, 13, 6, '#FFFFFF', { rad: 2, d: 1 });
+  }
+  /* Kệ sắt lắp ráp của tầng hầm sửa sang */
+  function rack(x) { shadow(x + 24, FY + 5, 27); [x, x + 45].forEach((q) => { r(q, 52, 3, 78, '#8E96AE'); r(q, 52, 1, 78, '#C3CADB'); }); [64, 86, 108, 128].forEach((y) => { r(x, y, 48, 3, '#A9B0C4'); r(x, y + 2, 48, 1, '#7F869C'); }); box(x + 5, 51, 18, 13, '#D9B088', { rad: 1, d: 1 }); r(x + 13, 52, 2, 11, '#EDE3B8'); [[28, '#F08A92'], [33, '#8FB4E4'], [38, '#FFD98A']].forEach(([q, c]) => box(x + q, 53, 5, 11, c, { rad: 1, d: 1 })); [5, 11, 17, 23].forEach((q, i) => box(x + q, 73 - (i % 2), 6, 13 + (i % 2), BOOK[i], { rad: 1, d: 1 })); mug(x + 33, 76); box(x + 5, 94, 38, 14, '#8FA9B8', { rad: 2 }); r(x + 20, 99, 8, 2, '#DCE6EC'); box(x + 8, 116, 30, 12, '#D9B088', { rad: 1 }); }
+  function drawCeo(lvl) {
+    shell(CEO_T[lvl], lvl, OFFICE_FIT(lvl));
+    // 1) cửa sổ
+    if (lvl <= 2) windowAt(202, 30, 62, 52, lvl, '#FFD0BE', OFFICE_FIT(lvl));
+    else if (lvl <= 4) windowAt(202, 30, 62, 52, lvl, lvl === 3 ? '#CDE6C6' : '#FFD0BE');
+    else if (lvl === 5) windowAt(192, 24, 82, 62, lvl, '#BCE0C8');
+    else if (lvl <= 7) bigWindow(182, 20, 98, 70);
+    else if (lvl === 8) { bigWindow(184, 20, 94, 70); drapes(184, 20, 94, 70, '#F08FA8'); }
+    else if (lvl === 9) { bigWindow(182, 18, 98, 74); drapes(182, 18, 98, 74, '#4F9C8E'); }
+    else { bigWindow(76, 16, 206, 78, true); drapes(76, 16, 206, 78, '#E8A93C'); }
+    // 2) mảng tường bên trái
+    if (lvl <= 1) { puddle(40, 176); crate(18, 126); crate(48, 130); box(24, 92, 20, 22, '#D9B088', { rad: 1 }); r(33, 93, 2, 20, '#EDE3B8'); }
+    else if (lvl === 2) rack(20);
+    else if (lvl <= 4) bookcase(22, 48, lvl === 3 ? '#D2A878' : '#C08C64');
+    else if (lvl <= 6) bookcase(12, 70, lvl === 5 ? '#B98A66' : '#C9B8A6');
+    else trophyCase(12, 34, lvl === 10 ? 52 : 68, 96, lvl === 7 ? '#8E7CC4' : lvl === 8 ? '#C9748E' : lvl === 9 ? '#7A4A3C' : '#D9A83E');
+    // 3) giữa tường
+    if (lvl <= 1) { box(84, 34, 38, 46, '#FFF1C8', { rad: 0, d: 0 }); star(103, 52, 2, '#F0808C'); r(91, 66, 24, 2, '#B98962'); r(95, 71, 16, 1, '#B98962'); [[80, 32], [116, 32], [80, 76], [116, 76]].forEach(([x, y]) => r(x, y, 10, 4, '#EDE3B8')); }
+    else if (lvl === 2) { box(86, 36, 32, 38, '#FFF1C8', { rad: 0, d: 0 }); star(102, 52, 2, '#F0808C'); r(93, 64, 18, 2, '#B98962'); wallClock(148, 46); }
+    else if (lvl === 3) { frame(88, 36, 36, 30, '#FFE0D6', () => star(106, 51, 2, '#F0B44C')); wallClock(150, 48); }
+    else if (lvl === 4) { frame(84, 28, 36, 30, '#FFE0D6', () => star(102, 43, 2, '#F0B44C')); frame(84, 64, 24, 20, '#DDF0FC', () => heart(94, 72, '#F08A92')); wallClock(150, 44); }
+    else if (lvl === 5) { frame(94, 26, 38, 32, '#FFE9C4', () => { star(113, 42, 2, '#F0B44C'); }); frame(94, 64, 38, 20, '#FFFDF6', () => { r(102, 70, 22, 1, '#8FB4E4'); r(105, 74, 16, 1, '#C9B9C0'); blob(121, 77, 2, 2, '#F0808C'); }); wallClock(158, 42); }
+    else if (lvl === 6) { box(94, 26, 74, 42, '#5E5A70', { rad: 3 }); fade(97, 29, 68, 35, ['#2F3A5C', '#3A4870']); [[102, 56], [114, 49], [126, 52], [138, 42], [156, 34]].forEach((q, i, A) => { if (i) line(...A[i - 1], ...q, '#7ED6A5', 2); blob(q[0], q[1], 2, 2, '#FFE48A'); }); }
+    else if (lvl === 7) { goldDisc(92, 26); goldDisc(121, 34); goldDisc(150, 26); }
+    else if (lvl === 8) { glow(134, 46, 34, '255,150,190'); star(134, 42, 2, '#FF7FA6'); box(94, 28, 80, 38, '#FFF6FA', { rad: 5, line: '#FF8FB4' }); [[110, 0], [134, 1], [158, 0]].forEach(([x, k]) => star(x, k ? 44 : 49, 2, k ? '#FF6F9C' : '#FFB3CB')); r(104, 58, 60, 2, '#FF8FB4'); }
+    else if (lvl === 9) { frame(94, 24, 76, 46, '#CFE6E0', () => { blob(116, 58, 20, 9, '#7FB8A6'); blob(148, 60, 22, 11, '#5F9C8C'); blob(150, 36, 5, 5, '#FFD98A'); r(99, 60, 66, 5, '#A9D6E8'); }); [84, 174].forEach((x) => { glow(x + 2, 40, 14); box(x, 38, 5, 9, '#F6DE9C', { rad: 2, d: 1 }); }); }
+    // 4) thảm, ghế, bàn
+    if (lvl >= 2) rug(152, 160, lvl === 2 ? 60 : lvl >= 8 ? 96 : 78, lvl === 2 ? 11 : lvl >= 8 ? 18 : 15, [null, null, ['#C9BFA8', '#DDD5C0'], ['#CDE3C4', '#E9F4E2', '#D8EBCF'], ['#F3B9BE', '#FFE3DC', '#F9CDCB'], ['#9CCDAA', '#DDF0E0', '#BCE0C6'], ['#A9C6E8', '#E6F0FA', '#C6DBF2'], ['#B9A2E4', '#EFE6FC', '#D3C3F2'], ['#D9566E', '#F6B8C6', '#E88A9E'], ['#3F7F74', '#D9B65A', '#5F9C8C'], ['#C23F54', '#F0C24E', '#D9566E']][lvl]);
+    bossChair(lvl); bossDesk(lvl);
+    // 5) góc phải
+    if (lvl <= 1) { shadow(262, 152, 14); box(250, 132, 24, 20, '#8FB4D8', { rad: 3 }); r(250, 136, 24, 2, '#6F93B8'); blob(262, 134, 9, 2, '#CFE6F4'); r(262, 60, 1, 4, '#9CC4DC'); r(262, 90, 1, 4, '#9CC4DC'); }
+    else if (lvl === 2) { shadow(262, 142, 15); r(260, 100, 4, 38, '#8E96AE'); box(250, 136, 24, 6, '#A9B0C4', { rad: 2, d: 1 }); blob(262, 88, 16, 16, '#7F869C'); blob(262, 88, 14, 14, '#EAF0F6'); for (let a = 0; a < 3; a++) { const t = a * 2.09; blob(262 + Math.cos(t) * 7, 88 + Math.sin(t) * 7, 5, 4, '#9ADBB2'); } blob(262, 88, 3, 3, '#7F869C'); }
+    else plant(256, 92, 2);
+    if (lvl >= 6) { plant(228, 90); if (lvl === 10) { shadow(80, 142, 13); box(70, 116, 20, 24, '#FFFFFF', { rad: 2 }); r(68, 113, 24, 4, '#F0C24E'); star(80, 102, 2, '#F0C24E'); r(79, 106, 3, 7, '#D9A23C'); } }
+    if (lvl === 5) fairy(14);
+    if (lvl >= 9) chandelier(152, 4, lvl === 10 ? 1 : 0.85);
+  }
+
+  /* ----- Phòng nghỉ: ghép từ các góc, mỗi góc vẽ trong ô rộng khoảng 144 ----- */
+  const C = {
+    // cấp 1: nệm cũ trên pallet, ti vi bóng đèn, thùng mì
+    pallet() { frame(94, 34, 28, 24, '#FFE0D6', () => heart(106, 45, '#F08A92')); shadow(72, 134, 58, 4); for (let i = 0; i < 6; i++) box(16 + i * 19, 122, 17, 10, '#B98962', { rad: 1 }); r(14, 119, 116, 4, '#C99A72'); box(18, 104, 108, 16, '#C6D3E8', { rad: 5, d: 3 }); for (let x = 28; x < 120; x += 12) r(x, 106, 3, 11, '#AFC0DC'); box(22, 95, 26, 12, '#F4EEE2', { rad: 5 }); box(82, 100, 40, 18, '#E9B08A', { rad: 4 }); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) r(84 + i * 9, 102 + j * 7, 9, 7, '#D98F78'); },
+    crt() { crate(34, 114); crate(64, 114); box(32, 70, 62, 44, '#8F7A6C', { rad: 5, d: 3 }); box(38, 75, 40, 32, '#5E5262', { rad: 6 }); fade(41, 78, 34, 26, ['#A9C6CF', '#C3D8DC']); for (let y = 79; y < 104; y += 3) r(41, y, 34, 1, 'rgba(255,255,255,.25)'); blob(86, 82, 3, 3, '#D9C6A8'); blob(86, 92, 3, 3, '#D9C6A8'); line(62, 69, 48, 48, '#7E736F'); line(62, 69, 78, 46, '#7E736F'); shadow(122, 134, 16); box(108, 100, 28, 32, '#7FA6CC', { rad: 3 }); box(106, 94, 32, 9, '#F4F8FC', { rad: 3 }); r(118, 91, 8, 3, '#7FA6CC'); },
+    noodles() { shadow(62, 142, 50); crate(24, 116); crate(82, 116); box(14, 106, 104, 7, '#C09070', { rad: 1 }); [[26, '#F08A92'], [42, '#FFD98A'], [58, '#96D2AE']].forEach(([x, c]) => { box(x, 94, 12, 12, '#FFFDF6', { rad: 2, d: 1 }); r(x + 1, 98, 10, 4, c); }); box(80, 90, 26, 16, '#D9B088', { rad: 1 }); r(84, 95, 18, 6, '#F08A92'); [10, 112].forEach((x) => { shadow(x + 9, 150, 11); box(x, 130, 19, 5, '#F0808C', { rad: 2, d: 1 }); r(x + 2, 135, 2, 14, '#C96A72'); r(x + 15, 135, 2, 14, '#C96A72'); }); r(60, 46, 1, 6, '#6A585C'); box(40, 40, 46, 26, '#FFFDF6', { rad: 0, d: 0 }); r(46, 47, 34, 1, '#8FB4E4'); r(46, 52, 28, 1, '#C9B9C0'); r(46, 57, 30, 1, '#C9B9C0'); },
+    // tủ lạnh mini, bếp điện (cấp 2)
+    miniKitchen() { shadow(66, 136, 56); box(12, 96, 78, 38, '#E3D6C0', { rad: 3, d: 3 }); r(50, 100, 1, 30, '#BFAE94'); r(42, 112, 5, 2, '#A9977E'); r(54, 112, 5, 2, '#A9977E'); box(8, 90, 86, 8, '#F6EEDD', { rad: 2 }); box(18, 82, 22, 8, '#5E5A70', { rad: 1 }); box(22, 72, 15, 11, '#C9D3DE', { rad: 3 }); r(36, 75, 6, 2, '#8E96AE'); r(27, 67, 1, 4, '#FFFFFF'); r(31, 65, 1, 5, '#FFFFFF'); mug(54, 80, '#FFD98A'); mug(70, 80, '#A9D6FF'); shadow(114, 136, 17); box(98, 82, 32, 52, '#F4FAFF', { rad: 4, d: 3 }); r(99, 100, 30, 1, '#B9C9DC'); box(122, 87, 3, 9, '#B9C9DC', { rad: 1, d: 0 }); box(122, 106, 3, 14, '#B9C9DC', { rad: 1, d: 0 }); heart(106, 88, '#F08A92'); box(14, 46, 66, 5, '#D9B690', { rad: 1, d: 1 }); [18, 30, 42, 56].forEach((x, i) => box(x, 36, 9, 10, ['#F7A3C2', '#A9D6FF', '#FFD98A', '#B6E8C8'][i], { rad: 2, d: 1 })); },
+    tv(size) { return () => { lampStand(14); const w = size; shadow(82, 134, 48); box(32, 104, 100, 28, size > 80 ? '#F4F7FC' : '#D9A47A', { rad: 4, d: 3 }); [38, 71, 104].forEach((x) => { shape(x, 110, 22, 14, 2, size > 80 ? '#DCE4F0' : '#B87F58'); }); r(76, 113, 3, 10, '#F08A92'); r(80, 111, 3, 12, '#8FB4E4'); r(84, 114, 3, 9, '#FFD98A'); const h = Math.round(w * 0.6), x = 82 - w / 2, y = 97 - h; box(x, y, w, h, '#6B6480', { rad: 4 }); fade(x + 3, y + 3, w - 6, h - 8, ['#A9CFF6', '#BFDDFA', '#FFD9DE']); blob(82, y + h - 8, w * 0.3, 4, '#F7A3C2'); star(82, y + h / 2 - 2, 2, '#FFFFFF'); box(72, 97, 20, 6, '#6B6480', { rad: 2, d: 1 }); }; },
+    // quầy cà phê
+    cafe(gold) { return () => { const a = gold ? '#FFF6E2' : '#B98A66', b = gold ? '#F0C24E' : '#FFF6E8'; box(10, 34, 122, 5, tone(a, -0.12), { rad: 1, d: 1 }); [16, 28, 40, 54, 68, 82, 96, 110].forEach((x, i) => box(x, 34 - 9 - (i % 3) * 2, 8, 9 + (i % 3) * 2, ['#F7A3C2', '#FFFFFF', '#A9D6FF', '#FFD98A', '#B6E8C8'][i % 5], { rad: 2, d: 1 })); box(16, 46, 46, 26, '#4E5A54', { rad: 2, line: '#8A6A50' }); [[21, 52, 22], [21, 57, 30], [21, 62, 18]].forEach(([x, y, w]) => r(x, y, w, 1, '#E8F0E4')); star(54, 53, 1, '#FFE48A');
+      shadow(72, 138, 62); box(8, 94, 128, 42, a, { rad: 4, d: 3 }); for (let x = 16; x < 126; x += 18) { shape(x, 102, 14, 26, 2, tone(a, -0.12)); shape(x + 1, 103, 12, 24, 1, tone(a, 0.12)); } if (gold) r(9, 97, 126, 2, '#F0C24E'); box(4, 86, 136, 9, b, { rad: 3, d: 3 });
+      box(72, 58, 36, 28, gold ? '#F0C24E' : '#D9566E', { rad: 4, d: 3 }); r(76, 62, 28, 5, '#EAF0F6'); shape(78, 71, 24, 13, 2, '#5E5262'); r(86, 72, 2, 4, '#C9C4D6'); r(94, 72, 2, 4, '#C9C4D6'); box(84, 78, 12, 7, '#FFFFFF', { rad: 2, d: 1 }); r(88, 52, 1, 4, '#FFFFFF'); r(94, 50, 1, 6, '#FFFFFF');
+      shape(16, 74, 34, 12, 4, 'rgba(210,235,250,.9)'); [[20, '#F08A92'], [30, '#FFD98A'], [40, '#C98F66']].forEach(([x, c]) => { blob(x + 2, 81, 4, 3, c); blob(x + 2, 79, 3, 1, '#FFFFFF'); }); mug(116, 76, '#FFC2D4');
+      [28, 66, 104].forEach((x) => { shadow(x + 7, 156, 10); box(x, 128, 16, 6, gold ? '#D9566E' : '#7FBF9A', { rad: 2, d: 1 }); r(x + 7, 134, 2, 19, '#8E96AE'); r(x + 2, 153, 12, 2, '#8E96AE'); }); }; },
+    // sân khấu karaoke đèn neon
+    karaoke() { glow(72, 56, 58, '255,140,200'); box(18, 26, 108, 60, '#5A4A86', { rad: 6, line: '#FF8FC0' }); fade(23, 31, 98, 50, ['#3F3568', '#5A4A92', '#8E63B0', '#E07FB4']); star(72, 48, 2, '#FFE48A'); [40, 104].forEach((x) => star(x, 42, 1, '#FFFFFF')); r(40, 64, 64, 3, '#FFFFFF'); r(40, 64, 28, 3, '#FFE48A'); r(48, 71, 48, 2, '#D6C8FA'); [[4, 88], [124, 88]].forEach(([x, y]) => { shadow(x + 9, 136, 12); box(x, y, 19, 46, '#6B6480', { rad: 3 }); blob(x + 9, y + 12, 6, 6, '#3F3A54'); blob(x + 9, y + 12, 3, 3, '#A79CBC'); blob(x + 9, y + 31, 7, 7, '#3F3A54'); blob(x + 9, y + 31, 4, 4, '#A79CBC'); }); blob(72, 140, 58, 10, '#8D74C4'); blob(72, 136, 58, 10, '#C7B2F2'); blob(72, 136, 50, 7, '#E2D6FB'); for (let a = 0; a < 18; a++) { const t = a / 18 * Math.PI; blob(72 + Math.cos(t) * 57, 139 + Math.sin(t) * 9, 1, 1, a % 2 ? '#FFE48A' : '#FFA9D6'); } r(72, 98, 2, 36, '#8E96AE'); ball(73, 95, 5, 5, '#6B6480'); r(66, 133, 14, 3, '#6B6480'); },
+    fish() { aquarium(12, 46, 118, 52); },
+    // đại dương cầm
+    piano() { shadow(72, 142, 58, 5); r(26, 108, 6, 34, '#3A3142'); r(110, 108, 6, 34, '#3A3142'); r(66, 112, 6, 28, '#3A3142'); blob(76, 90, 48, 17, '#2F2838'); box(18, 88, 106, 24, '#3F3650', { rad: 5, d: 4 }); ctx.fillStyle = '#4E4462'; ctx.beginPath(); ctx.moveTo(40, 88); ctx.lineTo(122, 88); ctx.lineTo(134, 42); ctx.lineTo(74, 50); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(60, 84); ctx.lineTo(82, 84); ctx.lineTo(104, 50); ctx.lineTo(90, 50); ctx.fill(); r(20, 98, 70, 7, '#FFFFFF'); for (let x = 23; x < 88; x += 5) r(x, 98, 2, 4, '#3A3142'); r(18, 95, 106, 1, '#F0C24E'); shadow(50, 156, 20); box(34, 136, 34, 8, '#C23F54', { rad: 3 }); r(38, 144, 3, 11, '#3A3142'); r(62, 144, 3, 11, '#3A3142'); [[18, 40], [30, 28]].forEach(([x, y]) => { r(x + 5, y, 2, 13, '#F0C24E'); blob(x + 3, y + 13, 4, 3, '#F0C24E'); r(x + 7, y, 4, 3, '#F0C24E'); }); },
+    // sofa: kiểu theo cấp
+    sofa(cols, wall) { return () => { wall && wall(); sofaSet(cols); }; },
+    shelves() { frame(20, 34, 40, 30, '#FFF1C0', () => star(40, 48, 2, '#F0B44C')); plant(18, 88, 2); plant(48, 88); shelf(82); },
+  };
+  const SOFA = { brown: ['#C9A07E', '#D9B694', '#B98C6A', '#A87A58'], green: ['#A9D3A6', '#C0E2BC', '#94C290', '#82B07E'], pink: ['#F5A9C2', '#F9BBD0', '#EC97B4', '#E48BAA'], blue: ['#9FBFEA', '#B7D0F2', '#8AAEDF', '#7A9DD0'], orange: ['#F6B37E', '#FBC99C', '#EB9F66', '#DB8E54'], navy: ['#7F9BCF', '#9BB3DE', '#6B88BE', '#5C78AE'], violet: ['#B9A2E4', '#CDBBF0', '#A68DD6', '#957BC8'], rose: ['#E8708E', '#F28FA8', '#D95C7C', '#C64C6C'], cream: ['#F2E6D2', '#FBF3E4', '#E4D4BA', '#D2BE9E'], gold: ['#F0C860', '#F8DA86', '#E0B448', '#C89A34'] };
+  const winAt = (cloth) => (lvl) => () => windowAt(38, 28, 60, 44, lvl, cloth, OFFICE_FIT(lvl));
+  const pane = (gold) => () => bigWindow(4, 20, 136, 56, gold);
+  /* Mỗi cấp: ba góc đầu hiện trong phòng, các góc sau chỉ thấy trên bản đồ tòa nhà */
+  function loungeCorners(lvl) {
+    const w = winAt, F = (c, wall) => C.sofa(SOFA[c], wall);
+    const drink = () => pantry(lvl);
+    return [null,
+      [C.pallet, C.crt, C.noodles],
+      [F('brown', w('#E6D8C0')(lvl)), C.tv(52), C.miniKitchen],
+      [F('green', w('#FFF1C8')(lvl)), C.tv(62), C.miniKitchen, C.shelves],
+      [F('pink', w('#FFF1C8')(lvl)), C.tv(68), drink, F('blue', w('#D6E6FF')(lvl)), C.shelves],
+      [F('orange', w('#FFE0C0')(lvl)), C.shelves, drink, C.tv(74), F('green', w('#FFF1C8')(lvl)), gameCorner],
+      [F('navy', pane()), C.tv(88), C.cafe(), gameCorner, F('blue', pane()), C.shelves],
+      [F('violet', pane()), gameCorner, C.cafe(), C.tv(92), F('pink', pane()), C.shelves],
+      [C.karaoke, F('rose', pane()), C.cafe(), gameCorner, C.tv(92), F('violet', pane())],
+      [F('cream', pane()), C.fish, C.cafe(true), C.karaoke, gameCorner, C.tv(96)],
+      [C.piano, F('gold', pane(true)), C.cafe(true), C.fish, C.karaoke, F('rose', pane(true))],
+    ][lvl];
+  }
+  const L_RUG = [null, null, ['#CDBFA2', '#E4DAC2'], ['#CDE3C4', '#EEF6E6', '#DDEDD2'], ['#FFE9A8', '#FFF6DA', '#FFE0C4'], ['#F6B98A', '#FFE9D2', '#FAD0AC'], ['#A9C6E8', '#EAF3FC', '#C6DBF2'], ['#B9A2E4', '#F2EAFD', '#D3C3F2'], ['#F08FB4', '#FFE1EC', '#F9BDD2'], ['#5FA89C', '#E8F4F0', '#9CCFC6'], ['#C23F54', '#F0C24E', '#D9566E']];
+  function drawLounge(lvl) {
+    shell(LOUNGE_T[lvl], lvl, OFFICE_FIT(lvl));
+    if (lvl <= 1) { puddle(250, RH - 14); if (RW > 400) puddle(372, 150); }
+    const tall = RH > 200;
+    if (L_RUG[lvl]) rug(RW / 2, Math.min(163, RH - 26) + (tall ? 26 : 0), Math.round(RW * 0.36), tall ? 26 : 17, L_RUG[lvl]);
+    const list = loungeCorners(lvl), n = Math.min(list.length, Math.max(2, Math.floor(RW / 140))), step = RW / n;
+    for (let k = 0; k < n; k++) { ctx.save(); ctx.translate(Math.round(k * step + (step - 144) / 2), 0); list[k](); ctx.restore(); }
+    ctx.save(); ctx.translate(0, YT);
+    if (lvl === 5 || lvl === 7) fairy(14);
+    if (lvl >= 9) for (let k = 0; k < Math.max(2, Math.round(RW / 220)); k++) chandelier(RW * (k + 0.5) / Math.max(2, Math.round(RW / 220)), 12, lvl === 10 ? 1.15 : 0.9);
+    ctx.restore();
+  }
+
   const ROOM_DRAW = {
-    ceo(lvl) {
-      shell({ wall: '#FFF1CE', panel: '#F6E2BC', floor: '#D8AC82' }, lvl, OFFICE_FIT(lvl));
-      if (lvl <= 1) puddle(40, 176);
-      windowAt(202, 30, 62, 52, lvl, '#FFD0BE');
-      // kệ sách
-      shadow(46, FY + 5, 27); box(22, 40, 48, 90, '#C08C64', { rad: 5, d: 3 });
-      [47, 68, 89, 109].forEach((y) => { shape(27, y, 38, 17, 2, '#8F6248'); r(27, y + 16, 38, 2, '#DBAE84'); });
-      const bk = ['#F08A92', '#8FB4E4', '#FFD98A', '#96D2AE', '#C5B2F2', '#FFBFA8'];
-      [47, 68, 89].forEach((y, j) => { let x = 28; for (let i = 0; i < 9; i++) { const w = 3 + ((i * 5 + j * 3) % 3), h = 11 + ((i * 7 + j * 2) % 4); if (x + w > (j === 1 ? 50 : 63)) break; const c = bk[(i + j * 2) % 6]; shape(x, y + 16 - h, w, h, 1, c); r(x, y + 18 - h, w, 1, tone(c, 0.5)); r(x + w - 1, y + 17 - h, 1, h - 1, tone(c, -0.2)); x += w + (i % 4 === 3 ? 2 : 0); } });
-      box(53, 73, 9, 6, '#FFD98A', { rad: 2, d: 1 }); r(56, 79, 3, 3, '#D9A23C'); r(54, 82, 7, 2, '#8A5A48'); // cúp nhỏ
-      box(29, 113, 14, 12, '#FFD6DE', { rad: 2 }); box(47, 113, 15, 12, '#C4E3FF', { rad: 2 }); r(34, 118, 4, 1, '#B5788A'); r(52, 118, 5, 1, '#6F93B8');
-      blob(40, 36, 7, 5, '#6BBD88'); blob(36, 34, 4, 3, '#8ED6A2'); blob(45, 38, 4, 3, '#8ED6A2'); box(34, 38, 13, 6, '#FFFFFF', { rad: 2, d: 1 });
-      // tranh ngôi sao, đồng hồ
-      frame(88, 36, 36, 30, '#FFE0D6', () => { star(106, 51, 2, '#F0B44C'); px(97, 45, '#FFFFFF'); px(114, 57, '#FFFFFF'); });
-      wallClock(150, 48);
-      // thảm + ghế giám đốc + bàn
-      rug(152, 160, 78, 15, ['#F3B9BE', '#FFE3DC', '#F9CDCB']);
-      shadow(152, 140, 58, 4);
-      box(136, 66, 34, 46, '#A993D8', { rad: 9, d: 3 }); shape(141, 72, 24, 26, 6, '#BBA8E6'); [[148, 80], [157, 80], [148, 90], [157, 90]].forEach(([x, y]) => px(x, y, '#8D78C2'));
-      box(104, 106, 96, 34, '#C98F66', { rad: 4, d: 3 }); shape(110, 112, 38, 21, 3, '#B87F58'); shape(156, 112, 38, 21, 3, '#B87F58'); shape(111, 113, 36, 19, 2, '#D29B72'); shape(157, 113, 36, 19, 2, '#D29B72'); blob(129, 122, 2, 1, '#FFD98A'); blob(175, 122, 2, 1, '#FFD98A');
-      box(98, 98, 108, 11, '#E3B188', { rad: 4, d: 3 });
-      box(134, 78, 38, 24, '#8B849C', { rad: 4 }); shape(137, 81, 32, 17, 2, '#D6ECFF'); star(153, 89, 2, '#FFFFFF'); r(139, 82, 8, 1, '#FFFFFF'); box(130, 100, 46, 4, '#B9B2C6', { rad: 2, d: 1 });
-      mug(182, 90); box(104, 92, 20, 8, '#FFFDF8', { rad: 2, d: 1 }); r(107, 95, 13, 1, '#D8C6C8');
-      r(113, 91, 3, 2, '#F7A3C2');
-      plant(256, 92, 2);
-    },
+    ceo: drawCeo,
     vocal(lvl, rl) {
       const has = (n) => rl >= n;
       shell({ wall: '#FFE2DE', panel: '#F9CFCB', floor: '#D3A88C' }, lvl, rl);
@@ -409,23 +573,7 @@
         box(150, 18, 52, 17, '#544A68', { rad: 3 }); ['0', '1', '3', '0'].forEach((ch, i) => { const X = 155 + i * 10 + (i > 1 ? 5 : 0); const seg = { 0: [1, 1, 1, 0, 1, 1, 1], 1: [0, 0, 1, 0, 0, 1, 0], 3: [1, 0, 1, 1, 0, 1, 1] }[ch]; const c = '#FF9D8A'; if (seg[0]) r(X, 21, 6, 1, c); if (seg[1]) r(X, 22, 1, 4, c); if (seg[2]) r(X + 5, 22, 1, 4, c); if (seg[3]) r(X, 26, 6, 1, c); if (seg[4]) r(X, 27, 1, 4, c); if (seg[5]) r(X + 5, 27, 1, 4, c); if (seg[6]) r(X, 31, 6, 1, c); }); r(177, 23, 1, 2, '#FF9D8A'); r(177, 28, 1, 2, '#FF9D8A');
       }
     },
-    /* Phòng nghỉ rộng nhất công ty: ghép từ các góc nhỏ cho vừa bề ngang */
-    lounge(lvl) {
-      shell({ wall: '#E1F5E9', panel: '#C9EBD6', floor: '#D3AE84' }, lvl, OFFICE_FIT(lvl));
-      if (lvl <= 1) { puddle(250, RH - 14); if (RW > 400) puddle(372, 150); }
-      const at = (dx, fn) => { ctx.save(); ctx.translate(dx, 0); fn(); ctx.restore(); };
-      rug(RW / 2, Math.min(163, RH - 26) + (RH > 200 ? 26 : 0), Math.round(RW * 0.36), RH > 200 ? 26 : 17, lvl <= 1 ? ['#CFC2A8', '#DDD3BD', '#C9B99C'] : ['#FFE9A8', '#FFF6DA', '#FFE0C4']);
-      const corners = [
-        () => { windowAt(38, 28, 60, 44, lvl, '#FFF1C8', OFFICE_FIT(lvl)); if (lvl <= 1) frame(112, 40, 26, 22, '#FFE0D6', () => heart(123, 50, '#F08A92')); sofaSet(['#F5A9C2', '#F9BBD0', '#EC97B4', '#E48BAA']); },
-        tvCorner,
-        () => pantry(lvl),
-        () => { windowAt(38, 28, 60, 44, lvl, '#D6E6FF', OFFICE_FIT(lvl)); sofaSet(['#9FBFEA', '#B7D0F2', '#8AAEDF', '#7A9DD0']); },
-        gameCorner,
-        () => { frame(20, 34, 40, 30, '#FFF1C0', () => star(40, 48, 2, '#F0B44C')); plant(18, 88, 2); plant(48, 88); shelf(82); },
-      ];
-      const w = [135, 153, 144, 146, 150, 150];
-      for (let x = 0, k = 0; x < RW - 60 && k < corners.length; x += w[k], k++) at(k === 1 ? 0 : x, corners[k]); // góc TV vẽ sẵn ở nửa phải của ô đầu
-    },
+    lounge: drawLounge,
   };
 
   G.Rooms = {

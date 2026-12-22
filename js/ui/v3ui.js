@@ -393,7 +393,7 @@
       <div class="px-card-flat p-2" style="background:${ag.color}33"><p class="text-sm font-extrabold">${U.esc(ag.name)}</p>
         <p class="text-[11px] font-bold text-ink/70">Cấp ${ag.level} · ${roster.length} nghệ sĩ · ${F().fmt(G.Rivals.fans(ag))} fan · Thành lập ${U.fmtDate(ag.founded)}</p>
         <p class="text-[11px] font-bold text-ink/70">📱 Tài khoản Phở bò công ty: ${F().fmt(ag.followers)} người theo dõi</p></div>
-      <div class="space-y-1.5" data-l></div>
+      <div class="col-grid space-y-1.5" data-l></div>
       </div>`);
     const l = body.querySelector('[data-l]');
     roster.forEach((r) => {
@@ -441,7 +441,8 @@
     }).join('') : '<p class="text-xs font-semibold text-ink/60">Chưa có nghệ sĩ nào của bạn quen người này. Đi làm ở ngoài nhiều sẽ dễ gặp nhau hơn.</p>';
     const postHtml = posts.length ? posts.map((p) => `<div class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1.5"><p class="text-[10px] font-bold text-ink/50">${U.fmtDM(p.day)} · ❤️ ${F().fmt(G.Social.live(p).likes)}</p><p class="text-[12px] font-semibold">${U.esc(p.text)}</p></div>`).join('') : `<p class="text-xs font-semibold text-ink/60">${r.account ? 'Chưa đăng bài nào gần đây.' : 'Không dùng tài khoản Phở bò riêng.'}</p>`;
     const scandal = (s.scandals || []).find((x) => x.ref && x.ref.id === r.id && !x.resolved);
-    const body = U.el(`<div>
+    const skills = `<h4 class="section-title mb-2">Năng lực (theo đánh giá bên ngoài)</h4><div class="space-y-1.5">${['vocal', 'dance', 'improv', 'acting', 'visual'].map((k) => UI.statBar(k, r.stats[k])).join('')}</div>`;
+    const body = U.el(`<div class="duo"><div class="duo-l">
       <div class="relative border-b-[3px] border-ink px-3 pb-3 pt-3" style="background:repeating-linear-gradient(45deg,${ag ? ag.color : '#E6EEF8'}33 0 8px,#FFFFFF 8px 16px)">
         <div class="flex items-end gap-3">
           <div class="relative shrink-0 rounded-xl border-[3px] border-ink bg-cream" style="width:136px;height:200px;box-shadow:0 4px 0 #3B2B2B">
@@ -461,7 +462,8 @@
           </div>
         </div>
       </div>
-      <div class="px-4 py-3">
+      <div class="duo-only px-4 py-3">${skills}</div>
+      </div><div class="duo-r px-4 py-3">
         ${scandal ? `<div class="mb-2 rounded-lg border-2 border-ink bg-[#FFF0F1] px-2 py-1.5 text-xs font-bold">🚨 Đang dính lùm xùm trên mạng</div>` : ''}
         ${ag ? row('Công ty', `${U.esc(ag.name)} · cấp ${ag.level}`) : ''}
         ${row('Tuổi', `${A().age(r)} tuổi · ${r.gender} · ${dob}`)}
@@ -475,14 +477,13 @@
         ${row('Ngôn ngữ', r.languages.join(', '))}
         ${row('Danh tiếng', `<span class="flex items-center gap-2"><span class="stat-bar"><span style="width:${r.reputation}%;background:#FFB38A"></span></span><b class="tabular-nums">${r.reputation}</b></span>`)}
         ${row('Fan', `<b class="tabular-nums">${r.fans.toLocaleString('vi-VN')}</b> người hâm mộ`)}
-        <h4 class="section-title mb-2 mt-4">Năng lực (theo đánh giá bên ngoài)</h4>
-        <div class="space-y-1.5">${['vocal', 'dance', 'improv', 'acting', 'visual'].map((k) => UI.statBar(k, r.stats[k])).join('')}</div>
+        <div class="duo-hide mt-4">${skills}</div>
         <h4 class="section-title mb-2 mt-4">Quen biết nghệ sĩ của bạn</h4>
         <div class="space-y-1.5">${relHtml}</div>
         <h4 class="section-title mb-2 mt-4">Bài đăng gần đây</h4>
         <div class="space-y-1.5">${postHtml}</div>
       </div></div>`);
-    UI.modal({ title: 'Hồ sơ nghệ sĩ công ty khác', body, bodyClass: 'flex-1 overflow-y-auto' });
+    UI.modal({ title: 'Hồ sơ nghệ sĩ công ty khác', body, className: 'modal-duo', bodyClass: 'flex-1 overflow-y-auto' });
     const c = document.createElement('canvas');
     c.width = 32; c.height = 48;
     c.style.width = '128px'; c.style.height = '192px';

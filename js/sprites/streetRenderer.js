@@ -114,7 +114,7 @@
 
   /* ---------------- Mặt tiền trụ sở theo cấp ---------------- */
   const LOOK = [null,
-    { w: 128, fl: 3, fh: 17, wall: '#D8C6B2', roof: '#A98A78' }, { w: 46, fl: 4, fh: 20, wall: '#F6D9A8', roof: '#C97B62' }, { w: 60, fl: 4, fh: 21, wall: '#F6C9B4', roof: '#D98F78' },
+    { w: 128, fl: 3, fh: 17, wall: '#D8C6B2', roof: '#A98A78' }, { w: 128, fl: 3, fh: 17, wall: '#F3E0BE', roof: '#C97B62' }, { w: 60, fl: 4, fh: 21, wall: '#F6C9B4', roof: '#D98F78' },
     { w: 100, fl: 4, fh: 21, wall: '#CFE8D8', roof: '#6FA88A' }, { w: 100, fl: 5, fh: 19, wall: '#F4E3B4', roof: '#D9A24A' }, { w: 112, fl: 6, fh: 17, wall: '#BFE0F2', roof: '#6F9DC4', glass: true },
     { w: 126, fl: 6, fh: 17, wall: '#E3D9F7', roof: '#8E7CC4' }, { w: 142, fl: 6, fh: 17, wall: '#FFD9E2', roof: '#D9748E', stage: true }, { w: 156, fl: 6, fh: 17, wall: '#D6ECE8', roof: '#4FA39A', twin: true },
     { w: 132, fl: 7, fh: 15, wall: '#FFF0C8', roof: '#D9A42E', glass: true, star: true }];
@@ -134,18 +134,21 @@
       for (let i = 0; i < n; i++) {
         const wx = x + off + i * step, col = lit(i + j * n);
         if (L.glass) { r(wx - 1, wy - 1, 11, L.fh - 4, tone(L.roof, -0.1)); r(wx, wy, 9, L.fh - 6, col); r(wx + 1, wy, 2, L.fh - 6, tone(col, 0.6)); }
-        else { box(wx, wy, 9, L.fh - 9, col, tone(L.wall, -0.42)); r(wx + 4, wy + 1, 1, L.fh - 11, tone(L.wall, -0.3)); if (lvl === 1 && (i + j) % 3 === 0) { r(wx - 1, wy + 7, 11, 3, '#9A8E88'); r(wx + 1, wy + 5, 7, 2, ['#F08A92', '#8FB4E4', '#FFE48A'][(i + j) % 3]); } else if (lvl <= 4 && lvl > 1) { r(wx - 1, wy + L.fh - 9, 11, 2, tone(L.roof, 0.1)); if ((i + j) % 2) blob(wx + 4, wy + L.fh - 11, 3, 2, '#7CCB95'); } }
+        else { box(wx, wy, 9, L.fh - 9, col, tone(L.wall, -0.42)); r(wx + 4, wy + 1, 1, L.fh - 11, tone(L.wall, -0.3)); if (lvl <= 2 && (i + j) % 3 === 0) { r(wx - 1, wy + 7, 11, 3, '#9A8E88'); r(wx + 1, wy + 5, 7, 2, ['#F08A92', '#8FB4E4', '#FFE48A'][(i + j) % 3]); } else if (lvl <= 4) { r(wx - 1, wy + L.fh - 9, 11, 2, tone(L.roof, 0.1)); if ((i + j) % 2) blob(wx + 4, wy + L.fh - 11, 3, 2, '#7CCB95'); } }
       }
     }
     // tầng trệt
     const gy = ground - L.fh + 1;
-    if (lvl === 1) {
+    if (lvl <= 2) {
       r(x + 1, gy, L.w - 2, L.fh - 1, tone(L.wall, -0.1)); [8, 98].forEach((q) => { box(x + q, gy + 2, 20, L.fh - 3, '#A9A4B8'); for (let k = 5; k < L.fh - 3; k += 3) r(x + q + 1, gy + k, 18, 1, '#8B8498'); });
       // lối cầu thang xuống tầng hầm, ô thoáng sát đất sáng đèn
       box(cx - 26, gy - 4, 52, L.fh + 3, '#5E5262'); for (let k = 0; k < 5; k++) r(cx - 20 + k * 3, gy + 3 + k * 3, 40 - k * 6, 2, ['#A89CA8', '#938794', '#7E7280', '#6A5F6D', '#584E5C'][k]);
       r(cx - 26, gy + L.fh - 2, 52, 1, '#3E3440'); r(cx - 14, ground - 3, 28, 2, '#FFD76A');
       [38, 78].forEach((q) => { r(x + q - 11, ground - 5, 9, 4, '#4A4050'); r(x + q - 10, ground - 4, 7, 2, '#FFE48A'); });
-      blob(x + 14, y + 20, 6, 3, tone(L.wall, -0.12)); blob(x + 110, y + 33, 7, 3, tone(L.wall, -0.12));
+      if (lvl === 1) { blob(x + 14, y + 20, 6, 3, tone(L.wall, -0.12)); blob(x + 110, y + 33, 7, 3, tone(L.wall, -0.12)); }
+      else { // cấp 2: sơn lại lối vào, thêm chậu cây và đèn
+        r(cx - 28, gy - 4, 3, L.fh + 3, '#F0B44C'); r(cx + 25, gy - 4, 3, L.fh + 3, '#F0B44C'); [cx - 34, cx + 33].forEach((q) => { box(q - 3, ground - 5, 7, 5, '#F2B79B'); blob(q, ground - 8, 4, 4, night ? '#4E8468' : '#7CCB95'); }); [cx - 22, cx + 21].forEach((q) => { r(q - 1, gy - 1, 3, 3, '#FFE48A'); if (night) blob(q, gy, 5, 4, 'rgba(255,232,150,.25)'); });
+      }
     } else {
       r(x + 1, gy, L.w - 2, L.fh - 1, tone(L.wall, -0.08));
       const dw = lvl >= 5 ? 22 : 13; box(cx - dw / 2, ground - L.fh + 4, dw, L.fh - 4, night ? '#FFE9A8' : '#BFE3F4', '#6B5A52'); r(cx, ground - L.fh + 5, 1, L.fh - 6, '#6B5A52');
@@ -153,7 +156,7 @@
       for (let k = 0; k < dw + 10; k += 4) r(cx - dw / 2 - 5 + k, ground - L.fh + 1, 4, 4, (k / 4) % 2 ? '#FFFFFF' : L.roof);
       if (lvl >= 7) { r(cx - 16, ground - 1, 32, 1, '#E5505A'); [-18, 17].forEach((q) => { r(cx + q, ground - 7, 1, 7, '#D9A42E'); r(cx + q - 1, ground - 8, 3, 2, '#F6D36A'); }); }
     }
-    return { x, y, w: L.w, h, sign: { x: cx - Math.max(68, Math.min(80, L.w / 2 + 6)), y: lvl === 1 ? gy - 17 : y - (L.star ? 0 : 15), w: Math.max(68, Math.min(80, L.w / 2 + 6)) * 2, h: 14 } };
+    return { x, y, w: L.w, h, sign: { x: cx - Math.max(68, Math.min(80, L.w / 2 + 6)), y: lvl <= 2 ? gy - 17 : y - (L.star ? 0 : 15), w: Math.max(68, Math.min(80, L.w / 2 + 6)) * 2, h: 14 } };
   }
   function neighbours(cx, ground, lvl, night) {
     const cols = night ? ['#7C75A0', '#8A7FA8', '#6F6A96', '#7F78A6'] : ['#F1DCD0', '#DCE6F2', '#E6DFF3', '#DDEEE2'];

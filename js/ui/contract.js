@@ -137,7 +137,7 @@
     }
     const draft = { no: s.contractNo + 1, startDay: s.day, years: free ? 2 : 1, companyShare: free ? 0.6 : 0.7, renew, freeAgent: free, fee: a.signFee, career: a.career };
     const body = document.createElement('div');
-    const m = UI.modal({ title: free ? '📜 Ký hợp đồng nghệ sĩ' : renew ? '📜 Gia hạn hợp đồng' : '📜 Hợp đồng ra mắt', body, headClass: 'bg-butter', className: 'max-h-[94%]' });
+    const m = UI.modal({ title: free ? '📜 Ký hợp đồng nghệ sĩ' : renew ? '📜 Gia hạn hợp đồng' : '📜 Hợp đồng ra mắt', body, headClass: 'bg-butter', className: 'modal-paper max-h-[94%]' });
     body.innerHTML = `${paper(a, draft, true)}
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <button class="btn btn-sm" data-clear>Ký lại</button>
@@ -254,7 +254,7 @@
     const body = document.createElement('div');
     let finished = false;
     const finish = (r) => { if (finished) return; finished = true; onDone && onDone(r); };
-    const m = UI.modal({ title: '📜 Hợp đồng thương vụ', body, headClass: 'bg-butter', className: 'max-h-[94%]', onClose: () => finish(null) });
+    const m = UI.modal({ title: '📜 Hợp đồng thương vụ', body, headClass: 'bg-butter', className: 'modal-paper max-h-[94%]', onClose: () => finish(null) });
     body.innerHTML = `${dealPaper(offer, true, '')}
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <button class="btn btn-sm" data-clear>Ký lại</button>
@@ -284,7 +284,7 @@
     const offer = { artistId: w.artistIds[0], partnerId: w.partnerId, title: w.dealTitle || w.title, days: w.end - w.start + 1, start: w.start, end: w.end, pay: w.pay, rep_name: w.contract.repName, no: w.contract.no, day: w.contract.day };
     const sig = w.contract.signature ? `<img src="${w.contract.signature}" alt="Chữ ký Bên B" class="mx-auto h-[80px] w-full object-contain" style="image-rendering:auto" />` : '<p class="flex h-[80px] items-center justify-center font-sign text-[24px] text-[#1F3A8A]">(đã ký)</p>';
     const body = U.el(`<div>${dealPaper(offer, true, sig)}</div>`);
-    UI.modal({ title: `📜 Hợp đồng – ${U.esc(a ? A().name(a) : '')}`, body });
+    UI.modal({ title: `📜 Hợp đồng – ${U.esc(a ? A().name(a) : '')}`, body, className: 'modal-paper' });
   };
 
   C.view = function (a) {
@@ -295,6 +295,6 @@
     slot.innerHTML = a.contract.signature
       ? `<img src="${a.contract.signature}" alt="Chữ ký Bên A" class="mx-auto h-[80px] w-full object-contain" style="image-rendering:auto" />`
       : '<p class="h-[80px]">(đã ký)</p>';
-    UI.modal({ title: `📜 Hợp đồng – ${U.esc(A().name(a))}`, body });
+    UI.modal({ title: `📜 Hợp đồng – ${U.esc(A().name(a))}`, body, className: 'modal-paper' });
   };
 })();

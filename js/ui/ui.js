@@ -81,6 +81,7 @@
       let done = false;
       const m = UI.modal({
         title,
+        className: 'modal-sm',
         headClass: danger ? 'bg-[#FFD9DC]' : 'bg-butter',
         body: `<p class="text-sm font-semibold leading-relaxed">${message}</p>
           <div class="mt-4 flex justify-end gap-2">
