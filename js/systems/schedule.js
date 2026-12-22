@@ -92,6 +92,14 @@
     }
     return null;
   };
+  /* Ngày bắt đầu sớm nhất để mọi buổi lẻ (cách ngày đầu offsets ngày) đều không trùng việc khác */
+  Sc.firstFreeDays = function (ids, offsets, from) {
+    const s = G.state;
+    for (let d = Math.max(from, s.day); d < s.day + 400; d++) {
+      if (offsets.every((o) => ids.every((id) => !Sc.workDays(id, d + o, d + o, true)))) return d;
+    }
+    return null;
+  };
   Sc.removeWork = function (workId, fromDay) {
     const s = G.state;
     s.schedules = s.schedules.filter((e) => {

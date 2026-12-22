@@ -95,6 +95,8 @@
     a.bonds = a.bonds || {};
     a.projects = a.projects || [];
     a.account = !!a.account;
+    // Sửa câu nhật ký cũ bị sót {b} thay cho tên
+    (a.diary || []).forEach((d) => { if (d.text && d.text.includes('{b}')) d.text = d.text.replace(/túi áo (.+?), \{b\}/, 'túi áo $1, $1'); });
     return a;
   };
 

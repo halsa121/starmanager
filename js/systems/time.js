@@ -62,7 +62,7 @@
       const ok = artists.filter(G.Artists.available);
       if (ok.length >= 2 && U.chance(0.35)) {
         const [a, b] = U.pickN(ok, 2);
-        const txt = U.pick(D.PAIR_EVENTS).replace('{a}', G.Artists.name(a)).replace('{b}', G.Artists.name(b));
+        const txt = U.pick(D.PAIR_EVENTS).replace(/\{a\}/g, () => G.Artists.name(a)).replace(/\{b\}/g, () => G.Artists.name(b));
         G.Artists.diary(a, txt); G.Artists.diary(b, txt);
         G.Artists.addCloseness(a, b.id, U.ri(4, 8));
       }

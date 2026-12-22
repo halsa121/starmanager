@@ -98,6 +98,15 @@
       a.projectGroup = { id: pg.id, show: w.show, name, start: debutDay, until, rank };
       a.publicized = true;
       clearTraining(a.id, debutDay, until - 1);
+      // Việc riêng đặt trong thời gian hoạt động nhóm: xin hủy, không bị phạt (phim đang quay vẫn giữ)
+      const off = G.Works.forArtist(a.id).filter((x) => x.id !== w.id && x.kind !== 'acting' && x.ref.id === a.id && x.end >= debutDay && x.start < until);
+      off.forEach((x) => { x.status = 'cancelled'; G.Schedule.removeWork(x.id, debutDay); });
+      // Việc chung của nhóm nhạc: những thành viên còn lại vẫn làm tiếp
+      G.Works.forArtist(a.id).filter((x) => x.id !== w.id && x.kind !== 'acting' && x.ref.id !== a.id && x.end >= debutDay && x.start < until && x.artistIds.length > 1).forEach((x) => {
+        x.artistIds = x.artistIds.filter((id) => id !== a.id);
+        s.schedules = s.schedules.filter((e) => e.artistId !== a.id || e.workId !== x.id || e.start < debutDay);
+      });
+      if (off.length) A().diary(a, `Vào nhóm dự án nên công ty đã xin hủy giúp mình: ${off.map((x) => x.title).join(', ')}.`);
       G.Schedule.addWork(a.id, 'projectgroup', debutDay, until - 1, 'pg_' + pg.id);
       a.mood = U.clamp(a.mood + 15, 0, 100);
       A().diary(a, `Chính thức ra mắt cùng nhóm dự án ${name} với hạng ${rank}! Sáu tháng tới sẽ sống cùng 10 người bạn mới.`);

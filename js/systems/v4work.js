@@ -212,7 +212,7 @@
       return { ok: true, work: w, msg: `Đã nhận lời: ${A().name(a)} quay "${offer.show}" từ ${U.fmtDM(start)} (${offer.days} ngày).` };
     }
     // Khách mời cố định: mỗi tuần quay một ngày
-    const first = Sc().firstFree([a.id], 1, Math.max(fromDay || s.day + 2, s.day + 2));
+    const first = Sc().firstFreeDays([a.id], Array.from({ length: offer.weeks }, (_, i) => i * 7), Math.max(fromDay || s.day + 2, s.day + 2));
     if (first === null) return { ok: false, msg: 'Lịch quá kín.' };
     const eps = [];
     for (let i = 0; i < offer.weeks; i++) eps.push({ day: first + i * 7, done: false });
@@ -309,7 +309,9 @@
     if (!ents.length) return { ok: false, msg: 'Chọn ít nhất một người tham gia.' };
     for (const e of ents) { const err = B.canSurvival(e, type); if (err) return { ok: false, msg: `${F().name(e)}: ${err}` }; }
     const ids = ents.flatMap((e) => F().members(e).map((m) => m.id));
-    const start = type === 'trainee' ? Sc().firstFree(ids, def.weeks * 7, s.day + 3) : s.day + 3;
+    // Ca sĩ, nhóm nhạc chỉ ghi hình hai ngày mỗi tuần: chọn ngày mở màn để không buổi nào trùng việc đã nhận
+    const tapes = Array.from({ length: def.weeks }, (_, k) => [k * 7 + 4, k * 7 + 5]).flat();
+    const start = type === 'trainee' ? Sc().firstFree(ids, def.weeks * 7, s.day + 3) : Sc().firstFreeDays(ids, tapes, s.day + 3);
     if (start === null) return { ok: false, msg: 'Lịch quá kín.' };
     const end = start + def.weeks * 7 - 1;
     const w = W().create({

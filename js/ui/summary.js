@@ -74,6 +74,8 @@
     handler(ev, done, a);
   };
   UI.eventOpen = () => eventOpen;
+  /* Đóng hết hộp thoại thì coi như không còn sự kiện nào đang mở, tránh kẹt hàng đợi */
+  UI.resetEvents = () => { eventOpen = false; summaryOpen = false; };
 
   UI.EVENTS.weight = function (ev, done, a) {
     const body = U.el(`<div>

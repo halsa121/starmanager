@@ -64,7 +64,7 @@
     return api;
   };
 
-  UI.closeAll = () => [...UI.stack].forEach((m) => m.close());
+  UI.closeAll = () => { [...UI.stack].forEach((m) => m.close()); if (UI.resetEvents) UI.resetEvents(); };
 
   UI.toast = function (msg, type = 'info') {
     const host = document.getElementById('toasts');
