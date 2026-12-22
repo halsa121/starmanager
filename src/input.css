@@ -50,6 +50,46 @@
     .game-shell { box-shadow: none; }
   }
 
+  /* ===== Màn hình máy tính: khung ngang 16:9, tự co theo cửa sổ ===== */
+  @media (min-width: 760px) and (min-aspect-ratio: 4/3) {
+    body { display: flex; align-items: center; justify-content: center; min-height: 100dvh; }
+    .game-shell {
+      width: min(100vw, 177.78dvh);
+      height: auto;
+      aspect-ratio: 16 / 9;
+      max-width: none;
+      border-radius: 18px;
+    }
+    /* Các màn khác (tạo công ty, hợp đồng…) giữ khung đọc vừa mắt ở giữa */
+    #screen > :not(.office-wrap) { max-width: 600px; margin-inline: auto; }
+    /* Văn phòng: cảnh phòng bên trái, bảng điều khiển bên phải */
+    .game-shell .office-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto auto;
+      grid-template-areas: "room hud" "room roster" "room sched" "room hint";
+      column-gap: 14px;
+      row-gap: 10px;
+      overflow: hidden;
+      padding: 14px;
+    }
+    .game-shell .o-hud { grid-area: hud; }
+    .game-shell .o-room { grid-area: room; align-self: center; }
+    .game-shell .o-roster { grid-area: roster; min-height: 0; display: flex; flex-direction: column; }
+    .game-shell .o-roster #rosterStrip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; padding: 2px 2px 6px; }
+    .game-shell .o-roster #rosterStrip > * { width: auto; }
+    .game-shell .o-sched { grid-area: sched; }
+    .game-shell .o-hint { grid-area: hint; }
+    /* Hộp thoại không kéo giãn hết bề ngang */
+    .modal { max-width: 500px; }
+    .modal.modal-wide { max-width: 720px; }
+    .sheet { max-width: 600px; border-bottom-width: 3px; border-radius: 1rem; }
+    .phone-frame {
+      height: min(720px, 88dvh, 49.5vw);
+      width: calc(min(720px, 88dvh, 49.5vw) / 2);
+    }
+  }
+
   .px-card {
     @apply rounded-[10px] border-[3px] border-ink bg-white;
     box-shadow: 0 4px 0 var(--ink);

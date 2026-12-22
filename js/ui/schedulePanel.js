@@ -79,14 +79,15 @@
         const acts = body.querySelector('#spActs');
         D.ACTIVITY_KEYS.forEach((k) => {
           const act = D.ACTIVITIES[k];
+          if (act.minor && chosen.length && !chosen.some((a) => G.Height && G.Height.eligible(a))) return; // tăng chiều cao: chỉ dưới 18 tuổi
           const talentMatch = act.stat && chosen.some((a) => a.talents.some((t) => D.TALENTS[t].stats.includes(act.stat)));
-          const effect = act.restore ? `+${act.restore} thể lực/buổi · miễn phí` : `+${D.STATS[act.stat].name} · -${act.drain} thể lực · ${U.moneyShort(act.fee)}/buổi`;
+          const effect = act.restore ? `+${act.restore} thể lực/buổi · miễn phí` : !D.STATS[act.stat] ? `Tăng chiều cao (dưới 18 tuổi) · -${act.drain} thể lực · ${U.moneyShort(act.fee || 0)}/buổi` : `+${D.STATS[act.stat].name} · -${act.drain} thể lực · ${U.moneyShort(act.fee)}/buổi`;
           const b = U.el(`<button class="chip-select flex items-start gap-2 p-2 text-left" style="${st.activity === k ? '' : `background:${act.color}`}" aria-pressed="${st.activity === k}">
             <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2 border-ink bg-white text-sm font-black">${act.icon}</span>
             <span class="min-w-0">
               <span class="block text-xs font-extrabold">${act.name}</span>
               <span class="block text-[10px] font-bold text-ink/70">${effect}</span>
-              <span class="block text-[10px] font-bold text-ink/50">${D.ROOMS[act.room].name}${talentMatch ? ' · <span class="text-[#7C5CFF]">✦ hợp tài năng</span>' : ''}</span>
+              <span class="block text-[10px] font-bold text-ink/50">${act.room && D.ROOMS[act.room] ? D.ROOMS[act.room].name : 'Ngoài công ty'}${talentMatch ? ' · <span class="text-[#7C5CFF]">✦ hợp tài năng</span>' : ''}</span>
             </span>
           </button>`);
           b.onclick = () => { st.activity = k; render(); };

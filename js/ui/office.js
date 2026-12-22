@@ -9,8 +9,8 @@
   O.show = function () {
     const s = G.state;
     document.getElementById('screen').innerHTML = `
-      <div class="flex h-full flex-col gap-3 overflow-y-auto bg-cream px-3 pb-4 pt-3 no-scrollbar">
-        <header class="px-card bg-white px-3 pb-3 pt-2">
+      <div class="office-wrap flex h-full flex-col gap-3 overflow-y-auto bg-cream px-3 pb-4 pt-3 no-scrollbar">
+        <header class="o-hud px-card bg-white px-3 pb-3 pt-2">
           <div class="flex items-center justify-between gap-2">
             <button class="icon-btn shrink-0 bg-sky2 font-serif text-[18px] font-extrabold italic" id="btnGuide" aria-label="Sổ tay: hướng dẫn và điều kiện" title="Hướng dẫn & điều kiện">i</button>
             <div class="min-w-0 flex-1">
@@ -40,8 +40,8 @@
           </div>
         </header>
 
-        <section class="px-card relative overflow-hidden bg-white p-0" aria-label="Phòng hiện tại">
-          <div class="relative w-full" style="aspect-ratio:3/2">
+        <section class="o-room px-card relative overflow-hidden bg-white p-0" aria-label="Phòng hiện tại">
+          <div class="o-room-in relative w-full" style="aspect-ratio:3/2">
             <canvas id="roomCanvas" class="absolute inset-0 h-full w-full"></canvas>
             <div id="roomSprites" class="absolute inset-0"></div>
             <div class="absolute left-2 top-2 flex flex-col items-start gap-1">
@@ -53,7 +53,7 @@
           </div>
         </section>
 
-        <section>
+        <section class="o-roster">
           <div class="mb-1.5 flex items-center justify-between px-1">
             <h3 class="section-title">Nghệ sĩ của bạn</h3>
             <span class="text-[11px] font-bold text-ink/50" id="rosterCount"></span>
@@ -61,8 +61,8 @@
           <div id="rosterStrip" class="flex gap-2 overflow-x-auto pb-2 no-scrollbar"></div>
         </section>
 
-        <button class="btn btn-peach w-full py-3 text-base" id="btnSchedule">📅 Lên lịch nghệ sĩ</button>
-        <p class="text-center text-[11px] font-semibold text-ink/50">Giờ tập 08:00–18:00 · 4 buổi/ngày · Nghỉ trưa 12:00</p>
+        <button class="o-sched btn btn-peach w-full py-3 text-base" id="btnSchedule">📅 Lên lịch nghệ sĩ</button>
+        <p class="o-hint text-center text-[11px] font-semibold text-ink/50">Giờ tập 08:00–18:00 · 4 buổi/ngày · Nghỉ trưa 12:00</p>
       </div>`;
 
     document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.Time.setSpeed(Number(b.dataset.speed)); O.updateClock(); }));
