@@ -118,7 +118,7 @@
     'Em cảm ơn {company}, cảm ơn sếp đã tin em ngay từ ngày đầu. Giải này là của {fandom} nữa!',
     'Thật sự em không nghĩ mình được gọi tên... Cảm ơn mọi người rất nhiều, em sẽ cố gắng hơn nữa.',
     'Cảm ơn đội ngũ đã thức trắng bao đêm cùng em. Và {fandom} ơi, mình làm được rồi!',
-    'Em xin gửi giải thưởng này tới gia đình và sếp. Năm sau em hứa sẽ trở lại với sản phẩm tốt hơn.',
+    'Em xin gửi giải thưởng này tới gia đình và sếp. Lần tới em hứa sẽ trở lại với sản phẩm tốt hơn.',
   ];
 
   /* ================= 2 & 5. GIA ĐÌNH & HÔN NHÂN ================= */

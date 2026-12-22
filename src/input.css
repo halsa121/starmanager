@@ -293,6 +293,8 @@
   /* Tên lễ trao giải nằm gọn trong tấm biển vẽ trên sân khấu */
   [data-stage]:has(> .award-sign) { container-type: inline-size; }
   .award-sign { position: absolute; z-index: 10; left: 26%; width: 48%; top: 4.7cqw; height: 8.9cqw; display: flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; line-height: 1; font-size: 5.2cqw; }
+  /* Lời phát biểu của người nhận giải, nằm ở mép dưới khung sân khấu */
+  .award-speech { position: absolute; z-index: 11; left: 2.2cqw; right: 2.2cqw; bottom: 2cqw; padding: 1cqw 2cqw; border: 2px solid var(--ink); border-radius: 8px; background: rgba(255,255,255,.95); font-weight: 600; line-height: 1.25; font-size: clamp(11px, 2.5cqw, 18px); }
   .award-banner { position: relative; container-type: inline-size; overflow: hidden; border-radius: 10px; border: 3px solid var(--ink); }
   /* Tên giải thưởng luôn in đậm, kể cả trên nền chữ pixel */
   .award-name { font-weight: 800; -webkit-text-stroke: .05em currentColor; }

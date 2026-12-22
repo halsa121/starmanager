@@ -1,5 +1,5 @@
 /* V4 – Phở bò: 10 tài khoản báo chí tự đưa tin, fansite & tài khoản fan lớn cho mọi nghệ sĩ,
-   fan chỉ trích công ty khi nghệ sĩ bị bỏ bê / đối xử chưa tốt; lễ trao giải cuối năm (10 lễ xoay vòng 2–4 năm). */
+   fan chỉ trích công ty khi nghệ sĩ bị bỏ bê / đối xử chưa tốt; lễ trao giải cuối năm (10 lễ xoay vòng, mỗi năm 3 lễ). */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D;
@@ -575,7 +575,7 @@
     const list = Aw.ofYear(y);
     const ctx = {};
     list.forEach((aw) => {
-      const c = ctx[aw.every] = ctx[aw.every] || Aw.ctx(y, aw.every);
+      const c = ctx[aw.span] = ctx[aw.span] || Aw.ctx(y, aw.span);
       const P = pools(c);
       const pass = {};
       noms[aw.key] = aw.cats.map((cat) => {

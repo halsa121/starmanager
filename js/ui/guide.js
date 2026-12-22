@@ -63,8 +63,8 @@
       ].join('');
     } },
     { key: 'awards', icon: '🏆', title: 'Giải thưởng', body: () => [
-      box('📅 Mùa giải', li([`Có ${D.AWARDS.length} giải nhưng mỗi năm chỉ tổ chức 4–5 lễ, trong tháng 12. Đề cử công bố ngày ${D.AWARD_NOM_DAY.d}/${D.AWARD_NOM_DAY.m}.`, 'Mỗi giải xét cả kỳ của mình: giải 2 năm một lần tính sản phẩm trong 2 năm, giải 4 năm một lần tính cả 4 năm.', `Mỗi giải có điều kiện riêng tùy là giải âm nhạc, điện ảnh hay truyền hình. Phải đủ hết mới được xét, sau đó còn phải vượt ${D.AWARD_RULES.rivals} ngôi sao gạo cội để vào top 5 đề cử. Mỗi hạng mục nhiều nhất ${D.AWARD_RULES.maxMine} đề cử cùng công ty.`, 'Lễ càng danh giá thì đối thủ càng mạnh. Ai đã nhận một giải trong đêm sẽ khó nhận thêm giải nữa ở cùng lễ.', 'Người dự lễ trả phí làm tóc, trang điểm, trang phục và mất 10 thể lực. Vắng mặt thì rất khó thắng, nhất là ở giải bình chọn.', 'Mở Điện thoại → Phim & Show → Giải thưởng, bấm vào từng giải để xem ai trong công ty đã đủ điều kiện và còn thiếu gì.'])),
-      ...D.AWARDS.slice().sort((a, b) => a.prestige - b.prestige).map((d) => box(`${G.AwardArt.label(d.name)} · ${d.cycle}`, `<p class="text-[11px] text-ink/60">${D.AWARD_KIND[d.kind].icon} ${D.AWARD_KIND[d.kind].name} · ${D.AWARD_RANK[d.prestige]} · ngày ${d.day}/12 · phí dự lễ ${U.moneyShort(d.fee)}/người. ${U.esc(d.desc)}</p><p><b>Điều kiện xét:</b> ${d.gate.map((g) => U.esc(g.text)).join('; ')}.</p>` + li(d.cats.map((c) => `${c.grand ? '👑 ' : ''}<b>${U.esc(c.name)}</b>: ${U.esc(G.Awards.reqText(c.by))}`)))),
+      box('📅 Mùa giải', li([`Có ${D.AWARDS.length} giải xoay vòng, mỗi năm chỉ tổ chức 3 lễ trong tháng 12. Đề cử công bố ngày ${D.AWARD_NOM_DAY.d}/${D.AWARD_NOM_DAY.m}.`, 'Các giải xét sản phẩm trong 2 năm gần nhất. Riêng Phượng Hoàng Lửa xét cả chặng 4 năm.', `Mỗi giải có điều kiện riêng tùy là giải âm nhạc, điện ảnh hay truyền hình. Phải đủ hết mới được xét, sau đó còn phải vượt ${D.AWARD_RULES.rivals} ngôi sao gạo cội để vào top 5 đề cử. Mỗi hạng mục nhiều nhất ${D.AWARD_RULES.maxMine} đề cử cùng công ty.`, 'Lễ càng danh giá thì đối thủ càng mạnh. Ai đã nhận một giải trong đêm sẽ khó nhận thêm giải nữa ở cùng lễ.', 'Người dự lễ trả phí làm tóc, trang điểm, trang phục và mất 10 thể lực. Vắng mặt thì rất khó thắng, nhất là ở giải bình chọn.'])),
+      ...D.AWARDS.slice().sort((a, b) => a.prestige - b.prestige).map((d) => box(`${G.AwardArt.label(d.name)} · ${d.cycle}`, `<p class="text-[11px] text-ink/60">${D.AWARD_KIND[d.kind].icon} ${D.AWARD_KIND[d.kind].name} · ${D.AWARD_RANK[d.prestige]} · ngày ${d.day}/12 · phí dự lễ ${U.moneyShort(d.fee)}/người. ${U.esc(d.desc)}</p><p><b>Điều kiện xét:</b> ${d.gate.map((g) => U.esc(g.text)).join('; ')}.</p>` + li(d.cats.map((c) => `${c.grand ? '👑 ' : ''}<b>${U.esc(c.name)}</b>: ${U.esc(G.Awards.reqText(c.by))}`)) + (G.state ? `<button class="btn btn-sm w-full" data-award="${d.key}">👥 Ai trong công ty đã đủ điều kiện?</button>` : ''))),
     ].join('') },
     { key: 'fans', icon: '💖', title: 'Fan & fansite', body: () => {
       const R = D.FANSITE_REQ;
@@ -106,6 +106,7 @@
       body.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { cur = b.dataset.k; render(); }));
       const sec = Gd.SECTIONS.find((x) => x.key === cur);
       body.querySelector('[data-body]').innerHTML = sec.body();
+      body.querySelectorAll('[data-award]').forEach((b) => (b.onclick = () => G.V4UI.awardInfo(b.dataset.award)));
       const act = body.querySelector(`[data-k="${cur}"]`);
       if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
       m.body.scrollTop = 0;

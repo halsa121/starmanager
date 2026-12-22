@@ -62,14 +62,20 @@
     },
   );
 
-  /* ---------- Chu kỳ: tổ chức khi (năm - from) chia hết cho every ----------
-     Năm chẵn: 4 lễ (thêm Phượng Hoàng Lửa mỗi 4 năm) · năm lẻ: 5 lễ. Tác phẩm được xét trong cả kỳ. */
+  /* ---------- Chu kỳ: tổ chức khi (năm - from) chia hết cho every; mỗi năm đúng 3 lễ ----------
+     2026 Giai Điệu Hồng, Ong Vàng, Màn Ảnh Đỏ · 2027 Búp Sen, Cây Tre Vàng, Làn Sóng Trẻ
+     2028 Ong Vàng, Rắn Xanh, Phượng Hoàng Lửa · 2029 Búp Sen, Ngôi Sao Âm Nhạc, Quả Cầu Pha Lê
+     span: số năm sản phẩm được xét (Phượng Hoàng Lửa xét cả chặng 4 năm) */
   const CYCLE = {
-    melody: [2, 2026, 'Năm chẵn'], redscreen: [2, 2026, 'Năm chẵn'], dragon: [2, 2026, 'Năm chẵn'], bee: [2, 2026, '2 năm một lần'],
-    youth: [2, 2027, 'Năm lẻ'], kite: [2, 2027, 'Năm lẻ'], star: [2, 2027, 'Năm lẻ'], lotus: [2, 2027, 'Năm lẻ'], globe: [2, 2027, '2 năm một lần'],
-    phoenix: [4, 2028, '4 năm một lần'],
+    bee: [2, 2026], lotus: [2, 2027],
+    melody: [4, 2026], redscreen: [4, 2026], youth: [4, 2027], kite: [4, 2027],
+    dragon: [4, 2028], phoenix: [4, 2028], star: [4, 2029], globe: [4, 2029],
   };
-  D.AWARDS.forEach((d) => { [d.every, d.from, d.cycle] = CYCLE[d.key]; });
+  D.AWARDS.forEach((d) => {
+    [d.every, d.from] = CYCLE[d.key];
+    d.span = d.key === 'phoenix' ? 4 : 2;
+    d.cycle = `${d.every} năm một lần, năm ${d.from % 2 ? 'lẻ' : 'chẵn'}`;
+  });
 
   /* ---------- Điều kiện vào vòng xét của từng lễ: đủ TẤT CẢ mới được xét đề cử ----------
      x: số liệu trong kỳ, xem Aw.ctx trong v4media.js */
@@ -83,7 +89,7 @@
     star: [{ text: 'Có album từ 72/100 trong kỳ', ok: (e, x) => x.albumQ >= 72 }, fan(120000), rep(55), CLEAN],
     dragon: [{ text: 'Có phim điện ảnh từ 60/100 trong kỳ', ok: (e, x) => x.filmQ >= 60 }, stat('acting', 'Diễn xuất', 74), rep(60), CLEAN],
     globe: [{ text: 'Giỏi một ngoại ngữ hoặc từng lưu diễn nước ngoài trong kỳ', ok: (e, x) => x.foreign || x.intl > 0 }, fan(600000), rep(80), CLEAN],
-    phoenix: [{ text: 'Đã ra mắt từ 2 năm trở lên', ok: (e, x) => x.active >= 730 }, { text: 'Có từ 3 cúp ở các lễ khác', ok: (e, x) => x.cups >= 3 }, fan(1500000), rep(88), CLEAN],
+    phoenix: [{ text: 'Đã ra mắt từ 2 năm trở lên', ok: (e, x) => x.active >= 730 }, { text: 'Có từ 2 cúp ở các lễ khác', ok: (e, x) => x.cups >= 2 }, fan(1500000), rep(88), CLEAN],
   };
   D.AWARDS.forEach((d) => { d.gate = GATE[d.key]; });
 
@@ -140,7 +146,7 @@
     eraActor: { text: 'Diễn xuất từ 90, từ 8 dự án phim', ok: (e, x) => !e.members && e.stats.acting >= 90 && x.films >= 8 },
     eraGroup: { text: 'Nhóm nhạc từ 2 triệu fan, từ 3 album trong kỳ', ok: (e, x) => !!e.members && e.fans >= 2e6 && x.albums >= 3 },
     eraFandom: { text: 'Fandom gắn bó từ 90, từ 400.000 fan cứng', ok: (e) => e.fandom && e.fandom.loyalty >= 90 && e.fanCore >= 400000 },
-    eraGrand: { text: 'Từ 3 triệu fan, danh tiếng từ 95, từ 8 cúp', ok: (e, x) => e.fans >= 3e6 && e.reputation >= 95 && x.cups >= 8 },
+    eraGrand: { text: 'Từ 3 triệu fan, danh tiếng từ 95, từ 4 cúp', ok: (e, x) => e.fans >= 3e6 && e.reputation >= 95 && x.cups >= 4 },
   };
 
   /* Điểm của một ứng viên hàng đầu ở từng tiêu chí (mỗi tiêu chí có thang điểm khác nhau).
