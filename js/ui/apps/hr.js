@@ -26,8 +26,8 @@
       <div class="mx-3 mt-3 flex items-end gap-2">
         <span data-npc></span>
         <div class="speech min-w-0 flex-1 text-[12px]">${tab === 'trainee' ? `Em đã lọc ${s.recruit.trainees.length} hồ sơ mới. Công ty còn nhận được ${left('trainee')} thực tập sinh nữa ạ.`
-          : tab === 'staff' ? 'Huấn luyện viên giúp tập hiệu quả hơn. Quản lý thì lo sức khỏe và lịch trình cho nghệ sĩ.'
-            : 'Mấy nghệ sĩ này đã có kinh nghiệm và fan riêng, ký xong là hoạt động được ngay. Trụ sở còn ' + left('artist') + ' chỗ cho nghệ sĩ.'}</div>
+          : tab === 'staff' ? 'Ứng viên đợt này đây ạ, sếp xem ưng ai không.<span class="note">Huấn luyện viên giúp tập hiệu quả hơn. Quản lý thì lo sức khỏe và lịch trình cho nghệ sĩ.</span>'
+            : '<span class="note">Nghệ sĩ tự do đã có kinh nghiệm và fan riêng, ký xong là hoạt động được ngay.</span>Trụ sở mình còn ' + left('artist') + ' chỗ cho nghệ sĩ.'}</div>
       </div>
       <div class="sticky top-0 z-10 mt-2 grid grid-cols-3 gap-1 bg-cream px-3 py-2">
         <button class="chip-select px-1 text-[11px]" data-t="trainee" aria-pressed="${tab === 'trainee'}">Thực tập sinh</button>
@@ -47,7 +47,7 @@
   function trainee(host) {
     const s = G.state;
     const full = !Co().hasRoom('trainee');
-    if (full) host.appendChild(U.el(`<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1.5 text-[11px] font-bold text-rose">Đã đủ ${Co().capacity('trainee')} thực tập sinh. Lên cấp công ty trong app Nhà đất để nhận thêm.</p>`));
+    if (full) host.appendChild(U.el(`<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1.5 text-[11px] font-bold text-rose">Đã đủ ${Co().capacity('trainee')} thực tập sinh.<span class="note">Lên cấp công ty trong app Nhà đất để nhận thêm.</span></p>`));
     s.recruit.trainees.forEach((a) => {
       const card = U.el(`<div class="px-card-flat bg-white p-2">
         <div class="flex items-center gap-2"><span data-av></span>
@@ -114,12 +114,12 @@
     // Stylist cố định: mở cùng Phòng Tạo Hình
     const sOpen = G.Styling.roomOpen();
     host.appendChild(U.el(`<h4 class="section-title mt-3">Ứng viên stylist ${sOpen ? '' : '🔒'}</h4>`));
-    if (!sOpen) host.appendChild(U.el(`<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1.5 text-[11px] font-bold">Mở khóa cùng Phòng Tạo Hình khi công ty đạt cấp ${D.STYLE_ROOM_LEVEL}. Có stylist riêng thì mỗi lần ra mắt công chúng chỉ tốn tiền thuê đồ.</p>`));
+    if (!sOpen) host.appendChild(U.el(`<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1.5 text-[11px] font-bold">🔒 Mở khi công ty đạt cấp ${D.STYLE_ROOM_LEVEL}<span class="note">Stylist mở cùng Phòng Tạo Hình. Có stylist riêng thì mỗi lần ra mắt công chúng chỉ tốn tiền thuê đồ.</span></p>`));
     G.Styling.pool().forEach((st) => host.appendChild(staffRow(st, [['Tuyển', 'btn-mint', () => { const r = Co().hireStaff(st); UI.toast(r.msg, r.ok ? 'ok' : 'warn'); Ph.refresh(); G.Office.refresh(); }]])));
     if (sOpen && !G.Styling.pool().length) host.appendChild(U.el('<p class="text-xs font-semibold text-ink/60">Hết ứng viên đợt này.</p>'));
     host.appendChild(U.el(`<h4 class="section-title mt-3">Ứng viên quản lý ${mgrOpen ? '' : '🔒'}</h4>`));
     if (!mgrOpen) {
-      host.appendChild(U.el(`<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1.5 text-[11px] font-bold">Mở khóa khi công ty đạt cấp ${D.MANAGER_MIN_LEVEL} (${U.esc(D.OFFICES[D.MANAGER_MIN_LEVEL - 1].name)}). Mỗi quản lý phụ trách tối đa ${D.MANAGER_SOLO_MAX} nghệ sĩ solo/diễn viên hoặc 1 nhóm nhạc.</p>`));
+      host.appendChild(U.el(`<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1.5 text-[11px] font-bold">🔒 Mở khi công ty đạt cấp ${D.MANAGER_MIN_LEVEL}<span class="note">Mỗi quản lý phụ trách tối đa ${D.MANAGER_SOLO_MAX} nghệ sĩ solo/diễn viên hoặc 1 nhóm nhạc.</span></p>`));
       return;
     }
     (s.recruit.managers || []).forEach((st) => host.appendChild(staffRow(st, [['Tuyển', 'btn-mint', () => { const r = Co().hireStaff(st); UI.toast(r.msg, r.ok ? 'ok' : 'warn'); Ph.refresh(); }]])));
@@ -176,7 +176,7 @@
   function artist(host) {
     const s = G.state;
     const full = !Co().hasRoom('artist');
-    if (full) host.appendChild(U.el(`<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1.5 text-[11px] font-bold text-rose">Đã đủ ${Co().capacity('artist')} nghệ sĩ. Lên cấp công ty trong app Nhà đất để ký thêm.</p>`));
+    if (full) host.appendChild(U.el(`<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1.5 text-[11px] font-bold text-rose">Đã đủ ${Co().capacity('artist')} nghệ sĩ.<span class="note">Lên cấp công ty trong app Nhà đất để ký thêm.</span></p>`));
     (s.recruit.artists || []).forEach((a) => {
       const card = U.el(`<div class="px-card-flat bg-white p-2">
         <div class="flex items-center gap-2"><span data-av></span>

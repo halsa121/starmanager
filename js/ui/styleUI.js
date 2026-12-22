@@ -27,7 +27,7 @@
       </div>
       <div class="flex gap-1.5" data-occ></div>
       <div class="flex flex-wrap gap-1" data-tabs></div>
-      ${tr ? '<p class="rounded-lg border-2 border-ink bg-butter px-2 py-1 text-[12px] font-bold leading-snug">🌱 Thực tập sinh để tóc đen và mặc đồ tập. Ra mắt rồi sẽ được đổi màu tóc và trang phục tự do.</p>' : ''}
+      ${tr ? '<p class="note rounded-lg border-2 border-ink bg-butter px-2 py-1 text-[12px] font-bold leading-snug">🌱 Thực tập sinh để tóc đen và mặc đồ tập. Ra mắt rồi sẽ được đổi màu tóc và trang phục tự do.</p>' : ''}
       <div data-colors></div>
       <div data-body></div>
       <div class="sticky bottom-0 z-[3] flex gap-1.5 border-t-2 border-ink/20 bg-cream pb-1 pt-2" data-foot>

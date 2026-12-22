@@ -52,7 +52,7 @@
                 ${DURATIONS.map(([d, l]) => `<button class="chip-select" data-dur="${d}" aria-pressed="${st.duration === d}">${l}</button>`).join('')}
               </div>
               <p class="mt-2 text-xs font-bold text-ink/70">🗓️ ${U.fmtDate(startDay)} → ${U.fmtDate(endDay)} (${st.duration} ngày)</p>
-              ${chosen.length && st.activity && D.ACTIVITIES[st.activity].fee ? `<p class="mt-1 text-xs font-bold text-ink/70">💸 Phí đào tạo ước tính: ${U.money(D.ACTIVITIES[st.activity].fee * D.SESSION_HOURS.length * chosen.length * st.duration)} <span class="text-ink/50">(${D.SESSION_HOURS.length} buổi/ngày · chưa có HLV vẫn tốn điện nước, phòng, dụng cụ)</span></p>` : ''}
+              ${chosen.length && st.activity && D.ACTIVITIES[st.activity].fee ? `<p class="mt-1 text-xs font-bold text-ink/70">💸 Phí đào tạo ước tính: ${U.money(D.ACTIVITIES[st.activity].fee * D.SESSION_HOURS.length * chosen.length * st.duration)} <span class="note">Mỗi ngày có ${D.SESSION_HOURS.length} buổi tập. Chưa có huấn luyện viên thì vẫn tốn tiền điện nước, phòng và dụng cụ.</span></p>` : ''}
             </section>
             <button class="btn btn-peach w-full py-3" id="spSubmit" ${chosen.length && st.activity ? '' : 'disabled'}>
               ${chosen.length && st.activity ? `Xếp lịch cho ${chosen.length} người` : 'Chọn nghệ sĩ và hoạt động'}
@@ -160,7 +160,7 @@
           });
           cur.appendChild(box);
         });
-        if (!any) cur.innerHTML = '<p class="rounded-lg border-2 border-dashed border-ink/30 p-3 text-center text-xs font-semibold text-ink/60">Chưa có lịch nào. Chọn nghệ sĩ và hoạt động ở trên để bắt đầu.</p>';
+        if (!any) cur.innerHTML = '<p class="rounded-lg border-2 border-dashed border-ink/30 p-3 text-center text-xs font-semibold text-ink/60">Chưa có lịch nào.<span class="note">Chọn nghệ sĩ và hoạt động ở trên để bắt đầu.</span></p>';
       };
       render();
     },

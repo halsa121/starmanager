@@ -30,7 +30,7 @@
             </div>
             <div class="px-inset flex min-w-0 flex-1 flex-col justify-center px-2 py-1">
               <span class="text-[10px] font-bold text-ink/60">Số dư</span>
-              <span class="font-pixel truncate text-[24px] leading-none tabular-nums" id="hudMoney"></span>
+              <span class="font-pixel truncate text-[clamp(18px,5.8vw,24px)] leading-none tabular-nums" id="hudMoney"></span>
             </div>
           </div>
           <div class="mt-2 flex items-center gap-1.5" role="group" aria-label="Tốc độ thời gian">
@@ -65,13 +65,12 @@
         </section>
 
         <button class="o-sched btn btn-peach w-full py-3 text-base" id="btnSchedule">📅 Lên lịch nghệ sĩ</button>
-        <p class="o-hint text-center text-[11px] font-semibold text-ink/50">Giờ tập 08:00–18:00 · 4 buổi/ngày · Nghỉ trưa 12:00</p>
       </div>`;
 
     document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.Time.setSpeed(Number(b.dataset.speed)); O.updateClock(); }));
     document.getElementById('btnSkip').onclick = () => G.Time.skipDay();
     document.getElementById('btnSkipMonth').onclick = async () => {
-      const ok = await UI.confirm({ title: '⏩ Qua tháng?', message: 'Tua nhanh 30 ngày: lịch tập, quay phim, sản xuất album, tiền thuê, lương và trợ cấp đều được xử lý tự động. Game sẽ <b>tự dừng</b> khi có sự kiện quan trọng (nhập viện, hợp đồng, scandal, lời mời lớn…).', confirm: 'Tua 30 ngày' });
+      const ok = await UI.confirm({ title: '⏩ Qua tháng?', message: 'Tua nhanh 30 ngày?<span class="note">Lịch tập, quay phim, sản xuất album, tiền thuê, lương và trợ cấp đều được xử lý tự động. Game sẽ <b>tự dừng</b> khi có sự kiện quan trọng (nhập viện, hợp đồng, scandal, lời mời lớn…).</span>', confirm: 'Tua 30 ngày' });
       if (ok) setTimeout(() => G.UI.skipMonth(), 50);
     };
     document.getElementById('btnMap').onclick = () => O.openMap();
@@ -275,7 +274,7 @@
       <div class="px-card-flat bg-white p-3 text-xs leading-relaxed">
         <p><b>Công ty:</b> ${U.esc(s.ceo.companyName)}</p>
         <p><b>Ngày chơi:</b> ${s.day + 1} (${U.fmtDate(s.day)})</p>
-        <p class="mt-1 text-ink/60">Tiến trình tự động lưu mỗi giờ trong game và khi bạn thao tác.</p>
+        <p class="note mt-1 text-ink/60">Tiến trình tự động lưu mỗi giờ trong game và khi bạn thao tác.</p>
       </div>
       <button class="btn btn-lav w-full" id="btnGuide">📖 Nghe thư ký hướng dẫn lại</button>
       <button class="btn btn-mint w-full" id="btnSaveNow">💾 Lưu ngay</button>

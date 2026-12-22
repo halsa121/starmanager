@@ -67,7 +67,7 @@
     }
     function form(host) {
       const n = ph.m.length;
-      if (n < 2) { host.innerHTML = '<p class="rounded-xl border-2 border-dashed border-ink/40 p-3 text-center text-[13px] font-bold text-ink/70">Đội hình cần từ 2 người. Thêm người ở thẻ Dáng và nét mặt.</p>'; return; }
+      if (n < 2) { host.innerHTML = '<p class="rounded-xl border-2 border-dashed border-ink/40 p-3 text-center text-[13px] font-bold text-ink/70">Đội hình cần từ 2 người.<span class="note">Thêm người ở thẻ Dáng và nét mặt.</span></p>'; return; }
       host.innerHTML = `<div class="photo-grid">${L.formation.map((x) => `<button class="style-item" data-f="${U.esc(x.id)}" aria-pressed="${ph.f === x.id}"><canvas width="112" height="63" class="block w-full"></canvas><span>${x.name}</span></button>`).join('')}</div>`;
       const btns = [...host.querySelectorAll('[data-f]')];
       btns.forEach((b) => (b.onclick = () => { ph.f = b.dataset.f; ph.m.forEach((r) => { r[1] = ''; }); press(host, 'data-f', ph.f); describe(); }));
@@ -110,7 +110,7 @@
       later(btns, (b) => { G.Crisp.show(b.querySelector('canvas'), G.Sprites.frameCanvas(St.dressed(A().anyById(b.dataset.ed), ph.o), 'happy', 0, false)); });
     }
     function album(host) {
-      if (!s.photos.length) { host.innerHTML = '<p class="rounded-xl border-2 border-dashed border-ink/40 p-3 text-center text-[13px] font-bold text-ink/70">Chưa có ảnh nào. Bấm Lưu ảnh để giữ lại tấm đang chụp.</p>'; return; }
+      if (!s.photos.length) { host.innerHTML = '<p class="rounded-xl border-2 border-dashed border-ink/40 p-3 text-center text-[13px] font-bold text-ink/70">Chưa có ảnh nào.<span class="note">Bấm Lưu ảnh để giữ lại tấm đang chụp.</span></p>'; return; }
       host.innerHTML = '<div class="photo-grid"></div>';
       s.photos.forEach((p, i) => {
         const el = U.el(`<div class="style-item"><button class="block w-full" data-op aria-label="Mở lại ảnh ${i + 1}"></button><span class="flex w-full items-center justify-between gap-1"><span>${U.fmtDate(p.d)}</span><button class="text-rose underline" data-del aria-label="Xóa ảnh ${i + 1}">Xóa</button></span></div>`);

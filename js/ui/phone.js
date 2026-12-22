@@ -138,7 +138,7 @@
       <div class="relative z-10 min-h-0 flex-1 overflow-y-auto pb-8" data-app></div>`;
     screenEl.querySelector('[data-back]').onclick = () => Ph.go('home');
     screenEl.querySelectorAll('[data-gtab]').forEach((b) => (b.onclick = () => Ph.go(b.dataset.gtab)));
-    if (G.Guide) { const def = Ph.APPS[current]; screenEl.querySelector('[data-back]').after(G.Guide.button((def && def.guide) || G.Guide.APP_MAP[current] || 'start')); }
+    if (G.Guide) { const def = Ph.APPS[current]; screenEl.querySelector('[data-back]').after(G.Guide.button((def && def.guide) || G.Guide.APP_MAP[current] || 'start', '', screenEl)); }
     return screenEl.querySelector('[data-app]');
   }
 
@@ -169,7 +169,7 @@
             <select class="field py-1.5" id="calArtist" name="artist">${artists.map((a) => opt(a.id, A().name(a) + (A().available(a) ? '' : ' (không khả dụng)'), false)).join('')}</select></div>
           <div><label class="field-label" for="calAct">Hoạt động</label>
             <select class="field py-1.5" id="calAct" name="act">${D.ACTIVITY_KEYS.map((k) => opt(k, D.ACTIVITIES[k].name, false)).join('')}<optgroup label="Lớp ngoại ngữ (2 tháng)">${D.LANG_CLASS_CHOICES.map((l) => opt('lang:' + l, 'Học ' + l.toLowerCase(), false)).join('')}</optgroup></select>
-            <p class="mt-1 hidden text-[10px] font-bold text-ink/60" data-langnote>Khóa học kéo dài ${D.LANG_CLASS_DAYS} ngày kể từ ngày bắt đầu (bỏ qua ngày kết thúc). Học xong lên một bậc, giúp nghệ sĩ khác quốc tịch thân nhau hơn.</p></div>
+            <p class="note mt-1 hidden text-[10px] font-bold text-ink/60" data-langnote>Khóa học kéo dài ${D.LANG_CLASS_DAYS} ngày kể từ ngày bắt đầu (bỏ qua ngày kết thúc). Học xong lên một bậc, giúp nghệ sĩ khác quốc tịch thân nhau hơn.</p></div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="field-label" for="calStart">Bắt đầu</label><input class="field px-2 py-1.5 text-xs" type="date" id="calStart" name="start" min="${U.isoOf(today)}" value="${U.isoOf(today)}" /></div>
             <div><label class="field-label" for="calEnd">Kết thúc</label><input class="field px-2 py-1.5 text-xs" type="date" id="calEnd" name="end" min="${U.isoOf(today)}" value="${U.isoOf(today + 6)}" /></div>
@@ -314,7 +314,7 @@
       <p>📅 Bắt đầu: <b>${U.weekday(e.start)}, ${U.fmtDate(e.start)}</b></p>
       <p>🏁 Kết thúc: <b>${U.weekday(e.end)}, ${U.fmtDate(e.end)}</b></p>
       <p>⏱️ Thời lượng: <b>${e.end - e.start + 1} ngày</b> · ${D.SESSION_HOURS.length} buổi/ngày</p>
-      ${w ? `<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1 text-xs font-bold text-ink/70">${w.contract ? `Đã ký hợp đồng số ${String(w.contract.no).padStart(3, '0')}/HĐQB. Vắng mặt sẽ phải bồi thường ${Math.round((D.DEAL_PENALTY || 0.3) * 100)}% thù lao và bị báo chí chỉ trích.` : 'Lịch công việc đã nhận, không thể tự hủy. Vắng mặt sẽ bị báo chí chỉ trích.'} Ngày có công việc thì nghệ sĩ đi làm thay vì tập.</p>` : ''}
+      ${w ? `<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1 text-xs font-bold text-ink/70">${w.contract ? `Đã ký hợp đồng số ${String(w.contract.no).padStart(3, '0')}/HĐQB.<span class="note">Vắng mặt sẽ phải bồi thường ${Math.round((D.DEAL_PENALTY || 0.3) * 100)}% thù lao và bị báo chí chỉ trích.</span>` : 'Lịch công việc đã nhận, không thể tự hủy.<span class="note">Vắng mặt sẽ bị báo chí chỉ trích.</span>'}<span class="note">Ngày có công việc thì nghệ sĩ đi làm thay vì tập.</span></p>` : ''}
       <div class="flex gap-2 pt-2">
         <button class="btn flex-1" data-close>Đóng</button>
         ${w && w.contract ? '<button class="btn btn-butter flex-1" data-deal>📜 Xem hợp đồng</button>' : ''}
@@ -468,7 +468,7 @@
           }).join('')}</tr>`).join('')}</tbody>
         </table>
       </div>
-      <p class="mt-1 text-[10px] font-bold text-ink/50">Ô vàng: cao nhất công ty.</p>`;
+      <p class="note mt-1 text-[10px] font-bold text-ink/50">Ô vàng: cao nhất công ty.</p>`;
     content.querySelectorAll('[data-cs]').forEach((b) => (b.onclick = () => { compStat = b.dataset.cs; company(); }));
     const chart = content.querySelector('[data-chart]');
     sorted.forEach((a, i) => {

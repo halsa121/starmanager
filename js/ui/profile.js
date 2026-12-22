@@ -129,7 +129,7 @@
           ${row('Fan', `<b class="tabular-nums">${a.fans.toLocaleString('vi-VN')}</b> người hâm mộ<div class="mt-1">${G.Apps.fanBar(a)}</div>${a.fandom ? `<span class="chip mt-1" style="background:${(D.FANDOM_COLORS.find((c) => c.key === a.fandom.color) || {}).hex}">💖 Fandom ${U.esc(a.fandom.name)}</span>` : ''}`)}
           ${v2Rows()}
           <div class="duo-hide mt-4">${statsBlock()}</div>
-          <p class="mt-2 text-[11px] font-semibold text-ink/50">Thanh nhạc 100 mở khóa "Giọng hát thiên thần", Vũ đạo 100 mở khóa "Vũ vương".</p>
+          <p class="note mt-2 text-[11px] font-semibold text-ink/50">Thanh nhạc 100 mở khóa "Giọng hát thiên thần", Vũ đạo 100 mở khóa "Vũ vương".</p>
         </div>`;
     }
 
@@ -138,7 +138,7 @@
       const g = a.grade, out = [];
       if (a.status === 'trainee' && !a.contract) {
         const nx = G.Eval.nextDay(), nc = G.Eval.next(a);
-        out.push(row('Đánh giá', `${g ? `<span class="flex flex-wrap items-center gap-1">${g.hist.map((h) => G.V5UI.classBadge(h.cls)).join('')}<span>Lớp ${g.cls}: ${D.CLASS_INFO[g.cls].name}</span></span>` : 'Chưa dự kỳ nào'}<span class="block">Trung bình 5 chỉ số: <b>${G.Eval.fmt(G.Eval.score(a))}</b>${nc ? ` · thêm ${G.Eval.fmt(nc.need)} là đủ điểm lớp ${nc.cls}` : ' · đủ điểm lớp A'}</span>${nx ? `<span class="block text-[11px] text-ink/55">Kỳ tới: ${U.fmtDate(nx)}</span>` : ''}`));
+        out.push(row('Đánh giá', `${g ? `<span class="flex flex-wrap items-center gap-1">${g.hist.map((h) => G.V5UI.classBadge(h.cls)).join('')}<span>Lớp ${g.cls}: ${D.CLASS_INFO[g.cls].name}</span></span>` : 'Chưa dự kỳ nào'}<span class="block">Trung bình 5 chỉ số: <b>${G.Eval.fmt(G.Eval.score(a))}</b></span><span class="note">Lớp tính theo trung bình cộng của thanh nhạc, vũ đạo, diễn xuất, ứng biến và ngoại hình: ${G.Eval.rule()}. ${nc ? `Bạn ấy cần thêm ${G.Eval.fmt(nc.need)} điểm trung bình để đủ lớp ${nc.cls}.` : 'Bạn ấy đã đủ điểm lớp A.'}</span>${nx ? `<span class="block text-[11px] text-ink/55">Kỳ tới: ${U.fmtDate(nx)}</span>` : ''}`));
       }
       const an = a.status === 'debuted' ? G.Anniversary.next(a) : null;
       if (an != null) out.push(row('Ngày debut', `Kỷ niệm ${G.Anniversary.years(a, an)} năm vào ${U.fmtDate(an)}`));
@@ -151,7 +151,7 @@
       const out = [];
       const CAREER = G.Apps.CAREER;
       out.push(row('Hướng hoạt động', `${CAREER[a.career] || 'Ca sĩ'}${A().age(a, day) < 18 ? ' · <span class="text-ink/60">Diễn viên nhí khi đóng phim</span>' : ''}`));
-      if (a.status !== 'debuted') out.push(row('Công khai', a.publicized ? '<span class="chip bg-mint">🌱 Đã công khai</span>' : '<span class="text-ink/50">Chưa công khai · đăng bài trên Phở bò để công khai</span>'));
+      if (a.status !== 'debuted') out.push(row('Công khai', a.publicized ? '<span class="chip bg-mint">🌱 Đã công khai</span>' : '<span class="text-ink/50">Chưa công khai<span class="note">Đăng bài trên Phở bò để công khai thực tập sinh.</span></span>'));
       if (preview) return out.join('') + (G.V4UI ? G.V4UI.familyRow(a, row) : '');
       const g = G.Company.groupOf(a);
       if (g) {
@@ -167,7 +167,7 @@
       const ws = G.Works.forArtist(a.id).sort((x, y) => x.start - y.start).slice(0, 4);
       if (ws.length) out.push(row('Công việc', ws.map((w) => `<span class="block">• ${U.esc(w.title)} <span class="text-ink/50">(${U.esc(G.Works.phaseLabel(w))})</span></span>`).join('') + '<span class="text-[11px] text-ink/50">Xem đầy đủ ở tab Dự án</span>'));
       // V3: tài khoản riêng, mức hài lòng, scandal, hẹn hò, học ngoại ngữ
-      out.push(row('Phở bò riêng', a.account ? '<span class="chip bg-mint">📱 Được phép</span> <span class="text-[11px] text-ink/60">fan tăng nhanh hơn, dễ lỡ lời hơn</span>' : '<span class="text-ink/50">Hạn chế · chỉ đăng qua công ty</span>'));
+      out.push(row('Phở bò riêng', a.account ? '<span class="chip bg-mint">📱 Được phép</span> <span class="note">Có tài khoản Phở bò riêng thì fan tăng nhanh hơn nhưng dễ lỡ lời hơn.</span>' : '<span class="text-ink/50">Hạn chế<span class="note">Tài khoản Phở bò bị hạn chế thì chỉ đăng bài qua công ty.</span></span>'));
       if (a.status === 'debuted' && a.contract) {
         const sat = G.Drama.satisfaction(a);
         out.push(row('Mức hài lòng', `<span class="flex items-center gap-2"><span class="stat-bar"><span style="width:${sat.value}%;background:${sat.value < 35 ? '#E8505B' : '#7ED6A5'}"></span></span><b class="tabular-nums">${sat.value}</b></span>${sat.reasons.length ? `<span class="text-[11px] text-ink/60">Không vui vì: ${sat.reasons.map((r) => D.DISSATISFY[r]).join(', ')}</span>` : ''}${a.contract.noRenew ? '<br/><span class="chip bg-[#FFE6E8]">Sẽ rời công ty khi hết hạn</span>' : ''}`));
@@ -213,7 +213,7 @@
           <div class="min-w-0 flex-1"><p class="truncate text-sm font-extrabold">${U.esc(A().name(o))}${sub ? ` <span class="text-[10px] font-bold text-ink/50">${U.esc(sub)}</span>` : ''}</p>
           <div class="flex flex-wrap items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bond === 'married' ? 'Vợ chồng 💍' : bond === 'dating' && (a.caughtWith || o.caughtWith || a.status === 'debuted') ? 'Đang hẹn hò 💕' : bond === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts), a, o)}</span>${G.V4UI ? G.V4UI.familyChip(a, o) : ''}</div>
           ${o.rival && G.Acq ? `<p class="text-[10px] font-bold text-ink/55">🤝 ${U.esc(G.Acq.reason(a, o))}</p>` : ''}
-          ${lang ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ · tối đa 2 tim</p>'}</div>
+          ${lang ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ<span class="note">Hai người không chung ngôn ngữ chỉ thân tới 2 tim. Cho đi học ngoại ngữ để thân hơn.</span></p>'}</div>
           ${G.Family && G.Family.tag(a, o) && !['exspouse'].includes(G.Family.tag(a, o)) ? `<button class="btn btn-sm shrink-0 px-2 text-[11px]" data-visit="${o.id}" title="Về thăm nhà cùng nhau (2 triệu, mỗi tháng một lần)">🏠 Thăm nhà</button>` : ''}
           ${o.rival && a.status === 'debuted' && G.Collab.close(a, o) ? `<button class="btn btn-sm btn-lav shrink-0 px-2 text-[11px]" data-collab="${o.id}">🤝 Hợp tác</button>` : ''}
           ${o.rival ? '<span class="text-ink/40">›</span>' : ''}
@@ -357,7 +357,7 @@
       body.innerHTML = `<p class="mb-3 text-xs font-semibold text-ink/70">Ngoại hình hiện tại: <b>${a.stats.visual}</b>/100 · ${age} tuổi · Số dư: <b>${U.money(G.state.money)}</b></p>
         <button class="px-card-flat mb-2 flex w-full items-center gap-3 bg-lav p-2 text-left" data-look>
           <span class="shrink-0 overflow-hidden rounded-lg border-2 border-ink bg-white" data-lookpic></span>
-          <span class="min-w-0 flex-1"><span class="block text-sm font-extrabold">👗 Tóc và trang phục</span><span class="block text-[11px] font-bold text-ink/70">${G.Style.isTrainee(a) ? 'Đổi kiểu tóc và chọn bộ đồ tập' : 'Đổi kiểu tóc, màu tóc, quần áo, giày và phụ kiện'} · Miễn phí</span></span><span class="text-lg font-extrabold">›</span>
+          <span class="min-w-0 flex-1"><span class="block text-sm font-extrabold">👗 Tóc và trang phục</span><span class="block text-[11px] font-bold text-ink/70">Miễn phí<span class="note">Tóc và trang phục: ${G.Style.isTrainee(a) ? 'đổi kiểu tóc và chọn bộ đồ tập' : 'đổi kiểu tóc, màu tóc, quần áo, giày và phụ kiện'}.</span></span></span><span class="text-lg font-extrabold">›</span>
         </button>
         <div class="space-y-2">${D.TREATMENT_KEYS.map((k) => {
           const t = D.TREATMENTS[k];

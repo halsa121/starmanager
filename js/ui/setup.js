@@ -78,7 +78,6 @@
         <div class="flex w-full flex-col gap-3">
           ${has ? '<button class="btn btn-mint w-full py-3 text-base" id="btnContinue">▶ Chơi tiếp</button>' : ''}
           <button class="btn ${has ? '' : 'btn-peach'} w-full py-3 text-base" id="btnNew">${has ? 'Chơi lại từ đầu' : '★ Bắt đầu'}</button>
-          <p class="text-center text-[11px] font-semibold text-ink/50">Tiến trình được tự động lưu trên trình duyệt này.</p>
         </div>
       </div>`;
     G.Rooms.draw(document.getElementById('titleRoom'), 'lounge');
@@ -108,13 +107,13 @@
     screen().innerHTML = `
       <form id="ceoForm" class="flex h-full flex-col overflow-y-auto bg-cream px-5 py-6" novalidate>
         <p class="font-pixel text-[16px] tracking-widest text-ink/60">BƯỚC 1/2</p>
-        <h2 class="mt-1 text-2xl font-extrabold">Thành lập công ty</h2>
-        <p class="mt-1 text-sm font-semibold text-ink/70">Đặt tên cho công ty của sếp. Hợp đồng và ngân hàng sẽ dùng tên này.</p>
+        <div class="mt-1 flex items-center justify-between gap-2" data-tools><h2 class="order-first text-2xl font-extrabold">Thành lập công ty</h2></div>
+        <p class="note mt-1 text-sm font-semibold text-ink/70">Đặt tên cho công ty của sếp. Hợp đồng và ngân hàng sẽ dùng tên này.</p>
         <div class="px-card mt-5 space-y-4 bg-white p-4">
           <div>
             <label class="field-label" for="fCompany">Tên công ty</label>
             <input class="field" id="fCompany" name="companyName" maxlength="32" value="${U.esc(prefill.companyName || '')}" />
-            <p class="mt-1 text-[11px] font-semibold text-ink/50">Ví dụ: Sao Mai Entertainment</p>
+            <p class="note mt-1 text-[11px] font-semibold text-ink/50">Ví dụ: Sao Mai Entertainment</p>
             <p class="field-error hidden" data-err="companyName"></p>
           </div>
         </div>
@@ -129,6 +128,7 @@
         </div>
       </form>`;
     const form = document.getElementById('ceoForm');
+    UI.watchNotes(form, form.querySelector('[data-tools]'));
     const rules = {
       companyName: (v) => (v.trim().length < 2 ? 'Tên công ty cần ít nhất 2 ký tự.' : ''),
     };
@@ -171,9 +171,9 @@
             <p class="font-pixel text-[16px] tracking-widest text-ink/60">BƯỚC 2/2</p>
             <div class="flex items-end justify-between gap-2">
               <h2 class="text-xl font-extrabold leading-tight">Chọn thực tập sinh</h2>
-              <span class="chip bg-white" id="pickCount">Đã chọn ${selected.size}/${MAX}</span>
+              <span class="flex shrink-0 items-center gap-2" data-tools><span class="chip bg-white" id="pickCount">Đã chọn ${selected.size}/${MAX}</span></span>
             </div>
-            <p class="text-xs font-semibold text-ink/70">Vốn còn mỏng, đợt đầu nhận tối đa ${MAX} bạn. Bấm vào thẻ để xem hồ sơ chi tiết.</p>
+            <p class="note text-xs font-semibold text-ink/70">Vốn còn mỏng, đợt đầu nhận tối đa ${MAX} bạn. Bấm vào thẻ để xem hồ sơ chi tiết.</p>
           </div>
           <div class="flex-1 overflow-y-auto px-3 py-3">
             <div class="grid grid-cols-2 gap-3" id="candGrid"></div>
@@ -183,6 +183,7 @@
             <button class="btn btn-peach flex-1" id="btnSign" ${selected.size ? '' : 'disabled'}>Nhận vào công ty (${selected.size})</button>
           </div>
         </div>`;
+      UI.watchNotes(screen().firstElementChild, screen().querySelector('[data-tools]'));
       const grid = document.getElementById('candGrid');
       candidates.forEach((a) => {
         const sel = selected.has(a.id);

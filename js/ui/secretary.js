@@ -55,7 +55,7 @@
           </div>
         </div>
         ${step.detail ? `<div class="mt-4">${step.detail}</div>` : ''}
-        ${step.tip ? `<p class="mt-4 rounded-lg border-2 border-dashed border-ink/40 bg-cream px-3 py-2 text-xs font-bold leading-relaxed text-ink/80">💡 ${step.tip}</p>` : '<div class="h-1"></div>'}
+        ${step.tip ? `<p class="note">${step.tip}</p><div class="h-1"></div>` : '<div class="h-1"></div>'}
         ${dots}
         <div class="flex flex-wrap gap-2" data-buttons></div>
       </div>`;

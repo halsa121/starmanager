@@ -27,7 +27,7 @@
         const b = U.el(`<button class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-white/60">
           <span data-av></span>
           <span class="min-w-0 flex-1"><span class="flex items-center gap-1"><span class="truncate text-[13px] font-extrabold">${U.esc(nameOf(x))}</span>${x.title ? `<span class="chip bg-sky2 !px-1 !py-0 text-[9px]">${x.title}</span>` : ''}${pend ? '<span class="chip bg-peach !px-1 !py-0 text-[9px]">Chờ trả lời</span>' : ''}<span class="ml-auto shrink-0 text-[10px] font-bold text-ink/45">${last ? fmtWhen(last) : ''}</span></span>
-          <span class="block truncate text-[11px] ${unread ? 'font-extrabold text-ink' : 'font-semibold text-ink/55'}">${last ? `${last.who === 'ceo' ? 'Bạn: ' : ''}${U.esc(last.text)}` : 'Chưa có tin nhắn · chạm để hỏi thăm'}</span></span>
+          <span class="block truncate text-[11px] ${unread ? 'font-extrabold text-ink' : 'font-semibold text-ink/55'}">${last ? `${last.who === 'ceo' ? 'Bạn: ' : ''}${U.esc(last.text)}` : 'Chưa có tin nhắn<span class="note">Chạm vào tên nghệ sĩ để hỏi thăm.</span>'}</span></span>
           ${unread ? `<span class="flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-ink bg-rose px-1 text-[10px] font-extrabold text-white">${unread}</span>` : ''}</button>`);
         b.querySelector('[data-av]').replaceWith(UI.avatar(x.appearance, 38, x.title ? 'happy' : A().expression(x), 'shrink-0 rounded-full bg-cream'));
         b.onclick = () => { thread = x.id; Ph.refresh(); };
@@ -92,7 +92,7 @@
         const card = U.el(`<div class="px-card-flat flex flex-col bg-white p-2 ${left ? '' : 'opacity-60'}">
           <span class="text-3xl">${it.icon}</span>
           <p class="mt-1 text-[12px] font-extrabold leading-tight">${U.esc(it.name)}</p>
-          <p class="mt-0.5 flex-1 text-[10px] font-bold text-ink/60">${U.esc(it.desc)}</p>
+          <p class="mt-0.5 flex-1 text-[10px] font-bold text-ink/60">${U.esc(it.desc).replace(/ ?\((mỗi[^)]*)\)/, (_, t) => `<span class="note" data-h="${U.esc(it.name)}">${t}</span>`)}</p>
           <p class="mt-1 text-[10px] font-bold text-ink/45">Còn ${left}/${it.stock} tuần này</p>
           <button class="btn btn-sm btn-peach mt-1 w-full" ${left ? '' : 'disabled'}>${U.moneyShort(it.price)}</button></div>`);
         card.querySelector('button').onclick = () => buy(it);

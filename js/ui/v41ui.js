@@ -71,7 +71,7 @@
       <p class="text-sm font-extrabold">Chào mừng ${U.esc(pg.name)}!</p>
       <p class="mb-2 text-[11px] font-bold text-ink/60">Nhóm dự án gồm Top 11 của "${U.esc(pg.show)}" · Ra mắt ${U.fmtDate(pg.debutDay)} · Tan rã ${U.fmtDate(pg.until)}</p>
       <ol class="grid grid-cols-2 gap-1">${pg.lineup.map((l) => `<li class="flex items-center gap-1 rounded-lg border-2 ${l.mine ? 'border-ink bg-butter' : 'border-ink/40 bg-white'} px-1.5 py-1 text-[11px] font-bold" ${l.mine ? `data-id="${l.id}"` : ''}><span class="w-5 text-center font-extrabold">${l.rank}</span>${l.mine ? '<span data-av></span>' : ''}<span class="min-w-0 truncate">${U.esc(l.name)}</span></li>`).join('')}</ol>
-      <ul class="mt-2 space-y-1 text-[11px] font-bold text-ink/70">
+      <ul class="note mt-2 space-y-1 text-[11px] font-bold text-ink/70">
         <li>⭐ Thành viên của công ty sẽ vắng mặt 6 tháng: không xếp lịch, không vào phòng tập.</li>
         <li>💗 Mỗi tuần: fan, danh tiếng và độ gắn bó fandom tăng đều.</li>
         <li>💿 Nhóm sẽ phát hành ${pg.plan.length} album/EP, công ty được chia doanh thu.</li>
@@ -99,7 +99,7 @@
       </ul>
       <p class="mt-2 text-xs font-extrabold">Trở về công ty:</p>
       <div class="mt-1 flex flex-wrap gap-2" data-back></div>
-      <p class="mt-2 text-[11px] font-bold text-ink/60">Fan, danh tiếng, nhật ký và giải thưởng đều được giữ nguyên. Ra mắt sau này sẽ được chú ý rất lớn.</p>
+      <p class="note mt-2 text-[11px] font-bold text-ink/60">Fan, danh tiếng, nhật ký và giải thưởng đều được giữ nguyên. Ra mắt sau này sẽ được chú ý rất lớn.</p>
       <button class="btn btn-peach mt-3 w-full" data-close>Chào mừng về nhà!</button></div>`);
     const host = body.querySelector('[data-back]');
     back.forEach((a) => {

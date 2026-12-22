@@ -233,7 +233,7 @@
         const wins = res.filter((r) => r.winner.mine);
         step.innerHTML = `<div class="rounded-xl border-[3px] border-ink ${wins.length ? 'bg-mint' : 'bg-white'} p-2"><p class="text-[13px] font-extrabold">${wins.length ? `🎉 ${s.ceo.companyName} mang về ${wins.length} giải!` : 'Năm nay chưa có giải nào, nhưng được đề cử đã là thành công.'}</p>
           ${wins.length ? `<div class="my-1 flex flex-wrap gap-2">${wins.map((r) => `<div class="flex w-[92px] flex-col items-center justify-end text-center text-[11px] font-bold leading-tight">${AArt().trophy(key, 68, r.cat)}<span>${U.esc(r.cat)}</span><b class="text-[12px]">${U.esc(r.winner.name)}</b></div>`).join('')}</div>` : ''}
-          <p class="mt-1 text-[11px] font-bold text-ink/60">Tin tức về lễ trao giải đã lên Phở bò và báo tháng sau.</p></div>`;
+          <p class="note mt-1 text-[11px] font-bold text-ink/60">Tin tức về lễ trao giải đã lên Phở bò và báo tháng sau.</p></div>`;
         next.textContent = 'Kết thúc lễ';
         return;
       }
@@ -280,7 +280,7 @@
   UI.EVENTS.awardNoms = function (ev, done) {
     const noms = G.Awards.mineNominees();
     const total = noms.reduce((t, x) => t + x.cats.length, 0);
-    const detail = `<div class="space-y-1 rounded-xl border-[3px] border-ink bg-white p-2">${noms.length ? noms.map(({ e, cats }) => `<p class="text-[12px] font-bold">🏅 <b>${U.esc(F().name(e))}</b>: ${cats.map((c) => `${U.esc(c.cat)} <span class="text-ink/50">(</span>${AArt().label(G.Awards.def(c.award).short)}<span class="text-ink/50">)</span>`).join(', ')}</p>`).join('') : '<p class="text-[12px] font-bold text-ink/60">Năm nay công ty chưa có đề cử nào. Ra sản phẩm và đóng phim nhiều hơn để năm sau góp mặt nha!</p>'}
+    const detail = `<div class="space-y-1 rounded-xl border-[3px] border-ink bg-white p-2">${noms.length ? noms.map(({ e, cats }) => `<p class="text-[12px] font-bold">🏅 <b>${U.esc(F().name(e))}</b>: ${cats.map((c) => `${U.esc(c.cat)} <span class="text-ink/50">(</span>${AArt().label(G.Awards.def(c.award).short)}<span class="text-ink/50">)</span>`).join(', ')}</p>`).join('') : '<p class="text-[12px] font-bold text-ink/60">Năm nay công ty chưa có đề cử nào.<span class="note">Ra sản phẩm và đóng phim nhiều hơn để năm sau góp mặt nha!</span></p>'}
       <p class="pt-1 text-[11px] font-bold text-ink/60">Lịch lễ: ${G.Awards.season().map((x) => `<span class="whitespace-nowrap">${AArt().label(x.short)} ${x.day}/12</span>`).join(' · ')}</p></div>`;
     G.NPC.dialog('dept', {
       closable: false,
@@ -298,7 +298,7 @@
     if (noms.length && !(aw.decided && aw.decided[ev.key])) {
       const d = G.Awards.def(ev.key);
       const host = U.el('<div></div>');
-      const body = U.el(`<div class="stage-split space-y-2"><p class="text-sm font-semibold">Tối nay là ${AArt().name(d.name)}. Chọn ai sẽ bước lên thảm đỏ nhé.</p></div>`);
+      const body = U.el(`<div class="stage-split space-y-2"><p class="text-sm font-semibold">Tối nay là ${AArt().name(d.name)}.<span class="note">Chọn ai sẽ bước lên thảm đỏ nhé.</span></p></div>`);
       body.appendChild(host);
       const skip = U.el('<button class="btn mt-1 w-full">Không ai đi, chỉ xem truyền hình</button>');
       body.appendChild(skip);
@@ -330,7 +330,7 @@
         const now = G.Awards.ofYear(y);
         el.innerHTML = `<div class="space-y-2 p-3">
           <div class="rounded-xl border-[3px] border-ink bg-white p-3"><p class="text-sm font-extrabold">📅 Mùa giải ${y}: ${now.length} lễ</p>
-          <p class="mt-1 text-[12px] font-semibold text-ink/70">Đề cử công bố ngày <b>${D.AWARD_NOM_DAY.d}/${D.AWARD_NOM_DAY.m}</b>, các lễ diễn ra trong tháng 12. Điều kiện từng giải xem ở nút <b>i</b> phía trên.</p></div>
+          <p class="mt-1 text-[12px] font-semibold text-ink/70">Đề cử công bố ngày <b>${D.AWARD_NOM_DAY.d}/${D.AWARD_NOM_DAY.m}</b></p><p class="note">Các lễ diễn ra trong tháng 12. Bấm nút i ở từng lễ để xem điều kiện đề cử.</p></div>
           <div class="grid grid-cols-2 gap-2">${now.map((d) => `<div class="rounded-xl border-2 border-ink p-2 text-center" style="background:${AArt().ART[d.key].head}"><span class="flex justify-center">${AArt().trophy(d.key, 68)}</span><span class="mt-1 block text-[13px] leading-tight">${AArt().name(d.short)}</span><span class="block text-[10px] font-bold text-ink/60">${D.AWARD_KIND[d.kind].icon} ${D.AWARD_KIND[d.kind].name} · ${d.day}/12</span><span class="block text-[10px]">${rankStars(d)}</span></div>`).join('')}</div>
           ${calendarHtml(now)}
           ${histHtml(hist)}</div>`;
@@ -417,7 +417,7 @@
     if (!b || !G.Drama.partnerOf(a) || G.Drama.partnerOf(a).id !== b.id) { a.askedMarry = null; done(); return; }
     const npc = { name: A().name(a), tag: A().name(a), appearance: a.appearance, bg: 'bg-[#FFE6EF]' };
     const where = b.rival ? ` (${U.esc((G.Rivals.of(b) || {}).name || 'công ty khác')})` : '';
-    const detail = `<div data-pair></div><p class="mt-2 text-[11px] font-bold text-ink/60">Hai bạn đã giữ 10 tim suốt ${D.MARRIAGE_DAYS} ngày. Đồng ý: công ty mừng cưới & lo truyền thông ${U.money(D.WEDDING_COST)}, fan idol có thể hụt hẫng. Phản đối: bạn ấy rất buồn, có thể chia tay, bị lộ chuyện hoặc đòi chấm dứt hợp đồng.</p>`;
+    const detail = `<div data-pair></div><p class="note mt-2 text-[11px] font-bold text-ink/60">Hai bạn đã giữ 10 tim suốt ${D.MARRIAGE_DAYS} ngày. Đồng ý: công ty mừng cưới & lo truyền thông ${U.money(D.WEDDING_COST)}, fan idol có thể hụt hẫng. Phản đối: bạn ấy rất buồn, có thể chia tay, bị lộ chuyện hoặc đòi chấm dứt hợp đồng.</p>`;
     const m = G.Secretary.dialog({
       title: '💍 Một lời xin phép',
       npc, closable: false,
@@ -526,7 +526,7 @@
     G.NPC.dialog('dept', {
       closable: false, finalLabel: '📱 Xem trên Phở bò', finalClass: 'btn-sky',
       extraButtons: [{ label: 'Để em xử lý', cls: 'flex-1', onClick: () => done() }],
-      steps: [{ text: `Sếp ơi, fansite và tài khoản fan lớn của <b>${U.esc(A().name(a))}</b> đang đồng loạt chỉ trích công ty mình. ${U.esc(D.CRITIC_REASON[ev.kind] || '')}`, detail: `<p class="rounded-lg border-2 border-ink bg-white px-2 py-1.5 text-xs font-bold">💡 ${U.esc(CRITIC_FIX[ev.kind] || '')}<br/><span class="text-ink/60">Để lâu: uy tín công ty giảm (hiện ${G.Media.prestige()}/100), fandom bớt gắn bó, báo lá cải sẽ hóng chuyện.</span></p>`, expr: 'sad' }],
+      steps: [{ text: `Sếp ơi, fansite và tài khoản fan lớn của <b>${U.esc(A().name(a))}</b> đang đồng loạt chỉ trích công ty mình. ${U.esc(D.CRITIC_REASON[ev.kind] || '')}`, detail: `<p class="note">${U.esc(CRITIC_FIX[ev.kind] || '')}<br/><span class="text-ink/60">Để lâu: uy tín công ty giảm (hiện ${G.Media.prestige()}/100), fandom bớt gắn bó, báo lá cải sẽ hóng chuyện.</span></p>`, expr: 'sad' }],
       onDone: (ok) => { done(); if (ok) setTimeout(() => Ph.open('pho'), 80); },
     });
   };
@@ -594,7 +594,7 @@
       const pick = new Set();
       const card = U.el(`<div class="px-card-flat bg-white p-2">
         <p class="text-[13px] font-extrabold">⚔️ ${U.esc(def.name)} <span class="text-[10px] font-bold text-ink/50">${type === 'trainee' ? 'cho thực tập sinh' : 'cho ca sĩ / nhóm nhạc'}</span></p>
-        <p class="text-[11px] font-bold text-ink/60">${U.esc(def.desc)} ${def.weeks} tuần · ${type === 'trainee' ? 'ở trại huấn luyện suốt mùa (không nhận việc khác)' : 'ghi hình 2 ngày mỗi tuần'} · xếp hạng mỗi tuần theo ${type === 'trainee' ? 'Hát, Nhảy, Ngoại hình, Ứng biến' : 'Hát, Nhảy, Ứng biến'}.</p>
+        <p class="text-[11px] font-bold text-ink/60">${def.weeks} tuần<span class="note">${U.esc(def.desc)} ${type === 'trainee' ? 'Các bạn ở trại huấn luyện suốt mùa (không nhận việc khác)' : 'Ghi hình 2 ngày mỗi tuần'}. Xếp hạng mỗi tuần theo ${type === 'trainee' ? 'Hát, Nhảy, Ngoại hình, Ứng biến' : 'Hát, Nhảy, Ứng biến'}.</span></p>
         <div class="mt-1.5 space-y-1" data-l></div>
         <button class="btn btn-sm btn-peach mt-1.5 w-full" data-go ${open ? '' : 'disabled'}>${open ? 'Đăng ký tham gia' : 'Mùa này đã có người của công ty'}</button></div>`);
       const l = card.querySelector('[data-l]');
@@ -609,7 +609,7 @@
         if (!pick.size) { UI.toast('Chọn ít nhất một người.', 'warn'); return; }
         if (type === 'trainee' && pick.size > 3) { UI.toast('Mỗi công ty gửi tối đa 3 thực tập sinh.', 'warn'); return; }
         if (type === 'idol' && pick.size > 1) { UI.toast('Mỗi mùa chỉ gửi một nghệ sĩ hoặc một nhóm.', 'warn'); return; }
-        const ok = await UI.confirm({ title: def.name, message: `Gửi <b>${[...pick].map((e) => U.esc(F().name(e))).join(', ')}</b> tham gia ${def.weeks} tuần?${type === 'idol' ? ' Thắng thì danh tiếng tăng vọt, thua sớm dễ bị chê.' : ' Lọt Top 11 sẽ vào nhóm dự án và ra mắt cực kỳ được chú ý.'}`, confirm: 'Đăng ký' });
+        const ok = await UI.confirm({ title: def.name, message: `Gửi <b>${[...pick].map((e) => U.esc(F().name(e))).join(', ')}</b> tham gia ${def.weeks} tuần?${type === 'idol' ? '<span class="note">Thắng thì danh tiếng tăng vọt, thua sớm dễ bị chê.</span>' : '<span class="note">Lọt Top 11 sẽ vào nhóm dự án và ra mắt cực kỳ được chú ý.</span>'}`, confirm: 'Đăng ký' });
         if (!ok) return;
         const r = G.Broadcast.survival(type, [...pick]);
         UI.toast((r.ok ? '⚔️ ' : '') + r.msg, r.ok ? 'ok' : 'warn'); G.Office.refresh(); Ph.refresh();

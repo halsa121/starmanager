@@ -205,7 +205,7 @@
     return `<div class="mt-1 rounded-md border-2 border-ink/20 bg-cream px-1.5 pb-1 pt-1">
       <p class="text-[10px] font-extrabold">${done ? '📊 Đã khép lại' : `📦 Đang bán · tuần ${sa.weeks.length}/${sa.plan.length}`} · ${byCopies ? `${sa.copies.toLocaleString('vi-VN')} đĩa · ` : ''}${G.Fans.fmt(sa.streams)} lượt nghe · hạng cao nhất ${sa.peak}</p>
       <div class="mt-1 flex h-[64px] items-end gap-1">${bars}</div>
-      <p class="text-[9px] font-bold text-ink/50">${byCopies ? 'Cột: số đĩa bán ra mỗi tuần' : 'Cột: lượt nghe mỗi tuần (nhạc số, không bán đĩa)'} · Doanh thu công ty ${U.moneyShort(sa.revenue)}</p></div>`;
+      <p class="text-[9px] font-bold text-ink/50"><span class="note">${byCopies ? 'Cột trong biểu đồ album: số đĩa bán ra mỗi tuần.' : 'Cột trong biểu đồ nhạc số: lượt nghe mỗi tuần, không bán đĩa.'}</span>Doanh thu công ty ${U.moneyShort(sa.revenue)}</p></div>`;
   }
   function worksList(kind, e) {
     const s = G.state;
@@ -224,7 +224,7 @@
     const tier = G.Music5.stylistTier();
     host.innerHTML = `<p class="text-[11px] font-extrabold">Bảng phối cho cả đội hình</p>
       <div class="mt-1 flex flex-wrap gap-1">${D.MAKEOVERS.map((x) => { const ok = x.tier <= tier; return `<button class="chip-select gap-1 px-2 py-0.5 text-[11px] ${ok ? '' : 'opacity-50'}" data-mk="${x.key}" aria-pressed="${people.every((a) => a.concept === x.key)}" ${ok ? '' : `aria-disabled="true" title="Cần stylist công ty bậc ${x.tier}"`}>${ok ? '' : '🔒 '}${x.name}</button>`; }).join('')}</div>
-      <p class="mb-1 mt-2 text-[11px] font-extrabold">Chạm từng người để đổi tóc, trang phục</p><div class="flex flex-wrap gap-1.5" data-ps></div>
+      <p class="mb-1 mt-2 text-[11px] font-extrabold">Tóc và trang phục<span class="note">Chạm từng người để đổi tóc, trang phục.</span></p><div class="flex flex-wrap gap-1.5" data-ps></div>
       ${photo ? '<div class="mt-2 overflow-hidden rounded-lg border-2 border-ink" data-shot></div>' : ''}
       <div class="mt-2 flex gap-1.5"><button class="btn btn-sm btn-sky flex-1" data-shoot>📸 ${photo ? 'Chụp lại ảnh bìa' : 'Chụp ảnh bìa'}</button>${photo ? '<button class="btn btn-sm" data-drop>✕ Bỏ ảnh</button>' : ''}</div>`;
     host.querySelectorAll('[data-mk]').forEach((b) => (b.onclick = () => {
@@ -247,7 +247,7 @@
   async function offerTeaser(w) {
     const e = F().entity(w.ref);
     if (!e || !G.Social.canPost(e, 'phototeaser').ok) return;
-    const ok = await UI.confirm({ title: '📸 Đăng ảnh teaser?', message: `Ảnh concept của <b>${U.esc(w.name)}</b> đẹp lắm! Đăng lên Phở bò để fan đặt trước thì ngày ra mắt bán chạy hơn. Lúc khác vẫn đăng được ở Phở bò, mục Bật mí dự án.`, confirm: 'Đăng ngay', cancel: 'Để sau' });
+    const ok = await UI.confirm({ title: '📸 Đăng ảnh teaser?', message: `Ảnh concept của <b>${U.esc(w.name)}</b> đẹp lắm! Đăng lên Phở bò để fan đặt trước thì ngày ra mắt bán chạy hơn.<span class="note">Lúc khác vẫn đăng được ở Phở bò, mục Bật mí dự án.</span>`, confirm: 'Đăng ngay', cancel: 'Để sau' });
     if (!ok) return;
     const r = G.Social.post(e, 'phototeaser', '');
     UI.toast(r.ok ? '📸 Ảnh teaser đã lên Phở bò!' : r.msg, r.ok ? 'ok' : 'warn');
@@ -296,7 +296,7 @@
     const wrap = U.el(`<div class="mx-3 mt-2 px-card bg-white p-3">
       <p class="field-label">Loại sản phẩm</p>
       <div class="grid grid-cols-3 gap-1">${D.ALBUM_KEYS.map((k) => { const ok = M5.typeOk(e, k); return `<button class="chip-select px-1 text-[11px] ${ok ? '' : 'opacity-50'}" data-ty="${k}" aria-pressed="${form.type === k}" ${ok ? '' : 'aria-disabled="true" title="Mở từ lần Comeback"'}>${ok ? '' : '🔒 '}${D.ALBUM_TYPES[k].name}</button>`; }).join('')}</div>
-      ${era ? `<p class="mt-1.5 text-[12px] font-extrabold"><span class="chip ${era === 'debut' ? 'bg-butter' : 'bg-sky2'}">${M5.eraName(era)}</span> ${era === 'debut' ? 'Album đầu tay: chọn EP, Mini Album hoặc Digital Album' : `Album thứ ${(e.albumN || 0) + (M5.pendingAlbum(e) ? 2 : 1)} của ${U.esc(F().name(e))}`}</p>` : ''}
+      ${era ? `<p class="mt-1.5 text-[12px] font-extrabold"><span class="chip ${era === 'debut' ? 'bg-butter' : 'bg-sky2'}">${M5.eraName(era)}</span> ${era === 'debut' ? 'Album đầu tay<span class="note">Album đầu tay chọn EP, Mini Album hoặc Digital Album. Full Album mở từ lần Comeback.</span>' : `Album thứ ${(e.albumN || 0) + (M5.pendingAlbum(e) ? 2 : 1)} của ${U.esc(F().name(e))}`}</p>` : ''}
       <p class="mt-1 text-[10px] font-bold text-ink/50">${t.tracks[0] === t.tracks[1] ? `${t.tracks[0]} bài` : `${t.tracks[0]}–${t.tracks[1]} bài`} · ${t.price ? `Album vật lý ${U.moneyShort(t.price)}/bản` : 'Phát hành nhạc số'} · Thu âm ${t.days} ngày</p>
       <label class="field-label mt-2" for="alName">Tên sản phẩm</label>
       <input class="field py-1.5" id="alName" maxlength="30" placeholder="Để trống sẽ tự đặt" value="${U.esc(form.name)}" />
@@ -305,7 +305,7 @@
         <div><label class="field-label" for="alM">Số MV</label><select class="field py-1.5" id="alM">${Array.from({ length: form.titles + 1 }, (_, i) => i).map((n) => `<option ${n === form.mvs ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       </div>
       <p class="field-label mt-2">Thể loại nhạc</p>
-      <div class="grid grid-cols-2 gap-1">${D.GENRE_KEYS.map((k) => { const g = D.GENRES[k], f = M5.fit(people, k); return `<button class="chip-select flex flex-col items-stretch gap-0 px-2 py-1 text-left" data-ge="${k}" aria-pressed="${genre === k}"><span class="flex items-center justify-between gap-1 text-[12px] font-extrabold"><span>${g.name}${hotG.includes(k) ? ' 🔥' : ''}</span><span class="${f >= 60 ? 'text-[#2F8F5B]' : f >= 45 ? 'text-ink/70' : 'text-rose'}">${f}</span></span><span class="text-[10px] font-bold text-ink/55">${k === best ? '<b>Hợp nhất</b> · ' : ''}${g.hint}</span></button>`; }).join('')}</div>
+      <div class="grid grid-cols-2 gap-1">${D.GENRE_KEYS.map((k) => { const g = D.GENRES[k], f = M5.fit(people, k); return `<button class="chip-select flex flex-col items-stretch gap-0 px-2 py-1 text-left" data-ge="${k}" aria-pressed="${genre === k}"><span class="flex items-center justify-between gap-1 text-[12px] font-extrabold"><span>${g.name}${hotG.includes(k) ? ' 🔥' : ''}</span><span class="${f >= 60 ? 'text-[#2F8F5B]' : f >= 45 ? 'text-ink/70' : 'text-rose'}">${f}</span></span><span class="text-[10px] font-bold text-ink/55">${k === best ? '<b>Hợp nhất</b>' : ''}<span class="note" data-h="${g.name}">${g.hint}</span></span></button>`; }).join('')}</div>
       <p class="mt-1 text-[11px] font-bold ${tr.k ? 'text-[#C2410C]' : 'text-ink/50'}">${tr.k ? `🔥 Đúng xu hướng ${G.Trend.now().y}: ${tr.why.join(', ')}. Doanh thu +${Math.round(tr.k * 100)}%` : `Xu hướng ${G.Trend.now().y}: ${G.Trend.def('music').name}. ${G.Trend.def('concept').name}.`}</p>
       <label class="field-label mt-2" for="alS">Nhạc sĩ sáng tác</label><select class="field py-1.5 text-xs" id="alS">${crewOpt(form.song, true)}</select>
       <label class="field-label mt-2" for="alA">Nhà phối khí</label><select class="field py-1.5 text-xs" id="alA">${crewOpt(form.arr, true)}</select>
@@ -377,7 +377,7 @@
         ${est !== null && ok ? `<div class="mt-1 flex items-center gap-2 text-[10px] font-bold"><span>Dự đoán lấp đầy</span><div class="stat-bar h-2.5"><span style="width:${est}%;background:${est >= 95 ? '#7ED6A5' : est < 40 ? '#E8505B' : '#FFC86B'}"></span></div><span>${est}%</span></div>` : ''}
         <button class="btn btn-sm btn-peach mt-1.5 w-full" ${ok ? '' : 'disabled'}>Tổ chức</button></div>`);
       card.querySelector('button').onclick = async () => {
-        if (t.venue) { const c = await UI.confirm({ title: t.name, message: `Thuê địa điểm <b>${U.money(t.venue)}</b> (trả ngay). Vé bán được bao nhiêu tùy độ trung thành của fan.`, confirm: 'Tổ chức' }); if (!c) return; }
+        if (t.venue) { const c = await UI.confirm({ title: t.name, message: `Thuê địa điểm <b>${U.money(t.venue)}</b> (trả ngay).<span class="note">Vé bán được bao nhiêu tùy độ trung thành của fan.</span>`, confirm: 'Tổ chức' }); if (!c) return; }
         const r = G.Works.startShow(e, k);
         UI.toast((r.ok ? '🎤 ' : '') + r.msg, r.ok ? 'ok' : 'warn'); G.Office.refresh(); Ph.refresh();
       };

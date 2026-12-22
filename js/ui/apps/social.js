@@ -56,7 +56,7 @@
     if (!s.posts.length) {
       host.innerHTML = `<div class="mt-6 rounded-xl border-[3px] border-dashed border-ink/30 p-4 text-center">
         <p class="text-sm font-extrabold">Chưa có bài đăng nào</p>
-        <p class="mt-1 text-xs font-semibold text-ink/60">Bắt đầu bằng bài "Công khai thực tập sinh" để giới thiệu gương mặt mới với mọi người.</p>
+        <p class="note mt-1 text-xs font-semibold text-ink/60">Bắt đầu bằng bài "Công khai thực tập sinh" để giới thiệu gương mặt mới với mọi người.</p>
         <button class="btn btn-peach btn-sm mt-3" data-go>✏️ Viết bài đầu tiên</button></div>`;
       host.querySelector('[data-go]').onclick = () => { phoTab = 'new'; phoType = 'publicize'; Ph.refresh(); };
       return;
@@ -93,7 +93,7 @@
           ${live.k < 1 ? '<span class="ml-auto text-[10px] font-bold text-ink/40">đang lan tỏa…</span>' : ''}
         </div>
         ${live.comments && p.cmts.length ? cmtsHtml(p, live) : ''}
-        ${!p.target.likes && live.k >= 1 ? '<p class="border-t-2 border-dashed border-ink/15 px-2.5 py-1 text-[10px] font-bold text-ink/40">Chưa ai để ý tới bài này. Có thêm fan thì tương tác sẽ khá hơn.</p>' : ''}
+        ${!p.target.likes && live.k >= 1 ? '<p class="border-t-2 border-dashed border-ink/15 px-2.5 py-1 text-[10px] font-bold text-ink/40">Chưa ai để ý tới bài này.<span class="note">Có thêm fan thì tương tác sẽ khá hơn.</span></p>' : ''}
       </article>`);
       card.querySelector('[data-av]').replaceWith(co ? Apps.coAvatar(34) : Apps.entAvatar(e, 34));
       card.querySelectorAll('[data-reply]').forEach((b) => (b.onclick = () => Apps.replyModal(p, Number(b.dataset.reply))));
@@ -145,7 +145,7 @@
       <div class="flex items-end justify-between"><label class="field-label" for="replyText">Nội dung (có thể sửa)</label>
         <span class="flex gap-1"><button class="chip-select px-2 py-0.5 text-[11px]" data-sug>🎲 Câu khác</button></span></div>
       <textarea id="replyText" class="field h-16 resize-none py-1.5 text-[13px]" maxlength="140"></textarea>
-      <p class="text-[10px] font-bold text-ink/45">Còn ${6 - Cm.repliesToday(e)} lượt trả lời hôm nay. Trả lời quá nhiều thì hiệu quả giảm dần.</p>
+      <p class="text-[10px] font-bold text-ink/45">Còn ${6 - Cm.repliesToday(e)} lượt trả lời hôm nay.<span class="note">Trả lời quá nhiều thì hiệu quả giảm dần.</span></p>
       <button class="btn btn-peach w-full" data-send>↩ Gửi trả lời</button>
     </div>`);
     const m = UI.modal({ title: '💬 Trả lời bình luận', body, sheet: true });
@@ -158,7 +158,7 @@
       tones.forEach((k) => {
         const T = D.REPLY_TONES[k];
         const ch = Cm.chance(p, c, k);
-        const b = U.el(`<button class="chip-select flex w-full items-center justify-between px-2 py-1 text-left text-[12px]" aria-pressed="${tone === k}"><span>${T.name}<span class="block text-[10px] font-bold text-ink/50">${U.esc(T.hint)}</span></span>${ch < 1 ? `<span class="text-[11px] font-extrabold">${Math.round(ch * 100)}%</span>` : ''}</button>`);
+        const b = U.el(`<button class="chip-select flex w-full items-center justify-between px-2 py-1 text-left text-[12px]" aria-pressed="${tone === k}"><span>${T.name}<span class="note block text-[10px] font-bold text-ink/50" data-h="${T.name}">${U.esc(T.hint)}</span></span>${ch < 1 ? `<span class="text-[11px] font-extrabold">${Math.round(ch * 100)}%</span>` : ''}</button>`);
         b.onclick = () => { tone = k; drawTones(); if (!typed) fill(); };
         host.appendChild(b);
       });
@@ -194,7 +194,7 @@
       <select class="field py-1.5" id="phoAuthor">${ents.map((x) => `<option value="${x.id}" ${x.id === phoAuthor ? 'selected' : ''}>${U.esc(F().name(x))}${F().isGroup(x) ? ' (nhóm)' : ''}</option>`).join('')}</select>
       <p class="field-label mt-2">Loại bài</p>
       <div class="grid grid-cols-2 gap-1.5" data-types></div>
-      <div class="mt-2 flex items-end justify-between"><label class="field-label" for="phoText">Nội dung (để trống thì admin tự viết)</label>
+      <div class="mt-2 flex items-end justify-between"><label class="field-label" for="phoText">Nội dung<span class="note">Để trống nội dung thì admin tự viết.</span></label>
         <button class="chip-select px-2 py-0.5 text-[11px]" data-suggest>🎲 Gợi ý</button></div>
       <textarea class="field h-20 resize-none py-1.5 text-xs" id="phoText" maxlength="240" placeholder="Ví dụ: Hôm nay ${U.esc(F().name(e))} tập tới tối muộn…"></textarea>
       
@@ -290,7 +290,7 @@
     const So = G.Social;
     const list = So.issues(12);
     if (!list.length) {
-      el.innerHTML = `<div class="p-3"><p class="rounded-xl border-[3px] border-dashed border-ink/30 p-4 text-center text-xs font-bold text-ink/60">Báo phát hành mỗi tháng một số vào ngày 1. Số đầu tiên sẽ tổng hợp tin của tháng này.</p></div>`;
+      el.innerHTML = `<div class="p-3"><p class="rounded-xl border-[3px] border-dashed border-ink/30 p-4 text-center text-xs font-bold text-ink/60">Chưa có số báo nào.<span class="note">Báo phát hành mỗi tháng một số vào ngày 1. Số đầu tiên sẽ tổng hợp tin của tháng này.</span></p></div>`;
       return;
     }
     el.innerHTML = `<div class="space-y-2 p-3">${list.map((d) => {
@@ -328,7 +328,7 @@
       const hex = D.FANDOM_COLORS.find((c) => c.key === color).hex;
       body.innerHTML = `
         <div class="flex items-center gap-3"><div class="flex h-[96px] w-[64px] items-center justify-center rounded-xl border-[3px] border-ink bg-cream" data-prev></div>
-          <p class="flex-1 text-xs font-semibold leading-relaxed">Đặt tên fandom, chọn màu chính thức và mẫu lightstick. Fandom mở thêm nguồn thu từ <b>lightstick & merch</b>, và fan cứng sẽ tự tổ chức <b>dự án ủng hộ</b>.</p></div>
+          <p class="note flex-1 text-xs font-semibold leading-relaxed">Đặt tên fandom, chọn màu chính thức và mẫu lightstick. Fandom mở thêm nguồn thu từ <b>lightstick & merch</b>, và fan cứng sẽ tự tổ chức <b>dự án ủng hộ</b>.</p></div>
         <label class="field-label mt-3" for="fdName">Tên fandom</label>
         <input class="field" id="fdName" maxlength="18" placeholder="Ví dụ: Ngôi Sao Nhỏ" />
         <p class="field-label mt-2">Màu chính thức</p>
@@ -369,7 +369,7 @@
     const ents = Apps.entities().filter((e) => F().exposure(e) > 0);
     el.innerHTML = `<div class="space-y-3 p-3" data-list></div>`;
     const list = el.querySelector('[data-list]');
-    if (!ents.length) list.innerHTML = '<p class="text-xs font-semibold text-ink/60">Chưa ai được công khai. Hãy đăng bài công khai trên Phở bò.</p>';
+    if (!ents.length) list.innerHTML = '<p class="text-xs font-semibold text-ink/60">Chưa ai được công khai.<span class="note">Hãy đăng bài công khai trên Phở bò.</span></p>';
     ents.forEach((e) => {
       const fd = e.fandom;
       const col = fdColor(e);

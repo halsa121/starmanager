@@ -92,7 +92,7 @@
       host.innerHTML = `<div class="mt-3 rounded-xl border-[3px] border-ink bg-butter p-2">
         <p class="text-xs font-extrabold">🤝 Đàm phán cho ${U.esc(A().name(a))}</p>
         <p class="text-[11px] font-extrabold text-[#7C5CFF]">Thương vụ: ${U.esc(dl.title)} · ${dl.days} ngày</p>
-        <p class="text-[11px] font-bold text-ink/60">Đòi giá càng cao càng dễ bị từ chối. Bị từ chối phải chờ ${D.PARTNER_COOLDOWN} ngày.</p>
+        <p class="note text-[11px] font-bold text-ink/60">Đòi giá càng cao càng dễ bị từ chối. Bị từ chối phải chờ ${D.PARTNER_COOLDOWN} ngày.</p>
         <div class="mt-2 space-y-1.5" data-tiers></div></div>`;
       const tiers = host.querySelector('[data-tiers]');
       D.NEGOTIATE.forEach((t) => {

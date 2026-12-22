@@ -19,7 +19,7 @@
   /* Chữ ký sẵn: hai chữ cuối của tên, tên dài thì nhỏ lại để luôn nằm trên một dòng */
   function sign(name, deg) {
     const t = name.split(' ').slice(-2).join(' ');
-    return `<span class="contract-name whitespace-nowrap text-[#1F3A8A]" style="font-size:${Math.min(38, Math.round(300 / t.length))}px;transform:rotate(${deg}deg)">${U.esc(t)}</span>`;
+    return `<span class="contract-name whitespace-nowrap text-[#1F3A8A]" style="font-size:${Math.min(26, Math.round(210 / t.length))}px;transform:rotate(${deg}deg)">${U.esc(t)}</span>`;
   }
   function paper(a, c, editable) {
     const s = G.state;
@@ -56,7 +56,7 @@
         <p class="mt-2 font-bold uppercase">Bên B: Nghệ sĩ</p>
         <p>– Họ và tên: <b class="contract-name">${U.esc(a.realName)}</b> &nbsp;·&nbsp; Ngày sinh: ${dob}</p>
         <p>– Quốc tịch: ${U.esc(a.nationality)} &nbsp;·&nbsp; Quê quán: ${U.esc(a.hometown)}</p>
-        <p>– Nghệ danh: ${stage} <span class="text-[11px] italic">(để trống sẽ dùng tên thật)</span></p>
+        <p>– Nghệ danh: ${stage} <span class="note text-[11px] italic">(để trống sẽ dùng tên thật)</span></p>
         <p>– Hướng hoạt động: ${careerSel}</p>
         ${minor ? '<p>– Do Bên B chưa đủ 18 tuổi, người giám hộ hợp pháp đã đồng ý và ký xác nhận kèm theo.</p>' : ''}
         <p class="mt-2"><b>Điều 1. Thời hạn.</b> Hợp đồng có thời hạn ${termSel} (tối thiểu 1 năm), từ ${U.fmtDate(day)} đến <b data-enddate>${U.fmtDate(day + c.years * 365)}</b>.</p>

@@ -36,7 +36,7 @@
     const active = s.works.filter((w) => w.status === 'active' && w.kind !== 'audition' && (w.ref.id === e.id || (!isG && w.artistIds.includes(e.id)) || (!isG && e.groupId && w.ref.id === e.groupId)));
     const seen = new Set(active.map((w) => w.id));
     const done = (e.projects || []).filter((p) => !seen.has(p.wid)).slice().reverse();
-    if (!active.length && !done.length) return '<p class="py-6 text-center text-sm font-semibold text-ink/60">Chưa có dự án nào. Nhận việc ở app Âm nhạc, app Phim & Show hoặc ra ngoài gặp đối tác.</p>';
+    if (!active.length && !done.length) return '<p class="py-6 text-center text-sm font-semibold text-ink/60">Chưa có dự án nào.<span class="note">Nhận việc ở app Âm nhạc, app Phim & Show hoặc ra ngoài gặp đối tác.</span></p>';
     const card = (title, type, role, status, cls, when, result) => `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1.5">
       <div class="flex items-start justify-between gap-2"><p class="min-w-0 text-[12px] font-extrabold leading-tight">${U.esc(title)}</p><span class="chip ${cls} shrink-0">${U.esc(status)}</span></div>
       <p class="text-[10px] font-bold text-ink/60">${U.esc(type)}${role ? ` · ${U.esc(role)}` : ''}</p>
@@ -121,7 +121,7 @@
         } },
         { label: '🙈 Làm ngơ', cls: 'flex-1', onClick: () => { A().addCloseness(a, 'ceo', 6); a.overlooked = true; UI.toast('Bạn quyết định làm ngơ chuyện này.'); done(); } },
       ],
-      steps: [{ text: fillT(U.pick(D.NPC_TEXT.dating), { name: U.esc(A().name(a)), other: U.esc(A().name(b)) + where }), detail: '<div data-pair></div><p class="mt-2 text-[11px] font-bold text-ink/60">Nhắc nhở: giữ kín, ít rủi ro bị lộ hơn · Bắt chia tay: tâm trạng giảm mạnh, dễ bất mãn · Làm ngơ: bạn ấy quý bạn hơn nhưng dễ bị chụp lén khi ra mắt.</p>', expr: 'normal' }],
+      steps: [{ text: fillT(U.pick(D.NPC_TEXT.dating), { name: U.esc(A().name(a)), other: U.esc(A().name(b)) + where }), detail: '<div data-pair></div><p class="note mt-2 text-[11px] font-bold text-ink/60">Nhắc nhở: giữ kín, ít rủi ro bị lộ hơn · Bắt chia tay: tâm trạng giảm mạnh, dễ bất mãn · Làm ngơ: bạn ấy quý bạn hơn nhưng dễ bị chụp lén khi ra mắt.</p>', expr: 'normal' }],
       onDone: (ok) => {
         if (!ok) { done(); return; }
         a.warned = true;
@@ -175,7 +175,7 @@
       ['Thuyết phục', `~${pct(chance)}`, 'bg-mint'],
       ['Tiền bồi thường', U.moneyShort(comp), 'bg-butter'],
       ['Thân với bạn', `${A().hearts(a.closeness.ceo)} tim`, 'bg-[#FFE6EE]'],
-    ])}<p class="mt-2 text-[11px] font-bold text-ink/60">Thuyết phục thất bại: bạn ấy vẫn đi và chỉ trả 30% tiền bồi thường. Uy tín công ty, trụ sở sở hữu riêng và MBTI ảnh hưởng tới kết quả.</p></div>`;
+    ])}<p class="note mt-2 text-[11px] font-bold text-ink/60">Thuyết phục thất bại: bạn ấy vẫn đi và chỉ trả 30% tiền bồi thường. Uy tín công ty, trụ sở sở hữu riêng và MBTI ảnh hưởng tới kết quả.</p></div>`;
     const leave = (ratio, title, head) => {
       const money = Math.round(comp * ratio);
       if (money) G.addIncome(money, `Bồi thường vi phạm hợp đồng – ${A().name(a)}`);
@@ -226,7 +226,7 @@
       <div class="flex items-center gap-2"><span data-av></span><div class="text-[11px] font-bold leading-snug">
         <p>📉 Danh tiếng −${sc.loss.rep} · ${sc.loss.casual.toLocaleString('vi-VN')} fan rời đi · Antifan +${sc.loss.anti.toLocaleString('vi-VN')}</p>
         <p>${e.fandom ? `🛡️ Fandom ${U.esc(e.fandom.name)} (trung thành ${Math.round(e.fandom.loyalty)}) đang bênh vực, giảm ${pct(def)} thiệt hại.` : '🛡️ Chưa có fandom đứng ra bênh vực.'}</p>
-        <p>${owned ? '🏢 Trụ sở thuộc sở hữu công ty: báo chí tin lời công ty hơn.' : '🏢 Đang thuê trụ sở: mua đứt tòa nhà sẽ tăng uy tín khi xử lý khủng hoảng.'}</p>
+        <p class="note">${owned ? 'Trụ sở thuộc sở hữu công ty: báo chí tin lời công ty hơn.' : 'Đang thuê trụ sở: mua đứt tòa nhà sẽ tăng uy tín khi xử lý khủng hoảng.'}</p>
       </div></div>
       <h4 class="section-title">Chọn cách xử lý</h4>
       <div class="space-y-1.5" data-opts></div>
@@ -241,7 +241,7 @@
       const p = Dr().prChance(sc, opt);
       const b = U.el(`<button class="btn w-full flex-col items-start text-left ${can ? 'bg-white' : ''}" ${can ? '' : 'disabled'}>
         <span class="text-sm font-extrabold">${opt.icon} ${opt.name}${cost ? ` · ${U.moneyShort(cost)}` : ''}</span>
-        <span class="text-[11px] font-bold text-ink/60">${opt.desc} Ước tính thành công ~${pct(p)}.${can ? '' : ' Không đủ tiền.'}</span></button>`);
+        <span class="text-[11px] font-bold text-ink/60"><span class="note" data-h="${opt.name}">${opt.desc}</span>Thành công ~${pct(p)}.${can ? '' : ' Không đủ tiền.'}</span></button>`);
       b.onclick = () => {
         const r = Dr().respond(sc, opt.key);
         if (!r.lines) { UI.toast(r.msg, 'warn'); return; }
@@ -417,7 +417,7 @@
         <div class="flex flex-wrap items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bd === 'married' ? 'Vợ chồng 💍' : bd === 'dating' ? 'Đang hẹn hò 💕' : bd === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts), a, r)}</span>${G.V4UI ? G.V4UI.familyChip(a, r) : ''}</div>
         ${G.Acq ? `<p class="text-[10px] font-bold text-ink/55">🤝 ${U.esc(G.Acq.reason(a, r))}</p>` : ''}
         ${Dr().commonLang(a, r) ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ</p>'}</div>${a.status === 'debuted' && G.Collab.close(a, r) ? `<button class="btn btn-sm btn-lav shrink-0 px-2 text-[11px]" data-collab="${a.id}">🤝 Hợp tác</button>` : ''}</div>`;
-    }).join('') : '<p class="text-xs font-semibold text-ink/60">Chưa có nghệ sĩ nào của bạn quen người này. Đi làm ở ngoài nhiều sẽ dễ gặp nhau hơn.</p>';
+    }).join('') : '<p class="text-xs font-semibold text-ink/60">Chưa có nghệ sĩ nào của bạn quen người này.<span class="note">Đi làm ở ngoài nhiều sẽ dễ gặp nhau hơn.</span></p>';
     const postHtml = posts.length ? posts.map((p) => `<div class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1.5"><p class="text-[10px] font-bold text-ink/50">${U.fmtDM(p.day)} · ❤️ ${F().fmt(G.Social.live(p).likes)}</p><p class="text-[12px] font-semibold">${U.esc(p.text)}</p></div>`).join('') : `<p class="text-xs font-semibold text-ink/60">${r.account ? 'Chưa đăng bài nào gần đây.' : 'Không dùng tài khoản Phở bò riêng.'}</p>`;
     const scandal = (s.scandals || []).find((x) => x.ref && x.ref.id === r.id && !x.resolved);
     const skills = `<h4 class="section-title mb-2">Năng lực (theo đánh giá bên ngoài)</h4><div class="space-y-1.5">${['vocal', 'dance', 'improv', 'acting', 'visual'].map((k) => UI.statBar(k, r.stats[k])).join('')}</div>`;
@@ -477,7 +477,7 @@
     render(el) {
       const s = G.state;
       const rows = G.Rivals.ranking();
-      el.innerHTML = `<p class="mx-3 mt-3 text-[11px] font-bold text-ink/60">Thị trường hiện có ${s.rivals.length}/${D.RIVAL_MAX} công ty đối thủ. Công ty mới sẽ xuất hiện dần theo thời gian; mỗi công ty có thể lên hoặc xuống cấp tùy thành tích.</p>
+      el.innerHTML = `<p class="mx-3 mt-3 text-[11px] font-bold text-ink/60">${s.rivals.length}/${D.RIVAL_MAX} công ty đối thủ<span class="note">Công ty đối thủ mới sẽ xuất hiện dần theo thời gian; mỗi công ty có thể lên hoặc xuống cấp tùy thành tích.</span></p>
         <h4 class="section-title mx-3 mb-1 mt-3">Bảng xếp hạng theo tổng fan</h4><div class="mx-3 space-y-1.5" data-l></div>
         ${s.exArtists.length ? `<h4 class="section-title mx-3 mb-1 mt-3">Cựu nghệ sĩ đang tự do</h4><div class="mx-3 space-y-1">${s.exArtists.slice(-6).reverse().map((x) => `<p class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1 text-[11px] font-bold">${U.esc(A().name(x))} · rời ${U.fmtDM(x.leftDay)} · ${F().fmt(x.fans)} fan</p>`).join('')}</div>` : ''}`;
       const l = el.querySelector('[data-l]');
@@ -501,7 +501,7 @@
       const can = G.canAfford(p.cost);
       const b = U.el(`<button class="btn w-full flex-col items-start text-left ${can ? 'bg-white' : ''}" ${can ? '' : 'disabled'}>
         <span class="text-sm font-extrabold">${U.esc(p.name)} · ${U.moneyShort(p.cost)}</span>
-        <span class="text-[11px] font-bold text-ink/60">${U.esc(p.desc)} ${p.days} ngày · +${p.fans[0]}–${p.fans[1]} fan · ${D.STATS[p.stat].name} tăng nhẹ</span></button>`);
+        <span class="text-[11px] font-bold text-ink/60"><span class="note" data-h="${p.name}">${U.esc(p.desc)}</span>${p.days} ngày · +${p.fans[0]}–${p.fans[1]} fan · ${D.STATS[p.stat].name} tăng nhẹ</span></button>`);
       b.onclick = () => { const r = Dr().predebut(a, p.key); UI.toast((r.ok ? '🌱 ' : '') + r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) { m.close(); Ph.refresh(); G.Office.refresh(); } };
       body.appendChild(b);
     });
@@ -513,8 +513,8 @@
       const s = G.state;
       const npc = G.NPC.get('trainee');
       const list = s.artists.filter((a) => a.status === 'trainee' && !a.contract);
-      el.innerHTML = `<div class="mx-3 mt-3 flex items-end gap-2"><div data-portrait></div><div class="speech min-w-0 flex-1 text-[12px] font-semibold">${U.esc(D.NPC_TEXT.predebut[0])}</div></div>
-        <p class="mx-3 mt-3 text-[10px] font-bold text-ink/50">${U.esc(npc.title)} · Thực tập quá ${Math.round(D.TRAINEE_PATIENCE_DAYS / 30)} tháng chưa ra mắt dễ nản và xin nghỉ.</p>
+      el.innerHTML = `<div class="mx-3 mt-3 flex items-end gap-2"><div data-portrait></div><div class="speech min-w-0 flex-1 text-[12px] font-semibold">Chào sếp! Em lo chuyện thực tập sinh, hiện có ${G.state.artists.filter((a) => a.status !== 'debuted').length} bạn đang luyện tập ạ.<span class="note">${U.esc(D.NPC_TEXT.predebut[0].replace(/^Chào sếp! Em lo/, 'Trưởng phòng lo'))}</span></div></div>
+        <p class="mx-3 mt-3 text-[10px] font-bold text-ink/50">${U.esc(npc.title)}<span class="note">Thực tập quá ${Math.round(D.TRAINEE_PATIENCE_DAYS / 30)} tháng chưa ra mắt dễ nản và xin nghỉ.</span></p>
         <div class="mx-3 mt-2 rounded-xl border-[3px] border-ink bg-white p-2"><div class="flex items-center justify-between gap-2"><p class="text-[13px] font-extrabold">📋 Đánh giá A–F</p><p class="text-[11px] font-bold text-ink/60">Kỳ tới ${U.fmtDate(G.Eval.nextDay())}</p></div>
           <div class="mt-1.5 grid grid-cols-2 gap-1"><button class="chip-select text-[12px]" data-cad="quarter" aria-pressed="${G.Eval.cadence() === 'quarter'}">Mỗi quý</button><button class="chip-select text-[12px]" data-cad="month" aria-pressed="${G.Eval.cadence() === 'month'}">Mỗi tháng</button></div>
           ${s.evalReport ? `<button class="btn btn-sm btn-mint mt-1.5 w-full" data-rep>Xem báo cáo ${U.esc(s.evalReport.period)}</button>` : ''}</div>

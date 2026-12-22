@@ -14,7 +14,7 @@
 
   Gd.SECTIONS = [
     { key: 'start', icon: '🏢', title: 'Cơ bản', body: () => [
-      box('⏰ Thời gian', li([`Giờ tập 08:00–18:00, mỗi ngày ${D.SESSION_HOURS.length} buổi, nghỉ trưa 12:00.`, 'Nút tốc độ chỉnh nhịp thời gian. "⏭ Ngày" tua tới cuối ngày, "⏩ Tháng" tua 30 ngày và tự dừng khi có chuyện quan trọng.', 'Mỗi sáng nghệ sĩ hồi một phần thể lực. Thể lực quá thấp dễ nhập viện.'])),
+      box('⏰ Thời gian', li([`Giờ tập 08:00–18:00, mỗi ngày ${D.SESSION_HOURS.length} buổi, nghỉ trưa 12:00.`, 'Nút tốc độ chỉnh nhịp thời gian. "⏭ Ngày" tua tới cuối ngày, "⏩ Tháng" tua 30 ngày và tự dừng khi có chuyện quan trọng.', 'Tiến trình tự động lưu trên trình duyệt này, mỗi giờ trong game và khi bạn thao tác.', 'Mỗi sáng nghệ sĩ hồi một phần thể lực. Thể lực quá thấp dễ nhập viện.'])),
       box('💗 Nghệ sĩ', li(['Tâm trạng ảnh hưởng hiệu quả luyện tập và độ hài lòng với công ty.', 'Độ thân thiết đo bằng tim: thang 10 tim. 1–2 Quen biết · 3–4 Hơi thân · 5–6 Thân thiết · 7–8 Rất thân hoặc Cảm nắng · 9 Tri âm hoặc Hẹn hò · 10 Tri kỷ.', `Trò chuyện và tặng quà (${U.money(D.GIFT_COST)}) mỗi ngày một lần để thân hơn với nghệ sĩ.`, 'Không có việc lâu ngày, nghệ sĩ sẽ bất mãn và fan bắt đầu trách công ty.'])),
       box('👗 Tóc, trang phục & đồ tập', li(['Vào hồ sơ nghệ sĩ, mở Nhan sắc rồi chọn Tóc và trang phục để đổi kiểu tóc, màu tóc, quần áo, giày và phụ kiện. Đổi bao nhiêu lần cũng không tốn tiền.', 'Thực tập sinh chỉ để tóc đen và mặc đồ tập, chọn được kiểu tóc và bộ đồ tập. Khi ra mắt, bạn ấy trở lại màu tóc và trang phục riêng.', 'Nghệ sĩ đã ra mắt có thêm bộ Thảm đỏ để mặc ở lễ trao giải. Chưa chọn thì công ty tự phối.', 'Vài kiểu trưởng thành chỉ hiện với nghệ sĩ từ 18 tuổi.'])),
       box('🏆 Danh hiệu', li(Object.keys(D.MAX_TITLES).map((k) => `<b>${D.MAX_TITLES[k]}</b>: ${D.titleHow(k)}.`))),
@@ -113,15 +113,16 @@
   /* App điện thoại → mục sổ tay */
   Gd.APP_MAP = { calendar: 'calendar', bank: 'start', company: 'start', home: 'start', acting: 'acting', group: 'music', studio: 'music', stage: 'stage', broadcast: 'broadcast', awards: 'awards', fandom: 'fans', digital: 'v5', goods: 'v5', pho: 'pho', press: 'pho', recruit: 'people', trainee: 'people', dorm: 'people', estate: 'people', rivals: 'life', message: 'message', shop: 'shop' };
 
-  Gd.open = function (key) {
+  Gd.open = function (key, notes) {
     let cur = Gd.SECTIONS.some((x) => x.key === key) ? key : 'start';
+    const first = cur;
     const body = U.el(`<div class="space-y-2"><div class="tab-strip -mx-1 flex gap-1 overflow-x-auto pb-1" data-tabs role="tablist"></div><div class="text-cols space-y-2" data-body></div></div>`);
     const m = UI.modal({ title: 'ⓘ Sổ tay Chủ tịch', body, headClass: 'bg-sky2', className: 'modal-duo' });
     const render = () => {
       body.querySelector('[data-tabs]').innerHTML = Gd.SECTIONS.map((x) => `<button class="chip-select shrink-0 px-2 py-0.5 text-[11px]" role="tab" data-k="${x.key}" aria-pressed="${x.key === cur}">${x.icon} ${x.title}</button>`).join('');
       body.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { cur = b.dataset.k; render(); }));
       const sec = Gd.SECTIONS.find((x) => x.key === cur);
-      body.querySelector('[data-body]').innerHTML = sec.body();
+      body.querySelector('[data-body]').innerHTML = (notes && notes.length && cur === first ? `<div class="rounded-xl border-2 border-ink bg-butter p-2.5"><p class="mb-1 text-[13px] font-extrabold">📍 Ở màn hình này</p>${UI.noteList(notes)}</div>` : '') + sec.body();
       body.querySelectorAll('[data-award]').forEach((b) => (b.onclick = () => G.V4UI.awardInfo(b.dataset.award)));
       const act = body.querySelector(`[data-k="${cur}"]`);
       if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -130,9 +131,9 @@
     render();
     return m;
   };
-  Gd.button = (key, cls = '') => {
+  Gd.button = (key, cls = '', root = null) => {
     const b = U.el(`<button class="icon-btn h-8 w-8 shrink-0 bg-sky2 font-serif text-[15px] font-extrabold italic ${cls}" aria-label="Sổ tay: hướng dẫn và điều kiện" title="Hướng dẫn & điều kiện">i</button>`);
-    b.onclick = (e) => { e.stopPropagation(); Gd.open(key); };
+    b.onclick = (e) => { e.stopPropagation(); Gd.open(key, root ? UI.notes(root) : null); };
     return b;
   };
 })();

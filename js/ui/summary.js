@@ -41,7 +41,7 @@
         <span class="text-lg font-extrabold tabular-nums ${sum.balance < 0 ? 'text-rose' : ''}">${U.money(sum.balance)}</span>
       </div>
       ${s.bank.loan > 0 ? `<p class="text-[11px] font-bold text-ink/60">Dư nợ ngân hàng: ${U.money(s.bank.loan)} · Tiết kiệm: ${U.money(s.bank.savings)}</p>` : ''}
-      ${sum.balance < 0 ? '<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] p-2 text-xs font-bold text-rose">Công ty đang âm tiền! Hãy vay ngân hàng hoặc rút tiết kiệm để xoay xở.</p>' : ''}
+      ${sum.balance < 0 ? '<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] p-2 text-xs font-bold text-rose">Công ty đang âm tiền!<span class="note">Hãy vay ngân hàng hoặc rút tiết kiệm để xoay xở.</span></p>' : ''}
       <div><h4 class="section-title mb-1">Nghệ sĩ (${s.artists.length})</h4><div class="col-grid space-y-2">${roster || '<p class="text-xs font-semibold text-ink/50">Chưa có nghệ sĩ.</p>'}</div></div>
       <button class="btn btn-peach w-full py-3" data-next>☀ Bắt đầu ngày mới</button>
     </div>`);
@@ -152,7 +152,7 @@
         ['Danh tiếng', `+${offer.rep}`, 'bg-peach'],
         ['Fan dự kiến', `+${G.Fans.fmt(offer.fans * 0.8)}–${G.Fans.fmt(offer.fans * 1.3)}`, 'bg-lav'],
       ])}
-      <p class="mt-2 text-[11px] font-bold text-ink/60">📜 Nhận lời thì ký hợp đồng. Vắng mặt sẽ phải bồi thường ${Math.round((D.DEAL_PENALTY || 0.3) * 100)}% thù lao.</p></div>`;
+      <p class="note mt-2 text-[11px] font-bold text-ink/60">📜 Nhận lời thì ký hợp đồng. Vắng mặt sẽ phải bồi thường ${Math.round((D.DEAL_PENALTY || 0.3) * 100)}% thù lao.</p></div>`;
     const accept = (place) => {
       G.Contract.openDeal(offer, (r) => {
         if (!r) { G.Works.declineInvite(ev); UI.toast(`Không ký hợp đồng, lời mời của ${p.name} bị hủy.`, 'warn'); done(); return; }
@@ -197,7 +197,7 @@
         [c.tour ? 'Cine tour' : 'Fan dự kiến', c.tour ? `${c.tour} ngày sau đóng máy` : `+${G.Fans.fmt(t.fans * 0.6)}–${G.Fans.fmt(t.fans * 1.5)}`, 'bg-lav'],
       ])}
       ${clash.length ? `<p class="mt-2 rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1 text-[11px] font-bold text-rose">⚠️ ${U.esc(A().name(a))} sẽ quay ${clash.length + 1} phim cùng lúc: ${listOf(clash)}. Nhận vai này sẽ mất ${D.MULTI_FILM_REP} danh tiếng và tăng antifan.</p>`
-        : overlaps.length ? `<p class="mt-2 rounded-lg border-2 border-ink/60 bg-mint px-2 py-1 text-[11px] font-bold">✅ Lịch quay ${listOf(overlaps)}, không quá ${D.FILM_OVERLAP_OK} ngày nên không bị chỉ trích.</p>` : ''}
+        : overlaps.length ? `<p class="note mt-2 rounded-lg border-2 border-ink/60 bg-mint px-2 py-1 text-[11px] font-bold">✅ Lịch quay ${listOf(overlaps)}, không quá ${D.FILM_OVERLAP_OK} ngày nên không bị chỉ trích.</p>` : ''}
     </div>`;
     const accept = (place) => {
       const r = G.Works.acceptRole(w);

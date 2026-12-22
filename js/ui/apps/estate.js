@@ -55,7 +55,7 @@
           <div class="mt-2 flex gap-1.5" data-go></div></div>` : ''}
         <h4 class="section-title mx-3 mt-4">Tất cả các cấp</h4>
         <div class="space-y-1.5 p-3 pt-2" data-list></div>
-        <p class="mx-3 mb-3 text-[11px] font-semibold text-ink/55">Thuê: đặt cọc ${D.MOVE_FEE_MONTHS} tháng rồi trả tiền thuê cuối mỗi tháng. Mua đứt: trả một lần, ở mãi mãi. Quản lý nghệ sĩ tuyển được từ cấp ${D.MANAGER_MIN_LEVEL}.</p>`;
+        <p class="note mx-3 mb-3 text-[11px] font-semibold text-ink/55">Thuê: đặt cọc ${D.MOVE_FEE_MONTHS} tháng rồi trả tiền thuê cuối mỗi tháng. Mua đứt: trả một lần, ở mãi mãi. Quản lý nghệ sĩ tuyển được từ cấp ${D.MANAGER_MIN_LEVEL}.</p>`;
       const cvs = el.querySelectorAll('canvas');
       if (cur.level >= D.CAFE_MIN_LEVEL - 1 || s.cafe) el.firstElementChild.after(G.V5UI.cafeCard());
       G.Street.thumb(cvs[0], cur.level);
@@ -70,7 +70,7 @@
         row.addEventListener('toggle', () => {
           const more = row.querySelector('[data-more]');
           if (!row.open || more.firstChild) return;
-          more.innerHTML = `${thumb('h-[70px] w-[80px]')}<div class="min-w-0 flex-1 text-[11px] font-bold"><p class="text-ink/60">${U.esc(o.desc)}</p><p>${seats(o)}, ${roomsOf(o)}</p><p>Thuê ${U.moneyShort(o.rent)}/tháng · Mua ${U.moneyShort(o.price)}</p>${!open ? `<p class="mt-0.5 text-ink/60">Điều kiện: ${Fc.needs(o.level).map((n) => `${n.label.charAt(0).toLowerCase() + n.label.slice(1)} ${n.need.toLocaleString('vi-VN')}`).join(', ')}</p>` : ''}<div class="mt-1 flex gap-1.5" data-acts></div></div>`;
+          more.innerHTML = `${thumb('h-[70px] w-[80px]')}<div class="min-w-0 flex-1 text-[11px] font-bold"><p class="note text-ink/60" data-h="${U.esc(o.name)}">${U.esc(o.desc)}</p><p>${seats(o)}, ${roomsOf(o)}</p><p>Thuê ${U.moneyShort(o.rent)}/tháng · Mua ${U.moneyShort(o.price)}</p>${!open ? `<p class="mt-0.5 text-ink/60">Điều kiện: ${Fc.needs(o.level).map((n) => `${n.label.charAt(0).toLowerCase() + n.label.slice(1)} ${n.need.toLocaleString('vi-VN')}`).join(', ')}</p>` : ''}<div class="mt-1 flex gap-1.5" data-acts></div></div>`;
           G.Street.thumb(more.querySelector('canvas'), o.level);
           if (open && !here) actions(more.querySelector('[data-acts]'), o, true);
         });
@@ -91,7 +91,7 @@
       el.innerHTML = `
         <div class="mx-3 mt-3 px-card bg-white p-3">
           <p class="text-sm font-extrabold">${U.esc(d.name)} <span class="chip bg-sky2">Cấp ${d.level}</span></p>
-          <p class="text-[11px] font-bold text-ink/60">${U.esc(d.desc)}</p>
+          <p class="note text-[11px] font-bold text-ink/60">${U.esc(d.desc)}</p>
           <p class="mt-1 text-[11px] font-bold">🛏️ ${d.rooms} phòng × ${d.beds} giường · Hồi thể lực mỗi sáng ${25 + d.bonus} (+${d.bonus}) · Vận hành ${U.moneyShort(d.upkeep)}/tháng</p>
           ${next ? `<button class="btn btn-sm btn-butter mt-2 w-full" data-up>⬆ Nâng cấp lên ${U.esc(next.name)} (${U.moneyShort(next.cost)}) · Hồi +${next.bonus}</button>` : '<p class="mt-1 text-[11px] font-bold text-[#2F8F5B]">✓ Ký túc xá tốt nhất</p>'}
         </div>

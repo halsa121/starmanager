@@ -40,7 +40,7 @@
             <span class="min-w-0"><span class="block text-[17px] font-extrabold leading-tight">Công ty</span><span class="block text-[11px] font-bold text-ink/65">Cấp ${office.level} · ${U.esc(office.name)}</span></span></button>
           <button class="map-choice bg-sky2" data-step="out">
             <span class="map-choice-icon">🚶</span>
-            <span class="min-w-0"><span class="block text-[17px] font-extrabold leading-tight">Ra ngoài</span><span class="block text-[11px] font-bold text-ink/65">${busy ? `${busy} nghệ sĩ đang làm việc ngoài phố` : 'Gặp báo chí và nhãn hàng'}</span></span></button>
+            <span class="min-w-0"><span class="block text-[17px] font-extrabold leading-tight">Ra ngoài</span><span class="block text-[11px] font-bold text-ink/65">${busy ? `${busy} nghệ sĩ đang làm việc ngoài phố` : `${D.STREETS.length} khu phố`}</span><span class="note">Ra ngoài để gặp báo chí, nhãn hàng và nhận việc.</span></span></button>
         </div></div>`);
       const f = G.Street.scene(el.querySelector('canvas'), office.level);
       const sign = el.querySelector('.map-sign-front');
@@ -108,7 +108,8 @@
       });
       const home2 = s.artists.filter((a) => G.Schedule.roomOf(a) === 'dorm').length;
       const outN = s.artists.filter((a) => /^out/.test(G.Schedule.roomOf(a) || '')).length;
-      el.querySelector('[data-note]').textContent = [home2 && `🛏️ ${home2} người nghỉ ở ký túc xá`, outN && `💼 ${outN} người đi làm bên ngoài`].filter(Boolean).join(' · ') || 'Bấm vào phòng để ghé xem.';
+      el.querySelector('[data-note]').innerHTML = [home2 && `🛏️ ${home2} người nghỉ ở ký túc xá`, outN && `💼 ${outN} người đi làm bên ngoài`].filter(Boolean).join(' · ') || '';
+      el.appendChild(U.el('<p class="note">Bấm vào phòng để ghé xem.</p>'));
       return el;
     }
 

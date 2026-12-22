@@ -17,7 +17,7 @@
     if (!opts.noHead) {
       const head = U.el(`<div class="modal-head ${opts.headClass || 'bg-butter'}">
         <h2 class="text-base font-extrabold leading-tight">${opts.title || ''}</h2>
-        <div class="flex items-center gap-2">${opts.head || ''}${closable ? '<button class="icon-btn" data-close aria-label="Đóng">✕</button>' : ''}</div>
+        <div class="flex shrink-0 items-center gap-2" data-tools>${opts.head || ''}${closable ? '<button class="icon-btn" data-close aria-label="Đóng">✕</button>' : ''}</div>
       </div>`);
       box.appendChild(head);
     }
@@ -28,6 +28,7 @@
     box.appendChild(body);
     overlay.appendChild(box);
     UI.root().appendChild(overlay);
+    if (!opts.noHead) UI.watchNotes(box, box.querySelector('[data-tools]'));
     const prevFocus = document.activeElement;
 
     const api = {
@@ -57,11 +58,39 @@
       }
     });
     setTimeout(() => {
-      const first = box.querySelector('[autofocus]') || box.querySelector('button, input, select');
+      const first = box.querySelector('[autofocus]') || box.querySelector('button:not(.note-btn), input, select');
       first && first.focus({ preventScroll: true });
     }, 30);
     if (G.Office && G.state) G.Office.updateClock();
     return api;
+  };
+
+  /* ---- Chú thích nằm trong nút i ----
+     Mọi dòng hướng dẫn, chú thích mang lớp "note": không hiện trên màn hình, chỉ đọc được khi bấm nút i.
+     data-h: tên mục mà dòng đó giải thích. */
+  UI.notes = (root) => {
+    const seen = new Set();
+    return [...root.querySelectorAll('.note')].filter((n) => {
+      const key = (n.dataset.h || '') + n.textContent.trim();
+      if (!n.textContent.trim() || n.closest('.hidden') || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).map((n) => ({ h: n.dataset.h || '', html: n.innerHTML.trim().replace(/^[·,]\s*/, '') }));
+  };
+  UI.noteList = (list) => `<ul class="note-list">${list.map((x) => `<li>${x.h ? `<b>${U.esc(x.h)}:</b> ` : ''}${x.html}</li>`).join('')}</ul>`;
+  UI.noteButton = (root) => {
+    const b = U.el('<button type="button" class="icon-btn note-btn" aria-label="Xem hướng dẫn" title="Hướng dẫn">i</button>');
+    b.onclick = (e) => { e.stopPropagation(); UI.modal({ title: 'ⓘ Hướng dẫn', headClass: 'bg-sky2', body: UI.noteList(UI.notes(root)) }); };
+    return b;
+  };
+  /* Nút i tự hiện khi nội dung có chú thích và tự ẩn khi không còn */
+  UI.watchNotes = (root, host) => {
+    const b = UI.noteButton(root);
+    const sync = () => { b.style.display = UI.notes(root).length ? '' : 'none'; };
+    host.prepend(b);
+    sync();
+    new MutationObserver((list) => { if (list.some((x) => x.type === 'childList' || !b.contains(x.target))) sync(); })
+      .observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   };
 
   UI.closeAll = () => { [...UI.stack].forEach((m) => m.close()); if (UI.resetEvents) UI.resetEvents(); };

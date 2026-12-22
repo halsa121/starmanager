@@ -45,7 +45,7 @@
   SU.offer = async function (w) {
     const sl = (w.slots || []).find((x) => !x.placed);
     if (!sl) return;
-    const ok = await UI.confirm({ title: '📅 Xếp vào lịch?', message: `<b>${U.esc(W().slotLabel(w, sl))}</b><br/>Ngày ${U.fmtDM(sl.start)}${sl.end > sl.start ? `–${U.fmtDM(sl.end)}` : ''}. Chưa xếp vào Lịch thì tới ngày nghệ sĩ sẽ không có mặt.`, confirm: '📅 Xếp ngay', cancel: 'Để sau' });
+    const ok = await UI.confirm({ title: '📅 Xếp vào lịch?', message: `<b>${U.esc(W().slotLabel(w, sl))}</b><br/>Ngày ${U.fmtDM(sl.start)}${sl.end > sl.start ? `–${U.fmtDM(sl.end)}` : ''}.<span class="note">Chưa xếp vào Lịch thì tới ngày nghệ sĩ sẽ không có mặt.</span>`, confirm: '📅 Xếp ngay', cancel: 'Để sau' });
     if (!ok) return;
     const n = SU.placeAll(w);
     if (n) UI.toast(`📅 Đã xếp vào Lịch: ${w.title}.`, 'ok');
@@ -92,7 +92,7 @@
     const pick = new Set();
     const busy = (day) => s.schedules.filter((e) => e.artistId === a.id && e.workId && e.workId !== w.id && e.start <= day && e.end >= day).map((e) => { const ow = W().byId(e.workId); return ow ? ow.title : 'việc khác'; });
     const detail = `<div class="rounded-xl border-[3px] border-ink bg-white p-2">
-      <p class="text-[11px] font-bold text-ink/60">Chọn buổi sẽ tham gia. Buổi đã chọn mà không có mặt sẽ bị tính vắng mặt và lên báo; buổi không chọn thì không sao.</p>
+      <p class="note text-[11px] font-bold text-ink/60">Chọn buổi sẽ tham gia. Buổi đã chọn mà không có mặt sẽ bị tính vắng mặt và lên báo; buổi không chọn thì không sao.</p>
       <div class="mt-2 space-y-1" data-stops></div>
       <div class="mt-2 flex gap-1.5"><button class="btn btn-sm flex-1" data-all>Chọn hết</button><button class="btn btn-sm flex-1" data-none>Bỏ chọn</button></div>
       <p class="mt-1 text-[11px] font-extrabold" data-count></p></div>`;

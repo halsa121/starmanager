@@ -29,6 +29,7 @@
   Ev.score = function (a) {
     return Math.round((Ev.KEYS.reduce((t, k) => t + a.stats[k], 0) / Ev.KEYS.length) * 10) / 10;
   };
+  Ev.rule = () => D.CLASSES.map((c) => `lớp ${c} ${D.CLASS_INFO[c].min ? `từ ${D.CLASS_INFO[c].min}` : `dưới ${D.CLASS_INFO.D.min}`}`).join(', ');
   Ev.fmt = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
   /* Lớp kế tiếp và số điểm trung bình còn thiếu (null: đã đủ điểm lớp A) */
   Ev.next = function (a) {

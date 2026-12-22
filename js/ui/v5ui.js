@@ -41,9 +41,9 @@
       body.innerHTML = `<p class="field-label">Đi đâu</p>
         <div class="grid grid-cols-2 gap-1.5">${D.VACATION_KEYS.map((k) => { const x = D.VACATIONS[k]; return `<button class="chip-select flex flex-col items-start gap-0 px-2 py-1.5 text-left" data-k="${k}" aria-pressed="${k === key}">
           <span class="text-[13px] font-extrabold">${x.icon} ${x.name}</span><span class="text-[10px] font-bold text-ink/60">${x.days} ngày · ${U.moneyShort(x.cost)}/người · Áp lực −${x.stress}</span></button>`; }).join('')}</div>
-        <p class="mt-1 text-[11px] font-bold text-ink/60">${v.desc}.</p>
+        ${D.VACATION_KEYS.map((k) => `<p class="note" data-h="${D.VACATIONS[k].name}">${D.VACATIONS[k].desc}.</p>`).join('')}
         <p class="field-label mt-2">Ai được đi (${ids.length})</p><div class="col-grid space-y-1" data-l></div>
-        <div class="mt-3 rounded-lg border-2 border-ink bg-butter p-2 text-[12px] font-bold">${ids.length ? (start === null ? 'Lịch kín quá, chưa có mấy ngày trống liền nhau.' : `🗓️ ${U.fmtDM(start)} đến ${U.fmtDM(start + v.days - 1)} · Tổng ${U.money(v.cost * ids.length)}`) : 'Chọn người đi nghỉ. Đi chung thì thân nhau hơn.'}</div>
+        <div class="mt-3 rounded-lg border-2 border-ink bg-butter p-2 text-[12px] font-bold">${ids.length ? (start === null ? 'Lịch kín quá, chưa có mấy ngày trống liền nhau.' : `🗓️ ${U.fmtDM(start)} đến ${U.fmtDM(start + v.days - 1)} · Tổng ${U.money(v.cost * ids.length)}`) : 'Chọn người đi nghỉ.<span class="note">Đi nghỉ chung thì thân nhau hơn.</span>'}</div>
         <button class="btn btn-peach mt-2 w-full" data-ok ${ids.length && start !== null ? '' : 'aria-disabled="true"'}>Cho đi nghỉ</button>`;
       body.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { key = b.dataset.k; render(); }));
       const l = body.querySelector('[data-l]');
@@ -134,8 +134,8 @@
     const rows = rep.rows.filter((r) => A().byId(r.id));
     const body = U.el(`<div>
       <div class="flex items-end gap-2"><div data-portrait></div><div class="speech min-w-0 flex-1 text-[13px] font-semibold">${U.esc(rows.length ? fill(U.pick(D.EVAL_OPEN), { period: rep.period, n: rows.length, a: n('A') }) : 'Các bạn trong đợt này không còn thực tập ở công ty nữa ạ.')}</div></div>
-      <div class="mt-3 grid grid-cols-5 gap-1">${D.CLASSES.map((c) => `<div class="rounded-lg border-2 border-ink py-1 text-center" style="background:${D.CLASS_INFO[c].color}" title="${D.CLASS_INFO[c].name}"><p class="font-pixel text-[24px] leading-none">${c}</p><p class="text-[11px] font-extrabold">${n(c)} bạn</p><p class="text-[11px] font-bold leading-tight text-ink/60">${D.CLASS_INFO[c].min ? `từ ${D.CLASS_INFO[c].min}` : `dưới ${D.CLASS_INFO.D.min}`}</p></div>`).join('')}</div>
-      <p class="mt-1.5 text-[11px] font-bold text-ink/60">Xếp lớp theo trung bình cộng 5 chỉ số. Ban giám khảo: ${rep.panel.map(U.esc).join(', ')}</p>
+      <div class="mt-3 grid grid-cols-5 gap-1">${D.CLASSES.map((c) => `<div class="rounded-lg border-2 border-ink py-1 text-center" style="background:${D.CLASS_INFO[c].color}" title="${D.CLASS_INFO[c].name}"><p class="font-pixel text-[24px] leading-none">${c}</p><p class="text-[11px] font-extrabold">${n(c)} bạn</p></div>`).join('')}</div>
+      <p class="mt-1.5 text-[11px] font-bold text-ink/60"><span class="note">Xếp lớp theo trung bình cộng của thanh nhạc, vũ đạo, diễn xuất, ứng biến và ngoại hình: ${G.Eval.rule()}.</span>Ban giám khảo: ${rep.panel.map(U.esc).join(', ')}</p>
       <div class="eval-list mt-2" data-l></div>
       ${(rep.team || []).length ? `<h4 class="section-title mb-1 mt-3">Bài diễn nhóm thử</h4><div class="space-y-1">${rep.team.map((t) => `<p class="rounded-lg border-2 border-ink px-2 py-1 text-[12px] font-semibold ${{ good: 'bg-[#E3F7EA]', ok: 'bg-white', bad: 'bg-[#FFE9E6]' }[t.kind]}">${{ good: '💞', ok: '🙂', bad: '💢' }[t.kind]} ${U.esc(t.text)}</p>`).join('')}</div>` : ''}
       <button class="btn btn-peach mt-3 w-full" data-close>Xem xong</button></div>`);
@@ -219,7 +219,7 @@
       <div class="flex items-center gap-3 rounded-xl border-[3px] border-ink bg-[#FFF6DC] p-2"><span data-fig></span><div class="min-w-0 flex-1"><p class="text-[15px] font-extrabold">${nm(a)}</p>
         <p class="text-[12px] font-bold text-ink/65">${Math.max(0, L.years(a)).toFixed(1).replace('.', ',')} năm sự nghiệp · ${(a.trophies || []).length} cúp · ${F().fmt(a.fans)} fan</p>
         <p class="mt-1 text-[12px] font-extrabold">Điểm di sản ${score}/100</p><span class="stat-bar block"><span style="width:${score}%;background:#F2C14E"></span></span></div></div>
-      <p class="mt-2 text-[12px] font-semibold">Sự nghiệp càng rực rỡ thì khi ở lại càng giúp được nhiều cho lớp sau.</p>
+      <p class="note mt-2 text-[12px] font-semibold">Sự nghiệp càng rực rỡ thì khi ở lại càng giúp được nhiều cho lớp sau.</p>
       <div class="mt-2 space-y-1.5" data-l></div></div>`);
     put(body, '[data-fig]', figure(a.appearance, 90, 'happy'));
     const m = UI.modal({ title: '🎓 Mời ở lại công ty', body, closable: !!closable, headClass: 'bg-butter', onClose: () => end(null) });
@@ -282,7 +282,7 @@
           <button class="chip-select flex flex-col items-start gap-0 px-2 py-1.5 text-left" data-w="free" aria-pressed="${who === 'free'}"><span class="text-[13px] font-extrabold">Stylist tự do</span><span class="text-[11px] font-bold text-ink/60">${U.moneyShort(Sy.fee('free', o.ids))} cả buổi</span></button>
           <button class="chip-select flex flex-col items-start gap-0 px-2 py-1.5 text-left ${h ? '' : 'opacity-55'}" data-w="house" aria-pressed="${who === 'house'}" ${h ? '' : 'aria-disabled="true"'}><span class="text-[13px] font-extrabold">${h ? U.esc(h.name) : 'Stylist công ty'}</span><span class="text-[11px] font-bold text-ink/60">${h ? `${D.STYLIST_TIERS[h.tier - 1].label} · tiền thuê đồ ${U.moneyShort(Sy.fee('house', o.ids))}` : Sy.roomOpen() ? 'Chưa tuyển (app Công ty, mục Tuyển dụng)' : `Mở ở công ty cấp ${D.STYLE_ROOM_LEVEL}`}</span></button></div>
         <p class="field-label mt-2">Phong cách</p><div class="grid grid-cols-2 gap-1.5">${Object.entries(D.STYLE_THEMES).map(([k, t]) => { const p = Sy.odds(o.occ, k, who, o.ids); return `<button class="chip-select flex flex-col items-stretch gap-0 px-2 py-1.5 text-left" data-t="${k}" aria-pressed="${theme === k}"><span class="flex justify-between gap-1 text-[12px] font-extrabold"><span>${t.name}</span><span class="${p > 0.6 ? 'text-[#2F8F5B]' : p > 0.42 ? 'text-[#C2410C]' : 'text-ink/50'}">${pc(p)}</span></span><span class="text-[10px] font-bold text-ink/60">${t.desc}</span></button>`; }).join('')}</div>
-        <p class="mt-1 text-[11px] font-bold text-ink/55">Phần trăm là khả năng được trang thời trang khen. Đẹp thì fansite cũng dễ chụp được ảnh để đời.</p>
+        <p class="note mt-1 text-[11px] font-bold text-ink/55">Phần trăm là khả năng được trang thời trang khen. Đẹp thì fansite cũng dễ chụp được ảnh để đời.</p>
         <button class="btn btn-peach mt-2 w-full" data-ok ${theme ? '' : 'aria-disabled="true"'}>${theme ? `Chốt "${D.STYLE_THEMES[theme].name}" · ${U.moneyShort(Sy.fee(who, o.ids))}` : 'Chọn một phong cách'}</button>
         <button class="btn mt-1.5 w-full" data-no>Để nghệ sĩ tự mặc</button>`;
       const figs = body.querySelector('[data-figs]');
@@ -331,13 +331,13 @@
         <h4 class="section-title mb-1 mt-3">Dịp sắp tới</h4><div class="space-y-1.5" data-occ></div>
         <h4 class="section-title mb-1 mt-3">Bảng phối cho album</h4>
         <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">${D.MAKEOVERS.map((x) => { const ok = x.tier <= (h ? h.tier : 0); return `<div class="rounded-lg border-2 border-ink px-2 py-1 text-[12px] font-extrabold ${ok ? 'bg-white' : 'bg-[#F1ECE8] text-ink/45'}">${ok ? '' : '🔒 '}${x.name}<span class="block text-[10px] font-bold text-ink/50">${x.tier ? `Stylist bậc ${x.tier}` : 'Có sẵn'}</span></div>`; }).join('')}</div>
-        <p class="mt-1 text-[11px] font-bold text-ink/60">Dùng bảng phối ở phần Tạo hình khi chuẩn bị album (app Âm nhạc, thẻ Thu âm).</p>`;
+        <p class="note mt-1 text-[11px] font-bold text-ink/60">Dùng bảng phối ở phần Tạo hình khi chuẩn bị album (app Âm nhạc, thẻ Thu âm).</p>`;
       const w = body.querySelector('[data-who]');
       if (h) {
-        w.appendChild(U.el(`<div class="flex items-center gap-3 rounded-xl border-[3px] border-ink bg-[#FFF0F6] p-2"><span data-fig></span><div class="min-w-0"><p class="text-[15px] font-extrabold">${U.esc(h.name)}</p><p class="text-[12px] font-bold text-ink/65">Stylist · ${D.STYLIST_TIERS[h.tier - 1].label} (bậc ${h.tier}/3)</p><p class="text-[12px] font-bold">Lương ${U.moneyShort(h.salary)}/tháng</p>${all.length > 1 ? `<p class="text-[11px] font-bold text-ink/55">Cùng ${all.length - 1} stylist khác</p>` : ''}<p class="mt-1 text-[12px] font-semibold">Dịp nào chưa chọn đồ thì ${U.esc(h.name.split(' ').pop())} sẽ tự phối, chỉ tốn tiền thuê đồ.</p></div></div>`));
+        w.appendChild(U.el(`<div class="flex items-center gap-3 rounded-xl border-[3px] border-ink bg-[#FFF0F6] p-2"><span data-fig></span><div class="min-w-0"><p class="text-[15px] font-extrabold">${U.esc(h.name)}</p><p class="text-[12px] font-bold text-ink/65">Stylist · ${D.STYLIST_TIERS[h.tier - 1].label} (bậc ${h.tier}/3)</p><p class="text-[12px] font-bold">Lương ${U.moneyShort(h.salary)}/tháng</p>${all.length > 1 ? `<p class="text-[11px] font-bold text-ink/55">Cùng ${all.length - 1} stylist khác</p>` : ''}<p class="note mt-1 text-[12px] font-semibold">Dịp nào chưa chọn đồ thì ${U.esc(h.name.split(' ').pop())} sẽ tự phối, chỉ tốn tiền thuê đồ.</p></div></div>`));
         put(w, '[data-fig]', figure(h.appearance, 90));
       } else {
-        const b = U.el('<div class="rounded-xl border-[3px] border-dashed border-ink/40 bg-white p-3 text-center"><p class="text-[13px] font-extrabold">Phòng chưa có stylist</p><p class="mt-1 text-[12px] font-semibold text-ink/65">Tuyển một stylist cố định thì mỗi lần ra mắt công chúng chỉ tốn tiền thuê đồ.</p><button class="btn btn-peach btn-sm mt-2">Tuyển stylist</button></div>');
+        const b = U.el('<div class="rounded-xl border-[3px] border-dashed border-ink/40 bg-white p-3 text-center"><p class="text-[13px] font-extrabold">Phòng chưa có stylist</p><p class="note mt-1 text-[12px] font-semibold text-ink/65">Tuyển một stylist cố định thì mỗi lần ra mắt công chúng chỉ tốn tiền thuê đồ.</p><button class="btn btn-peach btn-sm mt-2">Tuyển stylist</button></div>');
         b.querySelector('button').onclick = () => { UI.closeAll(); Apps.recruitTab && Apps.recruitTab('staff'); Ph.open('recruit'); };
         w.appendChild(b);
       }
@@ -356,9 +356,9 @@
         ${c ? `<form class="mt-2 flex gap-1.5" data-f><label class="sr-only" for="cfName">Tên quán</label><input class="field flex-1 py-1.5" id="cfName" maxlength="24" value="${U.esc(C.name())}"/><button class="btn btn-sm">Đổi tên</button></form>
           <div class="mt-2">${UI.infoGrid([['Quy mô', C.def(c.level).name, 'bg-white'], ['Khách hôm qua', `${num(c.visitors || 0)} người`, 'bg-sky2'], ['Thu mỗi ngày', `~${U.moneyShort(C.income())}`, 'bg-mint'], ['Tổng đã thu', U.moneyShort(c.total || 0), 'bg-butter']])}</div>
           ${why ? `<p class="mt-2 rounded-lg border-2 border-ink bg-[#FFF4D6] p-2 text-[12px] font-bold">Quán đang tạm đóng: ${why.charAt(0).toLowerCase() + why.slice(1)}.</p>` : ''}`
-          : `<p class="mt-2 text-[13px] font-semibold">Mở quán ở tầng trệt để fan ghé uống nước mỗi ngày. Công ty có thêm tiền đều đặn, lâu lâu nghệ sĩ xuống mua cà phê lại gặp fan.</p>
+          : `<p class="note mt-2 text-[13px] font-semibold">Mở quán ở tầng trệt để fan ghé uống nước mỗi ngày. Công ty có thêm tiền đều đặn, lâu lâu nghệ sĩ xuống mua cà phê lại gặp fan.</p>
           ${why ? `<p class="mt-2 rounded-lg border-2 border-ink bg-[#FFF4D6] p-2 text-[12px] font-bold">🔒 ${why}.</p>` : `<label class="field-label mt-2" for="cfNew">Tên quán</label><input class="field py-1.5" id="cfNew" maxlength="24" placeholder="Tiệm nước ${U.esc(s.ceo.companyName)}"/>`}`}
-        ${!why && next ? `<button class="btn btn-peach mt-3 w-full" data-up>${c ? '⬆ Nâng lên' : '☕ Mở'} ${next.name.toLowerCase()} · ${U.moneyShort(next.cost)}</button><p class="mt-1 text-[11px] font-bold text-ink/60">Tối đa ${next.seats} khách mỗi ngày. Càng nhiều fan thì quán càng đông.</p>` : ''}`;
+        ${!why && next ? `<button class="btn btn-peach mt-3 w-full" data-up>${c ? '⬆ Nâng lên' : '☕ Mở'} ${next.name.toLowerCase()} · ${U.moneyShort(next.cost)}</button><p class="mt-1 text-[11px] font-bold text-ink/60">Tối đa ${next.seats} khách mỗi ngày.<span class="note">Càng nhiều fan thì quán càng đông.</span></p>` : ''}`;
       G.Rooms.draw(body.querySelector('canvas'), 'cafe');
       const f = body.querySelector('[data-f]');
       if (f) f.onsubmit = (e) => { e.preventDefault(); C.rename(f.querySelector('input').value); UI.toast('Đã đổi biển hiệu quán.', 'ok'); render(); };
@@ -429,17 +429,17 @@
           if (lost.length) { note.classList.remove('hidden'); note.innerHTML = lost.map((v) => `<span>${v.y} · ${U.esc(v.cat)}: ${U.esc(v.name)}</span>`).join(''); }
           h.appendChild(shelf);
         });
-        if (!wins) d.innerHTML = '<p class="text-[12px] font-semibold text-ink/65">Các kệ còn trống. Bấm vào từng chiếc cúp để xem đó là hạng mục nào.</p>';
+        if (!wins) d.innerHTML = '<p class="text-[12px] font-semibold text-ink/65">Các kệ còn trống.<span class="note">Bấm vào từng chiếc cúp để xem đó là hạng mục nào.</span></p>';
       } else if (trophyTab === 'cd' || trophyTab === 'st') {
         const L = trophyTab === 'cd' ? cd : st;
-        if (!L.length) none(trophyTab === 'cd' ? `Bán ${num(D.PLAQUES[0].copies)} đĩa của một album để treo chiếc ${D.PLAQUES[0].name} đầu tiên.` : `Một sản phẩm đạt ${F().fmt(D.STREAM_PLAQUES[0].n)} lượt nghe sẽ có bảng vinh danh ở đây.`);
+        if (!L.length) none(trophyTab === 'cd' ? `Chưa có đĩa chứng nhận nào.<span class="note">Bán ${num(D.PLAQUES[0].copies)} đĩa của một album để treo chiếc ${D.PLAQUES[0].name} đầu tiên.</span>` : `Chưa có bảng vinh danh nào.<span class="note">Một sản phẩm đạt ${F().fmt(D.STREAM_PLAQUES[0].n)} lượt nghe sẽ có bảng vinh danh ở đây.</span>`);
         else {
           const row = U.el('<div class="hall-row"></div>');
           L.forEach((p) => row.appendChild(U.el(`<div class="hall-item">${plaque(p.kind, p.color)}<span class="hall-plate hall-plate-lg"><b>${U.esc(p.title)}</b><br/>${U.esc(p.who)}<br/>${p.name} · ${p.y}</span></div>`)));
           h.appendChild(row);
         }
       } else if (trophyTab === 'tour') {
-        if (!T.count) none('Chưa có tour nào hoàn thành. Kỷ lục lưu diễn sẽ được ghi ở đây.');
+        if (!T.count) none('Chưa có tour nào hoàn thành.<span class="note">Kỷ lục lưu diễn sẽ được ghi ở đây.</span>');
         else {
           h.remove();
           const rec = (l, x, f) => (x ? `<div class="flex items-center gap-2 rounded-lg border-2 border-ink bg-white px-2 py-1.5"><span class="min-w-0 flex-1"><span class="block text-[11px] font-bold text-ink/60">${l}</span><span class="block truncate text-[13px] font-extrabold">${U.esc(x.name)} · ${U.esc(x.title)} (${x.y})</span></span><b class="shrink-0 text-[13px]">${f(x.v)}</b></div>` : '');
@@ -449,7 +449,7 @@
       } else {
         h.remove();
         d.className = 'mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2';
-        if (!al.length) d.innerHTML = '<p class="rounded-lg border-2 border-dashed border-ink/30 p-4 text-center text-[13px] font-semibold text-ink/60 sm:col-span-2">Nghệ sĩ giải nghệ ở công ty sẽ có chân dung treo tại đây.</p>';
+        if (!al.length) d.innerHTML = '<p class="rounded-lg border-2 border-dashed border-ink/30 p-4 text-center text-[13px] font-semibold text-ink/60 sm:col-span-2">Chưa có chân dung nào.<span class="note">Nghệ sĩ giải nghệ ở công ty sẽ có chân dung treo tại đây.</span></p>';
         al.slice().reverse().forEach((x) => {
           const c = U.el(`<div class="flex items-center gap-2 rounded-lg border-2 border-ink bg-white p-2"><span data-f></span><div class="min-w-0"><p class="truncate text-[13px] font-extrabold">${U.esc(x.name)}</p><p class="text-[11px] font-bold text-ink/65">Giải nghệ ${U.fmtDate(x.day)}${x.years >= 1 ? ` sau ${String(x.years).replace('.', ',')} năm` : ''}</p><p class="text-[11px] font-bold">${x.trophies.length} cúp · ${F().fmt(x.fans)} fan · Di sản ${x.score}</p><p class="text-[11px] font-extrabold text-[#2F8F5B]">${x.role ? D.LEGACY_ROLES[x.role].name : 'Đã rời công ty'}</p></div></div>`);
           put(c, '[data-f]', figure(x.appearance, 72));
@@ -482,7 +482,7 @@
     const T = G.Trend, t = T.now();
     return `<div class="rounded-xl border-[3px] border-ink bg-[#FFF4D6] p-2"><p class="text-[13px] font-extrabold">📰 Xu hướng ${t.y}</p>
       <div class="mt-1 space-y-0.5 text-[12px] font-bold"><p>🎵 ${T.def('music').name}</p><p>🎬 ${T.def('film').name}</p><p>✨ ${T.def('concept').name}</p></div>
-      <p class="mt-1 text-[11px] font-bold text-ink/60">Làm đúng xu hướng: doanh thu +${pc(t.bonus)}, dễ được đề cử cuối năm hơn.</p></div>`;
+      <p class="note mt-1 text-[11px] font-bold text-ink/60">Làm đúng xu hướng: doanh thu +${pc(t.bonus)}, dễ được đề cử cuối năm hơn.</p></div>`;
   };
   let chartKey = D.PLATFORMS[0].key;
   Ph.register('digital', {
@@ -492,10 +492,10 @@
       el.innerHTML = `<div class="space-y-3 p-3">${V.trendCard()}
         <section><h4 class="section-title mb-1">Đang phát của công ty mình</h4><div class="space-y-1.5" data-live></div></section>
         <section><h4 class="section-title mb-1">Bảng xếp hạng tuần</h4><div class="grid grid-cols-3 gap-1">${D.PLATFORMS.map((x) => `<button class="chip-select px-1 py-1 text-[12px]" data-p="${x.key}" aria-pressed="${x.key === chartKey}">${x.name}</button>`).join('')}</div>
-          <p class="mt-1 text-[11px] font-bold text-ink/60">${p.desc}. Trả ${p.price}đ mỗi lượt nghe.</p>
+          <p class="mt-1 text-[11px] font-bold text-ink/60"><span class="note" data-h="${p.name}">${p.desc}.</span>Trả ${p.price}đ mỗi lượt nghe</p>
           <ol class="mt-1 overflow-hidden rounded-xl border-[3px] border-ink bg-white" data-c></ol></section></div>`;
       const live = el.querySelector('[data-live]');
-      if (!list.length) live.innerHTML = '<p class="rounded-xl border-[3px] border-dashed border-ink/30 p-3 text-center text-[12px] font-semibold text-ink/60">Chưa có sản phẩm nào đang phát. Ra album ở thẻ Thu âm, tuần đầu bắt đầu tính ngay hôm phát hành.</p>';
+      if (!list.length) live.innerHTML = '<p class="rounded-xl border-[3px] border-dashed border-ink/30 p-3 text-center text-[12px] font-semibold text-ink/60">Chưa có sản phẩm nào đang phát.<span class="note">Ra album ở thẻ Thu âm, tuần đầu bắt đầu tính ngay hôm phát hành.</span></p>';
       list.forEach((w) => {
         const x = Dg.live(w), e = F().entity(w.ref), sp = w.plat || Dg.split(w.genre), next = D.STREAM_MILES.find((n) => n > x.total);
         const c = U.el(`<div class="px-card-flat bg-white p-2"><div class="flex items-center gap-2"><span data-av></span><div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${U.esc(w.name || w.title)}</p><p class="truncate text-[11px] font-bold text-ink/60">${e ? U.esc(F().name(e)) : ''} · ${D.ALBUM_TYPES[w.type].name}${w.genre ? ` · ${D.GENRES[w.genre].name}` : ''}</p></div>
@@ -528,7 +528,7 @@
       el.innerHTML = `<div class="space-y-3 p-3"><div data-form></div><div data-old></div></div>`;
       const host = el.querySelector('[data-form]');
       if (!ents.length) host.innerHTML = '<p class="rounded-xl border-[3px] border-dashed border-ink/30 p-4 text-center text-[13px] font-semibold text-ink/60">Cần có nghệ sĩ hoặc nhóm đã ra mắt để làm goods.</p>';
-      else if (!open) host.innerHTML = `<div class="rounded-xl border-[3px] border-ink bg-[#FFF0F5] p-3 text-center"><p class="text-[15px] font-extrabold">📅 Season's Greetings và 🃏 photocard</p><p class="mt-1 text-[13px] font-semibold">Mở bán vào tháng 11 và tháng 12 hằng năm. Ngoại hình càng cao, fandom càng gắn bó thì bán càng chạy.</p></div>`;
+      else if (!open) host.innerHTML = `<div class="rounded-xl border-[3px] border-ink bg-[#FFF0F5] p-3 text-center"><p class="text-[15px] font-extrabold">📅 Season's Greetings và 🃏 photocard</p><p class="mt-1 text-[13px] font-semibold">Mở bán vào tháng 11 và tháng 12 hằng năm.<span class="note">Ngoại hình càng cao, fandom càng gắn bó thì bán càng chạy.</span></p></div>`;
       else {
         if (!ents.some((e) => e.id === gf.e)) gf.e = ents[0].id;
         const e = ents.find((x) => x.id === gf.e), k = D.GOODS[gf.type], q = Gd.quote(gf.type, gf.qty, gf.rare), want = Gd.demand(e, gf.type, gf.rare), had = Gd.of(e, gf.type);
