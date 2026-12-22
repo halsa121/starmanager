@@ -117,7 +117,7 @@
     const sad = p.type === 'gossip' || p.type === 'apology';
     const ms = members.slice(0, 9);
     const scenes = (SC[p.type] || SC.daily).filter((x) => G.Backdrop.has(x));
-    return { s: pk(scenes), f: pk(BY_N(ms.length)), z: ms.length < 3 && r() < 0.6 ? 1 : 0, o: ['promo', 'thanks'].includes(p.type) ? 'stage' : 'daily', m: ms.map((a) => [a.id, sad ? '' : pk(POSES), sad ? pk(['Melancholic sad look', 'Focused serious']) : pk(SMILE)]) };
+    return { s: pk(scenes), f: pk(BY_N(ms.length)), z: ms.length < 3 && r() < 0.6 ? 1 : 0, o: ['promo', 'thanks'].includes(p.type) ? 'stage' : 'now', m: ms.map((a) => [a.id, sad ? '' : pk(POSES), sad ? pk(['Melancholic sad look', 'Focused serious']) : pk(SMILE)]) };
   };
   Pt.random = function (people, occ) {
     const pk = G.U.pick, n = people.length;

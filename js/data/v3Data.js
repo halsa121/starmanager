@@ -368,10 +368,6 @@
       'Báo cáo sếp: hợp đồng của <b>{name}</b> sẽ hết hạn vào <b>{date}</b>, còn khoảng 3 tháng nữa. Sếp muốn gia hạn hay để bạn ấy tự do ạ?',
       'Sếp ơi, còn 3 tháng nữa là hợp đồng của <b>{name}</b> hết hiệu lực ({date}). Mình cần quyết sớm để bạn ấy yên tâm làm việc.',
     ],
-    traineeEval: [
-      'Sếp, em vừa xem bảng đánh giá: <b>{name}</b> đã tập {months} tháng nhưng chỉ số gần như không tăng. Sếp muốn giữ lại hay cho bạn ấy thôi việc ạ?',
-      'Báo cáo sếp: 3 tháng qua <b>{name}</b> không có tiến bộ nào đáng kể. Phòng Nhân sự cần sếp quyết định.',
-    ],
     dating: [
       'Sếp ơi, em phải báo gấp: thực tập sinh <b>{name}</b> bị phát hiện đang hẹn hò với <b>{other}</b>. Sếp muốn xử lý thế nào ạ?',
       'Em xin lỗi làm phiền sếp, nhưng em vừa bắt gặp <b>{name}</b> và <b>{other}</b> đi chơi riêng sau giờ tập. Hai bạn đang yêu nhau ạ.',
@@ -396,6 +392,7 @@
   };
   D.DISSATISFY = {
     overwork: 'làm việc quá sức',
+    stress: 'áp lực tinh thần quá lớn, cần được nghỉ ngơi',
     nomanager: 'không có quản lý riêng',
     dating: 'bị cấm hẹn hò',
     mood: 'tinh thần sa sút',
@@ -414,7 +411,6 @@
     { key: 'reality', name: 'Show thực tế "Trước giờ ra mắt"', days: 7, cost: 25000000, fans: [600, 2200], stat: 'improv', desc: 'Một tuần ghi hình thử thách, phát sóng trên mạng.' },
   ];
   D.TRAINEE_PATIENCE_DAYS = 240;  // sau ~8 tháng chưa ra mắt bắt đầu nản
-  D.TRAINEE_EVAL_DAYS = 90;       // đánh giá tiến độ mỗi 3 tháng
   D.CONTRACT_NOTICE_DAYS = 90;    // báo trước khi hết hạn hợp đồng
   D.FIRE_SEVERANCE_MONTHS = 6;    // cho nghệ sĩ có hợp đồng thôi việc: bồi thường 6 tháng trợ cấp
 })();

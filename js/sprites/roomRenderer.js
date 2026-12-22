@@ -407,8 +407,80 @@
     ctx.restore();
   }
 
+  /* Phòng Tạo Hình: gương trang điểm viền đèn, ghế xoay, giá quần áo, kệ tóc giả, đèn vòng */
+  function drawStyle(lvl) {
+    shell({ wall: '#FFE6F1', panel: '#F7CCDF', floor: '#E0B79C' }, lvl, 10);
+    windowAt(232, 28, 44, 46, lvl, '#FFC7DE', 10);
+    rug(128, 168, 96, 15, ['#F7A9C6', '#FFEAF3', '#FBCFE0']);
+    // hai gương viền đèn trên bàn dài
+    [30, 92].forEach((x) => {
+      box(x, 28, 54, 58, '#FFF7E6', { rad: 7, line: '#C98FA6' }); box(x + 6, 34, 42, 46, '#CDE9F7', { rad: 5, line: '#C98FA6', d: 0 });
+      line(x + 12, 58, x + 26, 40, '#FFFFFF', 2); line(x + 20, 62, x + 36, 42, '#EAF7FF');
+      for (let i = 0; i < 5; i++) { [[x + 3 + i * 12, 31], [x + 3 + i * 12, 83]].forEach(([bx, by]) => { blob(bx, by, 2, 2, '#FFE9A0'); px(bx - 1, by - 1, '#FFFFFF'); }); }
+      for (let i = 1; i < 4; i++) [[x + 3, 31 + i * 13], [x + 51, 31 + i * 13]].forEach(([bx, by]) => { blob(bx, by, 2, 2, '#FFE9A0'); px(bx - 1, by - 1, '#FFFFFF'); });
+      glow(x + 27, 56, 34, '255,240,200');
+    });
+    shadow(88, 129, 66, 4);
+    box(22, 90, 132, 9, '#FFF3E4', { rad: 3 }); box(26, 98, 36, 30, '#F6D3BE', { rad: 3 }); box(114, 98, 36, 30, '#F6D3BE', { rad: 3 });
+    [[30, 103], [30, 115], [118, 103], [118, 115]].forEach(([x, y]) => { box(x, y, 28, 10, '#FFE6D6', { rad: 2, d: 1 }); r(x + 12, y + 4, 5, 2, '#E0A45C'); });
+    // son phấn, cọ, lược, lọ nước hoa
+    [['#F08A92', 32], ['#FFC2D4', 38], ['#C5B2F2', 44]].forEach(([c, x]) => { r(x, 83, 4, 7, tone(c, -0.35)); r(x + 1, 81, 2, 4, c); });
+    box(54, 82, 11, 8, '#96D2AE', { rad: 2, d: 1 }); [55, 58, 61].forEach((x, i) => { r(x, 75, 1, 8, '#C98F66'); r(x - 1, 73, 3, 3, ['#F08A92', '#FFD98A', '#8FB4E4'][i]); });
+    box(100, 81, 9, 9, '#BFE2FA', { rad: 3, d: 1 }); r(103, 78, 3, 3, '#E8B93C'); box(118, 84, 16, 6, '#6B5E78', { rad: 2, d: 1 }); r(120, 85, 4, 3, '#F08A92'); r(125, 85, 3, 3, '#FFD98A'); r(129, 85, 3, 3, '#FFC2D4');
+    // hai ghế xoay
+    [[70, 0], [104, 0]].forEach(([x]) => { shadow(x, 143, 13); r(x - 1, 128, 3, 13, '#A9A0BC'); r(x - 8, 141, 17, 2, '#8B849C'); box(x - 10, 118, 21, 11, '#F08FB0', { rad: 5, d: 2 }); });
+    // giá treo quần áo
+    shadow(204, 133, 32); r(176, 62, 3, 70, '#C9A0B2'); r(230, 62, 3, 70, '#C9A0B2'); r(174, 60, 61, 3, '#E3BFCD'); r(172, 130, 11, 3, '#A97F92'); r(226, 130, 11, 3, '#A97F92'); r(176, 116, 57, 3, '#E3BFCD');
+    [['#F7A3C2', 182, 1], ['#8FB4E4', 191, 0], ['#FFE48A', 200, 1], ['#C5B2F2', 209, 0], ['#96D2AE', 218, 1]].forEach(([c, x, dress]) => {
+      r(x + 3, 63, 1, 4, '#8B7A88'); line(x - 1, 70, x + 3, 67, '#8B7A88'); line(x + 3, 67, x + 8, 70, '#8B7A88');
+      shape(x - 2, 70, 11, dress ? 20 : 26, 2, tone(c, -0.35)); shape(x - 1, 71, 9, dress ? 18 : 24, 2, c); r(x, 72, 1, 14, tone(c, 0.5));
+      if (dress) { shape(x - 4, 86, 15, 22, 3, tone(c, -0.35)); shape(x - 3, 87, 13, 20, 3, tone(c, 0.12)); r(x + 1, 88, 1, 17, tone(c, -0.14)); r(x + 5, 88, 1, 17, tone(c, -0.14)); }
+    });
+    [[186, '#F08A92'], [200, '#6B5E78'], [214, '#FFFFFF']].forEach(([x, c]) => { box(x, 122, 10, 6, c, { rad: 2, d: 1 }); });
+    // kệ tóc giả
+    r(156, 56, 62, 3, '#D9A87C'); [['#8E5A4A', 162], ['#F7A3C2', 180], ['#FFE48A', 198]].forEach(([c, x]) => { blob(x + 5, 47, 5, 6, '#FFE3D3'); r(x + 3, 53, 5, 3, '#E9C4B0'); blob(x + 5, 43, 7, 5, tone(c, -0.25)); blob(x + 5, 42, 6, 4, c); r(x - 1, 44, 3, 9, c); r(x + 9, 44, 3, 9, c); px(x + 3, 40, tone(c, 0.6)); });
+    // đèn vòng
+    shadow(262, 137, 12); r(261, 100, 2, 36, '#6B5E78'); line(262, 132, 254, 137, '#6B5E78', 2); line(262, 132, 270, 137, '#6B5E78', 2);
+    blob(262, 90, 14, 14, '#6B5E78'); blob(262, 90, 13, 13, '#FFF6D8'); blob(262, 90, 9, 9, '#F3D3E1'); glow(262, 90, 22, '255,245,215');
+    star(150, 24, 3, '#FFD98A'); heart(14, 40, '#F08A92'); heart(17, 56, '#FFC2D4');
+    plant(16, 132);
+  }
+  /* Quán cà phê tầng trệt: quầy pha, bảng thực đơn, tủ bánh, bàn tròn, cửa kính nhìn ra phố */
+  function drawCafe(lvl) {
+    const big = G.state && G.state.cafe ? G.state.cafe.level : 1;
+    shell({ wall: '#FFF1DE', panel: '#E3B88E', floor: '#C99A72' }, lvl, 10);
+    // cửa kính rộng nhìn ra phố
+    box(176, 26, 98, 84, '#FFFDF8', { rad: 4, line: '#A9785A' }); fade(180, 30, 90, 76, ['#BFE2FA', '#D6EEFC', '#EAF7FE', '#F4EBDD']);
+    ctx.save(); ctx.beginPath(); ctx.rect(180, 30, 90, 76); ctx.clip();
+    [[182, 30, '#C9D3EE'], [200, 42, '#B8C5E8'], [222, 26, '#C9D3EE'], [240, 46, '#AEBDE4'], [258, 34, '#C2CDEC']].forEach(([x, h, c]) => { shape(x, 106 - h - 8, 16, h + 8, 2, c); for (let k = 0; k < 4; k++) r(x + 4, 102 - h + k * 9, 3, 4, '#FFF4C8'); });
+    blob(196, 104, 14, 7, '#8FCF98'); blob(252, 106, 16, 8, '#A9DBA2'); ctx.restore();
+    r(223, 28, 3, 80, '#FFFDF8'); r(180, 66, 90, 2, '#FFFDF8');
+    for (let i = 0; i < 9; i++) shape(172 + i * 12, 18, 12, 15, 5, i % 2 ? '#FFFFFF' : '#F08A92'); r(172, 16, 108, 4, '#C96A74');
+    // bảng thực đơn
+    box(22, 22, 58, 42, '#54685E', { rad: 4, line: '#A9785A' }); r(30, 28, 24, 2, '#FFFFFF'); [35, 42, 49, 56].forEach((y, i) => { r(30, y, 20 + (i * 7) % 10, 1, '#DDEBDD'); r(66, y, 8, 1, '#FFE48A'); });
+    box(90, 28, 42, 5, '#D9A87C', { rad: 2, d: 1 }); [['#F08A92', 94], ['#FFFFFF', 103], ['#8FB4E4', 112], ['#FFD98A', 121]].forEach(([c, x]) => box(x, 20, 7, 8, c, { rad: 2, d: 1 }));
+    box(90, 48, 42, 5, '#D9A87C', { rad: 2, d: 1 }); [['#96D2AE', 94], ['#C5B2F2', 106], ['#F7A3C2', 118]].forEach(([c, x]) => { box(x, 38, 9, 10, c, { rad: 3, d: 1 }); r(x + 3, 36, 3, 2, '#8B6A54'); });
+    // quầy
+    shadow(76, 137, 66, 4); box(12, 86, 132, 9, '#F6E3CC', { rad: 3 }); box(14, 94, 128, 42, '#D39A74', { rad: 4, d: 4 }); for (let x = 20; x < 138; x += 10) r(x, 99, 1, 30, '#B97F5C');
+    heart(76, 112, '#FFE6D6');
+    box(20, 64, 34, 23, '#C9D3DE', { rad: 3 }); r(24, 69, 26, 5, '#6B7486'); [28, 40].forEach((x) => { r(x, 76, 5, 3, '#5E5A70'); box(x - 1, 80, 7, 6, '#FFFFFF', { rad: 2, d: 1 }); }); blob(37, 62, 9, 2, '#E3EAF1'); px(26, 67, '#F08A92'); px(28, 67, '#7ED6A5');
+    box(64, 78, 14, 9, '#6B5E78', { rad: 2 }); r(66, 80, 10, 4, '#BDEBDD'); // máy tính tiền
+    box(88, 66, 50, 21, '#EAF6FC', { rad: 4, line: '#A9785A', d: 1 }); r(90, 76, 46, 1, '#C9A98C'); [['#F2C28A', 93], ['#F7A3C2', 104], ['#C98F66', 115], ['#FFE48A', 126]].forEach(([c, x], i) => { blob(x + 4, 73, 4, 2, tone(c, -0.25)); blob(x + 4, 72, 4, 2, c); blob(x + 4, 83, 4, 2, tone(c, -0.2)); if (i % 2) px(x + 4, 69, '#F0607A'); });
+    // bàn tròn và ghế
+    const table = (x, y) => { shadow(x, y + 24, 22); [[-26, '#F2B3BD'], [16, '#A9CFF6']].forEach(([dx, c]) => { box(x + dx, y - 6, 11, 13, c, { rad: 3 }); box(x + dx - 1, y + 7, 13, 5, tone(c, 0.2), { rad: 2, d: 1 }); r(x + dx + 1, y + 12, 1, 9, '#A9785A'); r(x + dx + 9, y + 12, 1, 9, '#A9785A'); });
+      r(x - 1, y + 6, 3, 16, '#A9785A'); r(x - 7, y + 21, 15, 2, '#8F6248'); blob(x, y + 4, 17, 4, '#B98660'); blob(x, y + 2, 17, 4, '#FFF3E0'); box(x - 8, y - 5, 6, 6, '#FFFFFF', { rad: 2, d: 1 }); r(x + 4, y - 8, 4, 9, '#F7B8C6'); r(x + 5, y - 11, 1, 4, '#F08A92'); };
+    table(186, 124); if (big >= 2) table(248, 128);
+    if (big >= 3) { // kệ goods
+      box(150, 78, 22, 56, '#FFE3EE', { rad: 3 }); [86, 102, 118].forEach((y, j) => { r(151, y + 10, 20, 2, '#D98DA6'); [0, 1, 2].forEach((i) => r(153 + i * 6, y, 5, 9, ['#8FB4E4', '#FFD98A', '#F08A92', '#96D2AE'][(i + j) % 4])); });
+    }
+    [40, 92, 144].forEach((x) => { r(x, 9, 1, 8, '#8B6A54'); shape(x - 6, 16, 13, 7, 4, '#D9744E'); r(x - 4, 22, 9, 1, '#FFE9A0'); glow(x, 25, 15); });
+    plant(280, 132);
+  }
+
   const ROOM_DRAW = {
     ceo: drawCeo,
+    style: drawStyle,
+    cafe: drawCafe,
     vocal(lvl, rl) {
       const has = (n) => rl >= n;
       shell({ wall: '#FFE2DE', panel: '#F9CFCB', floor: '#D3A88C' }, lvl, rl);

@@ -128,6 +128,7 @@
     ap.outfit = female ? U.pick(['blouse', 'cardigan', 'sweater']) : U.pick(['shirt', 'vest', 'polo', 'jacket']);
     return { id: U.uid('st'), gender, name: `${U.pick(D.VN_LAST)} ${U.pick(female ? STAFF_FIRST_F : STAFF_FIRST_M)}`, appearance: ap, title: roleTitle };
   }
+  Co.makePerson = person;
   function makeTrainer() {
     const tier = U.pick([1, 1, 2, 2, 3]);
     const t = D.TRAINER_TIERS[tier - 1];
@@ -167,6 +168,7 @@
       managers: Array.from({ length: 2 }, makeManager),
       artists: Array.from({ length: 3 }, makeFreeAgent),
     };
+    if (G.Styling && G.Styling.roomOpen()) s.recruit.stylists = Array.from({ length: 2 }, G.Styling.make);
   };
   Co.payRefresh = function () {
     if (!G.canAfford(D.RECRUIT_REFRESH_FEE)) return { ok: false, msg: 'Không đủ tiền đăng tin tuyển mới.' };
@@ -212,6 +214,8 @@
     if (st.role === 'manager' && s.officeLevel < D.MANAGER_MIN_LEVEL) return { ok: false, msg: `Quản lý chỉ tuyển được khi công ty đạt cấp ${D.MANAGER_MIN_LEVEL}.` };
     s.recruit.trainers = (s.recruit.trainers || []).filter((x) => x.id !== st.id);
     s.recruit.managers = (s.recruit.managers || []).filter((x) => x.id !== st.id);
+    if (st.role === 'stylist' && !G.Styling.roomOpen()) return { ok: false, msg: `Phòng Tạo Hình mở khi công ty đạt cấp ${D.STYLE_ROOM_LEVEL}.` };
+    if (st.role === 'stylist') s.recruit.stylists = (s.recruit.stylists || []).filter((x) => x.id !== st.id);
     st.hiredDay = s.day;
     s.staff.push(st);
     G.autosave();

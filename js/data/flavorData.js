@@ -581,7 +581,7 @@
     'Đọc lại nhật ký ngày đầu vào công ty, thấy mình đã khác nhiều.',
     'Ăn mì gói thay bữa tối vì tập quá giờ.',
     'Được thầy khen một câu, vui tới tận lúc đi ngủ.',
-    'Gửi tin nhắn cảm ơn giám đốc nhưng ngại không dám bấm gửi.',
+    'Gửi tin nhắn cảm ơn Chủ tịch nhưng ngại không dám bấm gửi.',
     'Giặt đồ tập lúc nửa đêm, cả ký túc xá im phăng phắc.',
     'Nghe lại bài hát mình thu âm lần đầu, ngại muốn độn thổ.',
     'Cột tóc lại, hít sâu, tự nhủ "mình làm được".',

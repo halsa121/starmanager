@@ -162,10 +162,10 @@
     Md.post('fandom247', fill(U.pick(D.MEDIA_EXTRA.fanRank), { a: ents[0].n, b: ents[1].n, c: ents[2].n }), null, { force: true, pool: 'fandom' });
   }
   /* Bài phê bình khi album / phim ra mắt (gọi từ hệ quả phát hành) */
-  Md.review = function (kind, e, title, q) {
+  Md.review = function (kind, e, title, q, more = '') {
     const R = D.MEDIA_EXTRA.review;
     const verdict = U.pick(q >= 70 ? R.good : q >= 45 ? R.mid : R.bad);
-    Md.post('gocnhin', fill(U.pick(R[kind]), { title, name: Md.nameOf(e), verdict }), e, { pool: 'review' });
+    Md.post('gocnhin', fill(U.pick(R[kind]), { title, name: Md.nameOf(e), verdict }) + more, e, { pool: 'review', force: !!more });
   };
 
   /* ===================================================================
@@ -228,7 +228,7 @@
     if (!ev || !ev.workId) return null;
     const w = G.Works.byId(ev.workId);
     const act = D.ACTIVITIES[ev.activity];
-    if (!act || ['record', 'rehearse'].includes(ev.activity)) return null;
+    if (!act || ['record', 'rehearse', 'collabrec', 'vacation'].includes(ev.activity)) return null;
     return w ? (w.film ? `${act.short} "${w.film}"` : w.kind === 'job' ? (G.Works.partner(w.partnerId) || {}).name || act.short : w.title) : act.short;
   }
   function fansiteDaily() {
@@ -244,7 +244,7 @@
       // HD của lịch hôm qua
       if (f.pendingHd && f.pendingHd.day < s.day) {
         const h = f.pendingHd; f.pendingHd = null;
-        const legend = (e.stats && (e.stats.visual >= 80 || (e.talents || []).includes('camera'))) && U.chance(0.15);
+        const legend = (e.stats && (e.stats.visual >= 80 || (e.talents || []).includes('camera') || (e.styled && e.styled.k))) && U.chance(0.15 + (e.styled && s.day - e.styled.day <= 2 ? e.styled.k : 0));
         t.fs++;
         if (legend) {
           fsPost(f, e, fill(U.pick(D.FANSITE_TPL.legend), { name: A().name(e), sched: h.sched, date: h.date }), 'legend', 4);
@@ -275,7 +275,8 @@
       const name = A().name(e);
       const heavy = G.Drama.active(e).some((x) => x.sev >= 2);
       const backlash = e.marriageBacklash != null && s.day - e.marriageBacklash <= 7;
-      if (f.status === 'active' && (heavy || backlash) && U.chance(0.06)) {
+      const shield = e.fansiteShield > s.day; // vừa cùng công ty làm triển lãm kỷ niệm: không trạm nào đóng cửa
+      if (f.status === 'active' && (heavy || backlash) && !shield && U.chance(0.06)) {
         const close = (backlash || G.Drama.active(e).some((x) => x.sev >= 3)) && U.chance(0.35);
         f.status = close ? 'closed' : 'rest';
         f.statusDay = s.day;
@@ -415,8 +416,8 @@
     const s = G.state;
     const out = list.map((w) => {
       const base = { id: w.id, kind: w.kind, ref: w.ref, end: w.end };
-      if (w.kind === 'album' && w.sales) return { ...base, name: w.name || w.title, quality: w.quality, self: w.self, sales: { start: w.sales.start, copies: w.sales.copies, streams: w.sales.streams } };
-      if (w.kind === 'acting' && w.result) return { ...base, film: w.film || w.title, actType: w.actType, tier: w.tier, releasedDay: w.releasedDay, result: { quality: w.result.quality, box: w.result.box } };
+      if (w.kind === 'album' && w.sales) return { ...base, name: w.name || w.title, quality: w.quality, self: w.self, tk: w.tk, miles: w.miles, sales: { start: w.sales.start, copies: w.sales.copies, streams: w.sales.streams } };
+      if (w.kind === 'acting' && w.result) return { ...base, film: w.film || w.title, actType: w.actType, tier: w.tier, tk: w.tk, releasedDay: w.releasedDay, result: { quality: w.result.quality, box: w.result.box } };
       if (w.kind === 'survival' && w.status === 'done') return { ...base, show: w.show, entrants: w.entrants.map((x) => ({ id: x.id, group: x.group, best: x.best })) };
       return null;
     }).filter(Boolean);
@@ -580,6 +581,7 @@
     list.forEach((aw) => {
       const c = ctx[aw.span] = ctx[aw.span] || Aw.ctx(y, aw.span);
       const P = pools(c);
+      if (G.Trend) G.Trend.boostPools(P, c); // đúng xu hướng năm, đạt mốc lượt nghe thì dễ được đề cử hơn
       const pass = {};
       noms[aw.key] = aw.cats.map((cat) => {
         // Mỗi người chỉ một đề cử trong một hạng mục (lấy tác phẩm tốt nhất)
@@ -679,10 +681,11 @@
       A().checkStamina(m);
     }));
     const star = att.flatMap((e) => F().members(e)).sort((x, y) => y.stats.visual - x.stats.visual)[0];
+    const styled = star && G.Styling ? G.Styling.reveal('award', `${key}_${aw.year}`, att.flatMap((e) => F().members(e)).map((m) => m.id), `thảm đỏ ${d.name}`) : null;
     if (star) {
       const [t, b] = U.pick(D.AWARD_NEWS.carpet);
       G.Social.news({ title: fill(t, { name: A().name(star), award: d.name }), body: fill(b, { name: A().name(star) }), heat: 50, tag: 'Giải thưởng', ref: F().ref(star) });
-      Md.post('thamdo', `👗 Thảm đỏ ${d.name}: ${A().name(star)} lộng lẫy trong bộ cánh mới, được gọi tên "nữ hoàng / nam thần thảm đỏ" đêm nay`, star, { force: true, pool: 'praise' });
+      if (!styled) Md.post('thamdo', `👗 Thảm đỏ ${d.name}: ${A().name(star)} lộng lẫy trong bộ cánh mới, được gọi tên "nữ hoàng / nam thần thảm đỏ" đêm nay`, star, { force: true, pool: 'praise' });
     }
     const wins = res.filter((r) => r.winner.mine);
     const grand = res.find((r) => r.grand);
@@ -704,6 +707,8 @@
       m.trophies = (m.trophies || []).concat({ y: s.awards.year, award: d.short, cat: c.name });
       A().diary(m, `Nhận giải "${c.name}" tại ${d.name}! Cảm ơn sếp và mọi người.`);
       A().addCloseness(m, 'ceo', 12);
+      if (G.Stress) G.Stress.add(m, -12);
+      if (G.Inbox.send && U.chance(c.grand ? 0.9 : 0.5)) G.Inbox.send(m, 'v5award', { award: d.name });
     });
     s.awardHistory = (s.awardHistory || []).concat({ y: s.awards.year, award: d.short, cat: c.name, name: n.name });
     G.Memo.add(e, 'award', { title: c.name, what: d.short });

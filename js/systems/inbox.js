@@ -19,7 +19,7 @@
   }
   const lc = (t) => t.charAt(0).toLowerCase() + t.slice(1);
   const DAY_WORK = ['job', 'record', 'mvshoot', 'perform', 'presscon', 'premiere', 'cinetour', 'reality']; // việc làm xong trong ngày
-  const vars = (a) => {
+  const vars = Ib.vars = (a) => {
     const s = G.state;
     const works = G.Works.forArtist(a.id);
     const w = works.filter((x) => x.start > s.day && x.start <= s.day + 3).sort((x, y) => x.start - y.start)[0];
@@ -55,17 +55,22 @@
     diet: () => 1,
     pet: () => 0.7,
     idea: (a) => (a.stats.improv >= 45 ? 2 : 0),
-    thanks: (a, v, h) => (h >= 4 ? 3 : 0),
-    care: (a, v, h) => (h >= 3 ? 3 : 0),
+    thanks: (a, v, h) => (h >= 5 ? 3 : 0),
+    care: (a, v, h) => (h >= 4 ? 3 : 0),
     dream: (a, v, h) => (h >= 2 ? 2 : 0.5),
     study: (a) => (A().age(a) < 20 ? 3 : 0),
     rumor: (a) => (G.Drama && G.Drama.active(a).length ? 6 : a.fans > 2000 ? 0.5 : 0),
     friend: (a, v) => (v.friend ? 3 : 0),
     group: (a, v) => (v.group ? 3 : 0),
-    crush: (a, v, h) => (G.Drama && G.Drama.partnerOf(a) && G.Drama.bond(a, G.Drama.partnerOf(a)) === 'dating' && !a.caughtWith && h >= 3 ? 3 : 0),
+    crush: (a, v, h) => (G.Drama && G.Drama.partnerOf(a) && G.Drama.bond(a, G.Drama.partnerOf(a)) === 'dating' && !a.caughtWith && h >= 4 ? 3 : 0),
     jealous: (a) => (G.state.artists.length > 2 && a.mood < 60 ? 2 : 0),
     yearend: () => { const t = U.dateParts(G.state.day); return (t.m === 12 && t.d >= 10) || (t.m === 1 && t.d >= 10) ? 4 : 0; },
     family: () => 1.5, style: () => 1.2, coach: () => 1.5, night: () => 1.5, broke: () => 0.8, late: () => 1,
+    // V5
+    v5practice: (a) => (a.status === 'trainee' && !a.contract ? 3 : 0),
+    v5anti: (a) => ((a.anti || 0) > 30 && a.fans > 300 ? Math.min(5, 1 + (a.anti / (a.fans + 1)) * 20) : 0),
+    v5tough: (a, v) => (v.last || v.film ? 5 : 0),
+    v5stress: (a) => ((a.stress || 0) >= 60 ? 7 : 0),
     likes: () => 1.5, dislikes: () => 1, feedback: () => 1.5, rain: () => 1.2,
     chat: () => 4,
   };
@@ -97,7 +102,7 @@
       const close = A().hearts(a.closeness.ceo || 0);
       const t = U.dateParts(s.day);
       const bday = a.dob.d === t.d && a.dob.m === t.m;
-      if (!bday && !U.chance(D.INBOX_CHANCE + close * 0.01 + (a.hospital ? 0.2 : 0))) return;
+      if (!bday && !U.chance(D.INBOX_CHANCE + close * 0.006 + (a.hospital ? 0.2 : 0))) return;
       if (Ib.pending(a.id).length) return; // chưa trả lời thì không nhắn dồn
       const v = vars(a);
       const { key, line } = compose(a, v);
@@ -105,29 +110,87 @@
       n++;
     });
   };
+  /* Gửi một tin do sự kiện gây ra (đánh giá, giải thưởng, kỳ nghỉ…). Người đang có 2 tin chưa trả lời thì thôi */
+  Ib.send = function (a, key, extra = {}) {
+    if (!D.INBOX[key] || Ib.pending(a.id).length >= 2) return null;
+    const v = Object.assign(vars(a), extra);
+    const used = new Set(Ib.thread(a.id).filter((m) => m.key === key).map((m) => m.line));
+    const all = D.INBOX[key].lines.map((t, i) => i).filter((i) => (D.INBOX[key].lines[i].match(/\{(\w+)\}/g) || []).every((x) => v[x.slice(1, -1)] !== undefined));
+    const line = U.pick(all.filter((i) => !used.has(i)).length ? all.filter((i) => !used.has(i)) : all);
+    if (line === undefined) return null;
+    push({ from: a.id, who: 'a', key, line, text: fill(D.INBOX[key].lines[line], v), names: extra, answered: null });
+    return true;
+  };
+  /* Nhân viên nhắn cho Chủ tịch: quản lý phụ trách nghệ sĩ đó, chưa có quản lý thì thư ký nhắn thay */
+  Ib.staff = function (id) {
+    if (id === 'sec') { const n = G.Secretary.get(); return { id: 'sec', name: n.name, title: 'Thư ký', appearance: n.appearance }; }
+    const st = String(id).startsWith('staff_') && G.state.staff.find((x) => 'staff_' + x.id === id);
+    return st ? { id, name: st.name, title: { manager: 'Quản lý', trainer: 'Huấn luyện viên', stylist: 'Stylist', songwriter: 'Nhạc sĩ', head: 'Trưởng phòng' }[st.role] || 'Nhân viên', appearance: st.appearance } : null;
+  };
+  Ib.staffThreads = () => ['sec', ...G.state.staff.map((x) => 'staff_' + x.id)].filter((id) => Ib.list().some((m) => m.from === id)).map(Ib.staff).filter(Boolean);
+  Ib.staffSend = function (key, extra, a, w) {
+    const mgr = (a && G.Company.managerOf(a)) || G.Company.managers()[0];
+    const from = mgr ? 'staff_' + mgr.id : 'sec';
+    if (Ib.pending(from).length >= 2) return null;
+    const v = Object.assign({ star: a ? A().name(a) : undefined }, extra);
+    const all = D.INBOX[key].lines.map((t, i) => i).filter((i) => (D.INBOX[key].lines[i].match(/\{(\w+)\}/g) || []).every((x) => v[x.slice(1, -1)] !== undefined));
+    if (!all.length) return null;
+    const line = U.pick(all);
+    push({ from, who: 'a', key, line, text: fill(D.INBOX[key].lines[line], v), names: v, about: a ? a.id : null, workId: w ? w.id : null, answered: null });
+    return true;
+  };
+  /* Mỗi tối: quản lý có thể xin duyệt chi hoặc báo thay đổi lịch */
+  Ib.staffDaily = function () {
+    const s = G.state;
+    if (!U.chance(0.12) || (s.staffMsgCool || 0) > s.day) return;
+    const cands = [];
+    s.artists.forEach((a) => {
+      if (a.hospital) return;
+      const e = G.Schedule.on(a.id, s.day), w = e && e.workId && G.Works.byId(e.workId);
+      if (w && e.activity === 'filming' && !(w.goodwill > 0.09)) cands.push(['mg_snack', { film: w.film }, a, w, 4]);
+      const t = G.Schedule.on(a.id, s.day + 1);
+      if (t && t.workId && G.Works.byId(t.workId) && D.ACTIVITIES[t.activity].work) cands.push(['mg_sched', {}, a, null, 2]);
+      if ((a.stress || 0) >= 65) cands.push(['mg_rest', {}, a, null, 5]);
+      if (w && w.kind === 'job') cands.push(['mg_brand', {}, a, null, 2]);
+    });
+    if (!cands.length) return;
+    let r = Math.random() * cands.reduce((t, c) => t + c[4], 0);
+    const c = cands.find((x) => (r -= x[4]) < 0) || cands[0];
+    if (Ib.staffSend(c[0], c[1], c[2], c[3])) s.staffMsgCool = s.day + 4;
+  };
   Ib.markRead = (id) => Ib.list().forEach((m) => { if (m.from === id) m.read = true; });
   /* Trả lời một tin nhắn: áp dụng hiệu ứng, ghi nhật ký */
   Ib.reply = function (msgId, idx) {
     const s = G.state;
     const m = Ib.list().find((x) => x.id === msgId);
     if (!m || m.answered != null) return null;
-    const a = A().byId(m.from);
+    const boss = Ib.staff(m.from); // tin của nhân viên: hiệu ứng tính cho nghệ sĩ được nhắc tới
+    const a = A().byId(boss ? m.about : m.from);
     const r = D.INBOX[m.key] && D.INBOX[m.key].replies[idx];
-    if (!a || !r) return null;
+    if (!r || (!a && !boss)) return null;
     if (r.money && !G.canAfford(r.money)) return { ok: false, msg: 'Không đủ tiền.' };
     m.answered = idx;
-    if (r.money) G.spend(r.money, `Tin nhắn – ${A().name(a)}`);
+    if (r.money) G.spend(r.money, `Tin nhắn – ${boss ? boss.name : A().name(a)}`);
+    if (!a || (boss && !r.about)) return finish();
+    if (r.stress && G.Stress) G.Stress.add(a, r.stress);
+    if (r.rep) a.reputation = U.clamp(a.reputation + r.rep, 0, 100);
+    if (r.antiCut) G.Fans.add(a, 0, 0, -Math.round((a.anti || 0) * r.antiCut));
+    if (r.goodwill) { const w = G.Works.byId(m.workId); if (w) w.goodwill = Math.min(0.12, (w.goodwill || 0) + r.goodwill); }
+    if (r.train) { const k = D.SKILL_KEYS.slice().sort((x, y) => a.stats[x] - a.stats[y])[0]; a.stats[k] = Math.min(100, a.stats[k] + 1); }
     if (r.mood) a.mood = U.clamp(a.mood + r.mood, 0, 100);
     if (r.stamina) a.stats.stamina = U.clamp(a.stats.stamina + r.stamina, 0, 100);
     if (r.close) A().addCloseness(a, 'ceo', r.close);
     if (r.loyalty && a.fandom) a.fandom.loyalty = U.clamp(a.fandom.loyalty + r.loyalty, 0, 100);
+    if (r.diary) A().diary(a, fill(r.diary, m.names || {}));
+    return finish();
+    function finish() {
+    push({ from: m.from, who: 'ceo', text: fill(r.label, m.names || {}).replace(/^\S+\s/, ''), read: true });
     const names = m.names || {};
-    if (r.diary) A().diary(a, fill(r.diary, names));
-    push({ from: a.id, who: 'ceo', text: r.label.replace(/^\S+\s/, ''), read: true });
     const back = r.back || (r.close > 0 ? D.INBOX_BACK.good : r.close < 0 ? D.INBOX_BACK.bad : D.INBOX_BACK.flat);
-    push({ from: a.id, who: 'a', text: fill(U.pick(back), names), read: true, key: 'ack', answered: -1 });
+    push({ from: m.from, who: 'a', text: fill(U.pick(back), names), read: true, key: 'ack', answered: -1 });
     G.autosave();
     return { ok: true, good: (r.close || 0) >= 0 };
+    }
   };
   /* Giám đốc chủ động hỏi thăm (mỗi người một lần/ngày) */
   Ib.canCheckin = (a) => a.lastCheckin !== G.state.day;

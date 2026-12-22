@@ -146,6 +146,7 @@
     F().members(e).forEach((m) => { m.mood = U.clamp(m.mood + 12, 0, 100); A().diary(m, `Kết thúc ${t.name}! ${w.stops.length} thành phố, ${w.sold.toLocaleString('vi-VN')} khán giả. Không bao giờ quên được.`); });
     const [tt, bb] = U.pick(D.TOUR_NEWS.done);
     G.Social.news({ title: fill(tt, { name: F().name(e), tour: t.name }), body: fill(bb, { sold: w.sold.toLocaleString('vi-VN') }), heat: 50 + D.TOUR_KEYS.indexOf(w.type) * 10, tag: 'Lưu diễn', ref: w.ref });
+    if (G.Trophy) G.Trophy.tour(w, e);
     if (G.Drama) G.Drama.archive(w, `${w.stops.length} điểm diễn · ${w.sold.toLocaleString('vi-VN')} khán giả`);
     const profit = w.revenue - w.cost;
     return [`✈️ ${t.name}: ${w.stops.filter((x) => !x.cancelled).length}/${w.stops.length} đêm diễn`, `🎟️ ${w.sold.toLocaleString('vi-VN')} khán giả`, `💰 Doanh thu công ty ${U.money(w.revenue)} · Chi phí ${U.money(w.cost)} · ${profit >= 0 ? 'Lãi' : 'Lỗ'} ${U.money(Math.abs(profit))}`, `💗 +${w.fansGained.toLocaleString('vi-VN')} fan trong và ngoài nước`, `⭐ Danh tiếng +${rep}`];

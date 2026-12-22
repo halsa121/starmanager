@@ -10,12 +10,14 @@
 
   /* Danh sách chủ thể có thể đăng bài / có fan: nghệ sĩ + nhóm */
   Apps.entities = () => [...G.state.groups, ...G.state.artists];
+  /* Ảnh đại diện theo tạo hình mới nhất (đang quảng bá album thì mặc đồ concept) */
+  const lookOf = (a) => (a.looks ? G.Style.dressed(a, 'now') : a.appearance);
   Apps.entAvatar = function (e, size = 36) {
     if (e.kind) return U.el(`<span class="flex shrink-0 items-center justify-center rounded-md border-2 border-ink font-extrabold text-white" style="width:${size}px;height:${size}px;background:${e.color || '#5F86BF'};font-size:${Math.round(size * 0.45)}px">${e.icon || U.esc(e.name.charAt(0))}</span>`);
-    if (!F().isGroup(e)) return UI.avatar(e.appearance, size, A().expression(e), 'rounded-md bg-cream shrink-0');
+    if (!F().isGroup(e)) return UI.avatar(lookOf(e), size, A().expression(e), 'rounded-md bg-cream shrink-0');
     const box = U.el(`<span class="relative inline-block shrink-0 overflow-hidden rounded-md border-2 border-ink bg-lav" style="width:${size}px;height:${size}px"></span>`);
     F().members(e).slice(0, 4).forEach((m, i) => {
-      const c = UI.avatar(m.appearance, size / 2, 'happy');
+      const c = UI.avatar(lookOf(m), size / 2, 'happy');
       c.style.position = 'absolute'; c.style.left = (i % 2) * size / 2 - 2 + 'px'; c.style.top = Math.floor(i / 2) * size / 2 - 2 + 'px';
       box.appendChild(c);
     });
@@ -187,6 +189,7 @@
         
         <div class="mt-1 flex flex-wrap gap-1">${hidden.map((a) => `<button class="chip-select px-2 py-0.5 text-[11px]" data-pub="${a.id}">${U.esc(A().name(a))}</button>`).join('')}</div></div>` : ''}
       <div class="mb-2 flex items-center gap-2 rounded-xl border-2 border-ink/30 bg-white px-2 py-1.5" data-coinfo></div>
+      <div data-projects></div>
       <label class="field-label" for="phoAuthor">Bài viết về</label>
       <select class="field py-1.5" id="phoAuthor">${ents.map((x) => `<option value="${x.id}" ${x.id === phoAuthor ? 'selected' : ''}>${U.esc(F().name(x))}${F().isGroup(x) ? ' (nhóm)' : ''}</option>`).join('')}</select>
       <p class="field-label mt-2">Loại bài</p>
@@ -201,6 +204,28 @@
     const info = host.querySelector('[data-coinfo]');
     info.appendChild(Apps.coAvatar(28));
     info.appendChild(U.el(`<p class="min-w-0 text-[11px] font-bold leading-tight text-ink/70">Đăng trên trang chính thức <b class="text-ink">${U.esc(s.ceo.companyName)} ✔</b></p>`));
+    // Bật mí dự án: các album sắp ra. Chụp ảnh concept xong mới đăng được ảnh teaser
+    const pj = G.Music5.projects();
+    if (pj.length) {
+      const box = U.el('<section class="mb-3 rounded-xl border-[3px] border-ink bg-[#F3ECFF] p-2"><p class="text-[13px] font-extrabold">🤫 Bật mí dự án</p><div class="mt-1.5 space-y-1.5" data-l></div></section>');
+      pj.forEach((w) => {
+        const o = F().entity(w.ref), ok = G.Social.canPost(o, 'phototeaser');
+        const r = U.el(`<div class="rounded-lg border-2 border-ink bg-white p-2"><div class="flex items-center gap-2"><span data-av></span><div class="min-w-0 flex-1"><p class="truncate text-[12px] font-extrabold">${w.era ? `<span class="chip ${w.era === 'debut' ? 'bg-butter' : 'bg-sky2'}">${G.Music5.eraName(w.era)}</span> ` : ''}${U.esc(w.name)}</p>
+          <p class="text-[10px] font-bold text-ink/60">${U.esc(F().name(o))} · ra ngày ${U.fmtDM(w.end)} · ${(w.pre || 0).toLocaleString('vi-VN')} lượt ${D.ALBUM_TYPES[w.type].price ? 'đặt trước' : 'lưu trước'}</p></div></div>
+          <div class="mt-1.5 grid grid-cols-2 gap-1.5"><button class="btn btn-sm ${w.photo ? (ok.ok ? 'btn-peach' : 'opacity-60') : 'btn-sky'}" data-t>${w.photo ? '📸 Đăng ảnh teaser' : '📷 Chụp ảnh concept'}</button><button class="btn btn-sm" data-w>✏️ Viết bài hé lộ</button></div>${w.photo && !ok.ok ? `<p class="mt-1 text-[10px] font-bold text-ink/55">${U.esc(ok.why)}</p>` : ''}</div>`);
+        r.querySelector('[data-av]').replaceWith(Apps.entAvatar(o, 32));
+        r.querySelector('[data-t]').onclick = () => {
+          if (!w.photo) { G.PhotoUI.open({ people: w.artistIds.map((id) => A().byId(id)).filter(Boolean), photo: null, onUse: (x) => { w.photo = x; G.autosave(); Ph.refresh(); } }); return; }
+          const res = G.Social.post(o, 'phototeaser', '');
+          UI.toast(res.ok ? '📸 Ảnh teaser đã lên Phở bò!' : res.msg, res.ok ? 'ok' : 'warn');
+          if (res.effect) UI.toast(res.effect, 'ok');
+          if (res.ok) { phoTab = 'feed'; Ph.refresh(); }
+        };
+        r.querySelector('[data-w]').onclick = () => { phoAuthor = o.id; phoType = 'teaser'; Ph.refresh(); const ta = document.getElementById('phoText'); if (ta) ta.focus(); };
+        box.querySelector('[data-l]').appendChild(r);
+      });
+      host.querySelector('[data-projects]').appendChild(box);
+    }
     host.querySelector('#phoAuthor').onchange = (ev) => { phoAuthor = ev.target.value; Ph.refresh(); };
     const types = host.querySelector('[data-types]');
     if (!G.Social.canPost(e, phoType).ok) phoType = D.POST_KEYS.find((k) => G.Social.canPost(e, k).ok) || phoType;

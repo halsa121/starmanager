@@ -1,4 +1,4 @@
-/* Sổ tay giám đốc (nút ⓘ ở góc trái): gom mọi hướng dẫn và điều kiện của game vào một chỗ.
+/* Sổ tay Chủ tịch (nút ⓘ ở góc trái): gom mọi hướng dẫn và điều kiện của game vào một chỗ.
    Mở từ góc trái màn hình văn phòng hoặc góc trái của từng ứng dụng điện thoại (mở đúng mục của app đó). */
 (function () {
   const G = window.G, U = G.U, D = G.D, UI = G.UI;
@@ -15,13 +15,25 @@
   Gd.SECTIONS = [
     { key: 'start', icon: '🏢', title: 'Cơ bản', body: () => [
       box('⏰ Thời gian', li([`Giờ tập 08:00–18:00, mỗi ngày ${D.SESSION_HOURS.length} buổi, nghỉ trưa 12:00.`, 'Nút tốc độ chỉnh nhịp thời gian. "⏭ Ngày" tua tới cuối ngày, "⏩ Tháng" tua 30 ngày và tự dừng khi có chuyện quan trọng.', 'Mỗi sáng nghệ sĩ hồi một phần thể lực. Thể lực quá thấp dễ nhập viện.'])),
-      box('💗 Nghệ sĩ', li(['Tâm trạng ảnh hưởng hiệu quả luyện tập và độ hài lòng với công ty.', 'Độ thân thiết đo bằng tim: 1 tim Người quen · 2–3 Hơi thân · 4–5 Thân thiết · 6 Tri kỷ / Người yêu.', `Trò chuyện và tặng quà (${U.money(D.GIFT_COST)}) mỗi ngày một lần để thân hơn với nghệ sĩ.`, 'Không có việc lâu ngày, nghệ sĩ sẽ bất mãn và fan bắt đầu trách công ty.'])),
+      box('💗 Nghệ sĩ', li(['Tâm trạng ảnh hưởng hiệu quả luyện tập và độ hài lòng với công ty.', 'Độ thân thiết đo bằng tim: thang 10 tim. 1–2 Quen biết · 3–4 Hơi thân · 5–6 Thân thiết · 7–8 Rất thân hoặc Cảm nắng · 9 Tri âm hoặc Hẹn hò · 10 Tri kỷ.', `Trò chuyện và tặng quà (${U.money(D.GIFT_COST)}) mỗi ngày một lần để thân hơn với nghệ sĩ.`, 'Không có việc lâu ngày, nghệ sĩ sẽ bất mãn và fan bắt đầu trách công ty.'])),
       box('👗 Tóc, trang phục & đồ tập', li(['Vào hồ sơ nghệ sĩ, mở Nhan sắc rồi chọn Tóc và trang phục để đổi kiểu tóc, màu tóc, quần áo, giày và phụ kiện. Đổi bao nhiêu lần cũng không tốn tiền.', 'Thực tập sinh chỉ để tóc đen và mặc đồ tập, chọn được kiểu tóc và bộ đồ tập. Khi ra mắt, bạn ấy trở lại màu tóc và trang phục riêng.', 'Nghệ sĩ đã ra mắt có thêm bộ Thảm đỏ để mặc ở lễ trao giải. Chưa chọn thì công ty tự phối.', 'Vài kiểu trưởng thành chỉ hiện với nghệ sĩ từ 18 tuổi.'])),
       box('🏆 Danh hiệu', li(Object.keys(D.MAX_TITLES).map((k) => `<b>${D.MAX_TITLES[k]}</b>: ${D.titleHow(k)}.`))),
       box('💰 Tiền', li(['Thu nhập từ việc đối tác, cát-xê phim, album, vé concert, tour và show truyền hình.', 'Chi phí: lương nhân viên, thuê trụ sở, ký túc xá, sản xuất album, dàn dựng tour.', 'App Ngân hàng ghi lại mọi khoản thu chi.'])),
       box('🏢 Trụ sở', li([`Công ty có ${D.OFFICE_MAX} cấp, lên từng cấp một. Muốn lên cấp phải đủ nghệ sĩ ra mắt, fan, cấp phòng tập, danh tiếng, giải thưởng… (xem trong app Nhà đất).`, 'Nghệ sĩ đã ký hợp đồng và thực tập sinh có số chỗ riêng.'])
         + table(['Cấp', 'Trụ sở', 'Nghệ sĩ', 'Thực tập sinh', 'Phòng mỗi môn'], D.OFFICES.map((o) => [o.level, o.name, o.capacity, o.trainees, o.sets]))),
       box('🔧 Phòng tập & phòng nghỉ', li([`Mỗi phòng tập được ${D.ROOM_CAP} người. Phòng nghỉ đủ ${D.LOUNGE_CAP} người, ai không còn chỗ thì về ký túc xá nghỉ, hồi ít thể lực hơn.`, `Phòng tập có ${D.ROOM_MAX} cấp, mỗi cấp thêm một thiết bị và dễ lên điểm hơn ${String(D.ROOM_BONUS * 100).replace('.', ',')}%. Cấp phòng chỉ được hơn cấp công ty ${D.ROOM_AHEAD} bậc.`, 'Huấn luyện viên đứng lớp ngay trong phòng tập, bấm vào để xem thông tin.'])),
+    ].join('') },
+    { key: 'v5', icon: '✨', title: 'Mới ở bản 5', body: () => [
+      box('📰 Xu hướng năm & thể loại nhạc', li([`Đầu tháng 1, Báo giải trí công bố xu hướng nhạc, phim và concept của năm. Làm đúng xu hướng được +${Math.round(D.TREND_BONUS[0] * 100)}% đến +${Math.round(D.TREND_BONUS[1] * 100)}% doanh thu và dễ được đề cử hơn.`, 'Mỗi album chọn một trong 8 thể loại. Con số cạnh thể loại là độ hợp với đội hình: giọng hát tốt hợp Ballad, R&B; vũ đạo tốt hợp Pop, EDM.', 'Album đầu tiên là Debut (EP, Mini Album hoặc Digital Album). Từ album sau là Comeback và mở thêm Full Album.'])),
+      box('🎧 Nhạc số', li(['Digital Album rẻ hơn, chỉ có lượt nghe, không bán đĩa. Các loại khác vừa bán đĩa vừa có lượt nghe.', `Ba nền tảng ${D.PLATFORMS.map((p) => p.name).join(', ')} trả tiền theo lượt nghe, mỗi nơi chuộng một kiểu nhạc. Xem ở app Âm nhạc, thẻ Nhạc số.`, `Mốc ${D.STREAM_MILES.slice(0, 4).map(fm).join(', ')}… lượt nghe được đăng lên Phở bò và giúp khi xét giải.`])),
+      box('📸 Tạo hình & ảnh teaser', li(['Khi chuẩn bị album, đổi tóc và trang phục cho nghệ sĩ rồi chụp ảnh concept. Ảnh và avatar trên Phở bò đổi theo tạo hình mới nhất.', 'Chụp xong thì đăng ảnh teaser ở Phở bò, mục Bật mí dự án, để có thêm lượt đặt trước.'])),
+      box('🏖️ Áp lực & kỳ nghỉ', li(['Áp lực (0–100) tăng khi lịch dày, đi tour liền nhau, dính scandal hoặc bị điểm kém. Áp lực cao làm tập và diễn kém đi, dễ đòi chấm dứt hợp đồng.', `Cho đi nghỉ trong app Lịch hoặc hồ sơ nghệ sĩ. Hai kỳ nghỉ của một người cách nhau ít nhất ${D.VACATION_GAP} ngày.`])),
+      box('📋 Đánh giá thực tập sinh', li(['Cuối tháng 3, 6, 9, 12 (hoặc mỗi tháng, chỉnh ở app Công ty, thẻ Thực tập) các bạn được xếp lớp.', ...D.CLASSES.map((c) => `<b>Lớp ${c}</b>: ${D.CLASS_INFO[c].name}, từ khoảng ${D.CLASS_INFO[c].min} điểm.`), 'Hai kỳ liền ở lớp F, hoặc cả kỳ không tiến bộ, thì hai phòng ban xin Chủ tịch quyết định.', 'Đang ở nhóm T11, show sống còn hoặc nằm viện thì được miễn và giữ lớp cũ.'])),
+      box('🎂 Kỷ niệm debut & goods', li(['Đúng ngày debut mỗi năm có thể livestream, ra fan song hoặc mở triển lãm ảnh cùng fansite.', `Tháng 11 và 12 mở bán Season's Greetings và photocard ở Phở bò, thẻ Goods. Ngoại hình và độ gắn bó của fandom quyết định doanh số.`])),
+      box('👗 Stylist & Phòng Tạo Hình', li([`Trước họp báo phim, thảm đỏ, ra sân bay và sự kiện quốc tế, chọn phong cách cho nghệ sĩ. Thuê ngoài ${U.moneyShort(D.STYLIST_FREE.fee)} mỗi người.`, `Từ cấp ${D.STYLE_ROOM_LEVEL} có Phòng Tạo Hình và tuyển được stylist cố định, chỉ còn tốn tiền thuê đồ và mở thêm bảng phối cho album.`])),
+      box('☕ Quán cà phê & nhãn hàng nước ngoài', li([`Từ cấp ${D.CAFE_MIN_LEVEL}, mua đứt tòa nhà thì mở được quán cà phê tầng trệt (app Nhà đất).`, 'Nhãn hàng nước ngoài không có trên bản đồ, chỉ gửi thư mời qua Trưởng phòng Quản lý nghệ sĩ khi nghệ sĩ đủ danh tiếng, đủ fan hoặc nói được tiếng nước đó.'])),
+      box('🤝 Hợp tác khác công ty', li(['Thân từ 5 tim, là người nhà, đang hẹn hò hoặc vợ chồng thì mời được song ca, quay chung MV hay đại nhạc hội. Bấm Hợp tác ở tab Quan hệ.', 'Thành công thì cả hai bên thêm fan và hai công ty thân nhau hơn.'])),
+      box('🎓 Giải nghệ & Phòng Truyền thống', li(['Nghệ sĩ lớn tuổi, đã kết hôn hoặc quá mệt có thể xin giải nghệ. Mời ở lại làm huấn luyện viên, quản lý, nhạc sĩ hoặc trưởng phòng.', `Phòng Truyền thống (trong Phòng CEO) giữ cúp, đĩa từ ${D.PLAQUES[0].copies.toLocaleString('vi-VN')} bản, mốc lượt nghe và kỷ lục lưu diễn.`])),
     ].join('') },
     { key: 'calendar', icon: '📅', title: 'Lịch', body: () => [
       box('📅 Xếp lịch', li(['Vuốt ngang để xem các ngày. Chạm vào ô trống để thêm lịch cho nghệ sĩ ngày đó, chạm vào thanh lịch để xem chi tiết hoặc hủy.', 'Thanh mảnh viền đứt là lịch công việc (quay phim, quảng cáo...). Thanh mờ "⏳ chưa xếp" là việc đã nhận nhưng chưa đưa vào lịch.', 'Ngày làm việc do đối tác / đoàn phim định sẵn. Chưa xếp vào Lịch thì tới ngày nghệ sĩ sẽ vắng mặt và bị phạt.', '📡 là lịch livestream buổi tối.'])),
@@ -90,7 +102,7 @@
     ].join('') },
     { key: 'life', icon: '👨‍👩‍👧', title: 'Gia đình & đời sống', body: () => [
       box('👨‍👩‍👧 Người thân', li([`Không phải ai cũng có người thân trong nghề: chỉ khoảng ${Math.round(D.FAMILY_MAX_SHARE * 100)}% người trong làng giải trí, mỗi người tối đa một mối quan hệ.`, 'Nhãn gia đình hiện cạnh tim ở tab Quan hệ. Người thân có thể về thăm nhà cùng nhau (2 triệu, mỗi tháng một lần).'])),
-      box('💍 Hôn nhân', li([`Hai người yêu nhau giữ 6 tim liên tục ${D.MARRIAGE_DAYS} ngày sẽ xin phép cưới (nam từ ${D.MARRIAGE_AGE.Nam}, nữ từ ${D.MARRIAGE_AGE['Nữ']} tuổi).`, `Đồng ý: công ty lo đám cưới ${U.money(D.WEDDING_COST)}, fan idol có thể hụt hẫng. Phản đối: buồn, có thể chia tay, bị lộ hoặc đòi chấm dứt hợp đồng.`])),
+      box('💍 Hôn nhân', li([`Hai người yêu nhau giữ 10 tim liên tục ${D.MARRIAGE_DAYS} ngày sẽ xin phép cưới (nam từ ${D.MARRIAGE_AGE.Nam}, nữ từ ${D.MARRIAGE_AGE['Nữ']} tuổi).`, `Đồng ý: công ty lo đám cưới ${U.money(D.WEDDING_COST)}, fan idol có thể hụt hẫng. Phản đối: buồn, có thể chia tay, bị lộ hoặc đòi chấm dứt hợp đồng.`])),
       box('📏 Chiều cao (dưới 18 tuổi)', li([...['nutrition', 'sports', 'sleep'].map((k) => `${D.HEIGHT_PLANS[k].icon} ${D.HEIGHT_PLANS[k].name}: ${D.HEIGHT_PLANS[k].desc}`), 'Ba kế hoạch dùng chung được. Chiều cao đo vào cuối tháng; đủ 18 tuổi thì tự khóa.'])),
       box('🤝 Nghệ sĩ công ty khác', li(['Nghệ sĩ của bạn quen người ngoài khi đi làm chung, đóng chung phim, quay chung show, bình luận qua lại trên Phở bò, hoặc vì là người thân, đồng hương, bạn học, đồng nghiệp cũ. Lý do hiện ở tab Quan hệ.', 'Thực tập sinh của công ty khác không công khai, chỉ biết khi họ ra mắt.'])),
     ].join('') },
@@ -98,12 +110,12 @@
     { key: 'shop', icon: '🛍️', title: 'Cửa hàng', body: () => box('🛍️ Cửa hàng', li(['Hàng mua xong dùng ngay. Số lượng mỗi món làm mới vào đầu mỗi tuần.', 'Đồ luyện tập tăng chỉ số +2, mỗi người dùng một lần mỗi tháng.', 'Quà tặng làm nghệ sĩ vui và thân với bạn hơn. Gói quà cảm ơn fan tăng độ gắn bó của fandom.', 'Đồ cho công ty: micro phòng thu (album kế tiếp hay hơn), máy lọc không khí (mọi người vui hơn, uy tín công ty tăng).'])) },
   ];
   /* App điện thoại → mục sổ tay */
-  Gd.APP_MAP = { calendar: 'calendar', bank: 'start', company: 'start', home: 'start', acting: 'acting', group: 'music', studio: 'music', stage: 'stage', broadcast: 'broadcast', awards: 'awards', fandom: 'fans', pho: 'pho', press: 'pho', recruit: 'people', trainee: 'people', dorm: 'people', estate: 'people', rivals: 'life', message: 'message', shop: 'shop' };
+  Gd.APP_MAP = { calendar: 'calendar', bank: 'start', company: 'start', home: 'start', acting: 'acting', group: 'music', studio: 'music', stage: 'stage', broadcast: 'broadcast', awards: 'awards', fandom: 'fans', digital: 'v5', goods: 'v5', pho: 'pho', press: 'pho', recruit: 'people', trainee: 'people', dorm: 'people', estate: 'people', rivals: 'life', message: 'message', shop: 'shop' };
 
   Gd.open = function (key) {
     let cur = Gd.SECTIONS.some((x) => x.key === key) ? key : 'start';
     const body = U.el(`<div class="space-y-2"><div class="tab-strip -mx-1 flex gap-1 overflow-x-auto pb-1" data-tabs role="tablist"></div><div class="text-cols space-y-2" data-body></div></div>`);
-    const m = UI.modal({ title: 'ⓘ Sổ tay giám đốc', body, headClass: 'bg-sky2', className: 'modal-duo' });
+    const m = UI.modal({ title: 'ⓘ Sổ tay Chủ tịch', body, headClass: 'bg-sky2', className: 'modal-duo' });
     const render = () => {
       body.querySelector('[data-tabs]').innerHTML = Gd.SECTIONS.map((x) => `<button class="chip-select shrink-0 px-2 py-0.5 text-[11px]" role="tab" data-k="${x.key}" aria-pressed="${x.key === cur}">${x.icon} ${x.title}</button>`).join('');
       body.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { cur = b.dataset.k; render(); }));

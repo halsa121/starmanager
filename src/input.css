@@ -556,3 +556,38 @@ input.contract-name { width: 9.5rem; }
   .app-tab { font-size: 11.5px; padding-inline: 2px; }
   #hudOffice { font-size: 10px; }
 }
+
+/* Tim thân thiết 10 nấc: hai nhóm 5 tim, hẹp quá thì tự xuống thành hai hàng */
+.hearts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 3px; vertical-align: middle; }
+.hearts .heart-row { display: inline-flex; gap: 1px; }
+.hearts b { font-family: "VT323", monospace; font-size: 17px; line-height: 1; margin-left: 2px; white-space: nowrap; }
+.px-heart { display: block; width: 14px; height: 12px; image-rendering: pixelated; background: center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23C9B9B4' d='M1 0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z'/%3E%3Cpath fill='%23F4ECE4' d='M1 1h3v1h1V1h3v3H7v1H6v1H5v1H4V6H3V5H2V4H1z'/%3E%3C/svg%3E"); }
+.px-heart.on { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cpath fill='%238F2F45' d='M1 0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z'/%3E%3Cpath fill='%23F0607A' d='M1 1h3v1h1V1h3v3H7v1H6v1H5v1H4V6H3V5H2V4H1z'/%3E%3Cpath fill='%23FFC2CF' d='M2 1h1v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E"); }
+.hearts-sm { gap: 1px 2px; }
+.hearts-sm .px-heart { width: 10px; height: 9px; }
+.hearts-sm b { font-size: 15px; }
+
+/* V5: huy hiệu lớp A–F và báo cáo đánh giá thực tập sinh */
+.class-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 4px; border: 2px solid var(--ink); border-radius: 5px; font-family: "VT323", monospace; font-size: 20px; line-height: 1; vertical-align: middle; flex: none; box-shadow: inset 0 -2px 0 rgba(59, 43, 43, .14); }
+.class-badge-lg { min-width: 30px; height: 30px; padding: 0 6px; font-size: 26px; border-width: 3px; border-radius: 7px; }
+.eval-arrow { font-size: 14px; line-height: 1; }
+.eval-list { display: grid; gap: 8px; }
+.eval-fig { flex: none; display: flex; align-items: flex-end; justify-content: center; width: 64px; height: 92px; border: 2px solid var(--ink); border-radius: 8px; background: linear-gradient(#FFF6E6 72%, #F0D9C2 72%); overflow: hidden; }
+.eval-gain { border: 1.5px solid rgba(59, 43, 43, .35); border-radius: 5px; padding: 0 4px; font-size: 11px; font-weight: 700; background: #FBF5EC; white-space: nowrap; }
+.eval-gain.on { background: #E3F7EA; border-color: #2F8F5B; }
+.eval-gain i { font-style: normal; color: #2F8F5B; }
+.eval-gain:not(.on) i { color: #C0392B; }
+@media (min-width: 900px) and (min-aspect-ratio: 4/3) { .game-shell .eval-list { grid-template-columns: 1fr 1fr; } }
+
+/* V5: Phòng Truyền thống, kệ gỗ trưng bày */
+.hall { border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: #8E5E43; box-shadow: inset 0 0 0 3px #B07A58; padding: 6px; }
+.hall-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); row-gap: 8px; background: #7A4E38; background-image: linear-gradient(90deg, rgba(255, 255, 255, .05) 2px, transparent 2px); background-size: 24px 100%; border-radius: 4px; }
+.hall-item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 10px 4px 0; min-height: 128px; }
+.hall-item img { image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(43, 29, 38, .35)); }
+.hall-item.empty img { filter: brightness(.34) saturate(.4); opacity: .55; }
+.hall-plate { display: block; width: calc(100% + 8px); margin-top: 0; border-top: 4px solid #D9A070; border-bottom: 3px solid #4A2E22; background: #B5764F; color: #FFF6E6; font-size: 11.5px; font-weight: 700; line-height: 1.15; text-align: center; padding: 3px 4px; min-height: 36px; }
+.hall-plate { position: relative; min-height: 38px; }
+.hall-plate-lg { min-height: 70px; }
+.hall-item:last-child .hall-plate::after { content: ""; position: absolute; left: 100%; top: -4px; bottom: -3px; width: 1200px; border-top: 4px solid #D9A070; border-bottom: 3px solid #4A2E22; background: #B5764F; }
+.hall-n { position: absolute; top: 6px; right: 8px; border: 2px solid var(--ink); border-radius: 6px; background: var(--butter); padding: 0 4px; font-family: "VT323", monospace; font-size: 17px; line-height: 1.05; }
+button.hall-item:hover img { transform: translateY(-2px); }

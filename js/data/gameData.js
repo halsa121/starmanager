@@ -235,5 +235,12 @@
     '{a} và {b} cãi nhau nhỏ vì bài hát yêu thích, rồi làm lành ngay.',
   ];
 
-  D.HEART_LABELS = { 1: 'Người quen', 2: 'Hơi thân', 3: 'Hơi thân', 4: 'Thân thiết', 5: 'Thân thiết', 6: 'Tri kỷ / Người yêu' };
+  /* Thang 10 tim, mỗi tim 100 điểm. Nhãn 7–9 tim còn tùy người đó là ai (xem Artists.heartLabel) */
+  D.HEART_MAX = 10;
+  D.HEART_CAP = 999;
+  D.HEART_LABELS = { 1: 'Quen biết', 2: 'Quen biết', 3: 'Hơi thân', 4: 'Hơi thân', 5: 'Thân thiết', 6: 'Thân thiết', 7: 'Rất thân', 8: 'Rất thân', 9: 'Tri âm', 10: 'Tri kỷ' };
+  D.HEART_COLLAB = 400;   // 5 tim: mời hợp tác với nghệ sĩ công ty khác
+  D.HEART_CRUSH = 600;    // 7 tim: dễ bị đồn hẹn hò
+  D.HEART_DATING = 800;   // 9 tim: hẹn hò
+  D.HEART_SOUL = 900;     // 10 tim: tri kỷ, giữ đủ 30 ngày thì xin cưới
 })();

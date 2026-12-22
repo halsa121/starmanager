@@ -13,7 +13,7 @@
   Ph.GROUPS = [
     { key: 'gMusic', label: 'Âm nhạc', icon: 'group', bg: 'bg-lav', tabs: [['group', 'Nhóm nhạc'], ['studio', 'Thu âm'], ['stage', 'Sân khấu']] },
     { key: 'gShow', label: 'Phim & Show', icon: 'broadcast', bg: 'bg-sky2', tabs: [['acting', 'Diễn xuất'], ['broadcast', 'Truyền hình'], ['awards', 'Giải thưởng']] },
-    { key: 'gSocial', label: 'Phở bò', icon: 'pho', bg: 'bg-peach', tabs: [['pho', 'Mạng xã hội'], ['fandom', 'Fandom'], ['press', 'Báo tháng']] },
+    { key: 'gSocial', label: 'Phở bò', icon: 'pho', bg: 'bg-peach', tabs: [['pho', 'Bài đăng'], ['fandom', 'Fandom'], ['press', 'Báo tháng']] },
     { key: 'gHouse', label: 'Nhà đất', icon: 'estate', bg: 'bg-mint', tabs: [['estate', 'Trụ sở'], ['gear', 'Phòng tập'], ['dorm', 'Ký túc xá']] },
     { key: 'gMsg', label: 'Tin nhắn', icon: 'message', bg: 'bg-mint', tabs: [['message', 'Tin nhắn']] },
     { key: 'gShop', label: 'Cửa hàng', icon: 'shop', bg: 'bg-butter', tabs: [['shop', 'Cửa hàng']] },
@@ -178,6 +178,7 @@
           <button class="btn btn-peach w-full" type="submit" ${artists.length ? '' : 'disabled'}>Thêm vào lịch</button>
         </form>
       </details>
+      ${artists.length ? '<button class="btn btn-sky mx-3 mt-2" style="width:calc(100% - 1.5rem)" data-vac>🏖️ Cho nghệ sĩ đi nghỉ dưỡng</button>' : ''}
       <div class="mx-3 mt-3 flex flex-wrap gap-1">${D.ACTIVITY_KEYS.map((k) => `<span class="chip" style="background:${D.ACTIVITIES[k].color}">${D.ACTIVITIES[k].short}</span>`).join('')}<span class="chip hatch bg-[#FF9AA2]">Nằm viện</span><span class="chip hatch bg-[#BFD7EA]">Hồi phục</span><span class="chip border-dashed bg-white/60">⏳ Chờ xếp</span></div>
       
       <div class="relative mx-3 mt-2 overflow-x-auto rounded-xl border-[3px] border-ink bg-white" data-scroll>
@@ -270,6 +271,8 @@
       rows.appendChild(row);
     });
 
+    const vb = el.querySelector('[data-vac]');
+    if (vb) vb.onclick = () => G.V5UI.vacation({ after: calendar });
     const ph = el.querySelector('[data-pending]');
     if (ph) pending.forEach(({ w, sl }) => ph.appendChild(G.SchedUI.slotRow(w, sl, calendar)));
     const scroller = el.querySelector('[data-scroll]');
@@ -298,6 +301,7 @@
 
   function scheduleDetail(e) {
     const s = G.state;
+    if (String(e.workId || '').startsWith('vac_') && G.Vacation.byId(e.workId)) { G.V5UI.trip(e.workId, calendar); return; }
     const a = A().byId(e.artistId);
     const act = D.ACTIVITIES[e.activity];
     const past = e.end < s.day;

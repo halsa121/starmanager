@@ -51,15 +51,17 @@
         }).join('')}</div>` : ''}
         <div class="mx-3 mt-3 flex items-center justify-between"><h4 class="section-title">Bảng tuyển vai</h4><span class="text-[10px] font-bold text-ink/50">Cập nhật mỗi tuần</span></div>
         <div class="space-y-2 px-3 pb-3 pt-1" data-list></div>`;
+      const wd = G.V5UI.wardrobe(['presscon']);
+      if (wd) el.prepend(wd);
       const list = el.querySelector('[data-list]');
       s.castings.filter((c) => !c.taken && c.deadline > s.day).forEach((c) => {
-        const t = D.ACTING_TYPES[c.type];
+        const t = D.ACTING_TYPES[c.type], hot = c.genreKey && G.Trend.film(c.genreKey).k;
         const card = U.el(`<div class="px-card-flat bg-white p-2">
           <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="truncate text-xs font-extrabold">"${U.esc(c.title)}"</p>
             <p class="text-[10px] font-bold text-ink/60">${U.esc(t.name)} · ${U.esc(c.genre)}</p></div><span class="chip ${TYPE_BG[c.type]} shrink-0">${U.esc(c.role)}</span></div>
           <div class="mt-1 flex flex-wrap gap-1 text-[10px]">
             <span class="chip bg-cream">${c.child ? '👶 Diễn viên nhí <18' : '🧑 Từ 18 tuổi'}</span>${c.gender ? `<span class="chip bg-cream">${c.gender}</span>` : ''}
-            <span class="chip bg-cream">Diễn xuất ~${c.req}</span><span class="chip bg-butter">💰 ${U.moneyShort(c.pay)}</span></div>
+            <span class="chip bg-cream">Diễn xuất ~${c.req}</span>${hot ? `<span class="chip bg-peach" title="Đúng xu hướng phim năm nay">🔥 Xu hướng +${Math.round(hot * 100)}%</span>` : ''}<span class="chip bg-butter">💰 ${U.moneyShort(c.pay)}</span></div>
           <p class="mt-1 text-[10px] font-bold text-ink/60">${lengthText(c)} · Hạn thử vai ${U.fmtDM(c.deadline)}${c.shootStart ? ` · Khởi quay ${U.fmtDM(c.shootStart)}` : ''}</p>
           <button class="btn btn-sm btn-lav mt-1.5 w-full">Gửi nghệ sĩ đi thử vai</button></div>`);
         card.querySelector('button').onclick = () => pickActor(c);

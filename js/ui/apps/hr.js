@@ -25,7 +25,7 @@
     el.innerHTML = `
       <div class="mx-3 mt-3 flex items-end gap-2">
         <span data-npc></span>
-        <div class="speech min-w-0 flex-1 text-[12px]">${tab === 'trainee' ? `Em đã lọc ${s.recruit.trainees.length} hồ sơ mới. Công ty còn nhận được ${left('trainee')} thực tập sinh nha sếp.`
+        <div class="speech min-w-0 flex-1 text-[12px]">${tab === 'trainee' ? `Em đã lọc ${s.recruit.trainees.length} hồ sơ mới. Công ty còn nhận được ${left('trainee')} thực tập sinh nữa ạ.`
           : tab === 'staff' ? 'Huấn luyện viên giúp tập hiệu quả hơn. Quản lý thì lo sức khỏe và lịch trình cho nghệ sĩ.'
             : 'Mấy nghệ sĩ này đã có kinh nghiệm và fan riêng, ký xong là hoạt động được ngay. Trụ sở còn ' + left('artist') + ' chỗ cho nghệ sĩ.'}</div>
       </div>
@@ -75,8 +75,8 @@
   function staffRow(st, actions) {
     const row = U.el(`<div class="px-card-flat bg-white p-2">
       <div class="flex items-center gap-2"><span data-av></span>
-        <div class="min-w-0 flex-1"><p class="truncate text-xs font-extrabold">${U.esc(st.name)} <span class="font-bold text-ink/50">· ${st.role === 'trainer' ? `HLV ${D.STATS[st.stat].name}` : 'Quản lý'}</span></p>
-        <p class="text-[10px] font-bold text-ink/60">${st.role === 'trainer' ? `${D.TRAINER_TIERS[st.tier - 1].label} · Tăng ${Math.round(st.boost * 100)}% hiệu quả · Kèm ${D.TRAINER_SLOTS} người/buổi` : `Năng lực ${Math.round(st.skill * 100)}/100`} · Lương ${U.moneyShort(st.salary)}/tháng</p>
+        <div class="min-w-0 flex-1"><p class="truncate text-xs font-extrabold">${U.esc(st.name)} <span class="font-bold text-ink/50">· ${st.role === 'trainer' ? `HLV ${D.STATS[st.stat].name}` : { manager: 'Quản lý', stylist: 'Stylist', songwriter: 'Nhạc sĩ', head: 'Trưởng phòng' }[st.role]}</span>${st.retired ? ' <span class="chip bg-butter">Cựu nghệ sĩ</span>' : ''}</p>
+        <p class="text-[10px] font-bold text-ink/60">${st.role === 'trainer' ? `${D.TRAINER_TIERS[st.tier - 1].label} · Tăng ${Math.round(st.boost * 100)}% hiệu quả · Kèm ${D.TRAINER_SLOTS} người/buổi` : st.role === 'stylist' ? `Bậc ${st.tier}/3 · ${D.STYLIST_TIERS[st.tier - 1].label}` : st.role === 'songwriter' ? `Tay nghề ${st.write}/100 · Sáng tác không tốn phí` : st.role === 'head' ? 'Hỗ trợ toàn công ty' : `Năng lực ${Math.round(st.skill * 100)}/100`} · Lương ${U.moneyShort(st.salary)}/tháng</p>
         <div data-extra></div></div></div>
       <div class="mt-2 flex gap-2" data-acts></div></div>`);
     row.querySelector('[data-av]').replaceWith(staffAvatar(st, 40));
@@ -111,6 +111,12 @@
     host.appendChild(U.el('<h4 class="section-title mt-3">Ứng viên huấn luyện viên</h4>'));
     (s.recruit.trainers || []).forEach((st) => host.appendChild(staffRow(st, [['Tuyển', 'btn-mint', () => { const r = Co().hireStaff(st); UI.toast(r.msg, r.ok ? 'ok' : 'warn'); Ph.refresh(); }]])));
     if (!(s.recruit.trainers || []).length) host.appendChild(U.el('<p class="text-xs font-semibold text-ink/60">Hết ứng viên đợt này.</p>'));
+    // Stylist cố định: mở cùng Phòng Tạo Hình
+    const sOpen = G.Styling.roomOpen();
+    host.appendChild(U.el(`<h4 class="section-title mt-3">Ứng viên stylist ${sOpen ? '' : '🔒'}</h4>`));
+    if (!sOpen) host.appendChild(U.el(`<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1.5 text-[11px] font-bold">Mở khóa cùng Phòng Tạo Hình khi công ty đạt cấp ${D.STYLE_ROOM_LEVEL}. Có stylist riêng thì mỗi lần ra mắt công chúng chỉ tốn tiền thuê đồ.</p>`));
+    G.Styling.pool().forEach((st) => host.appendChild(staffRow(st, [['Tuyển', 'btn-mint', () => { const r = Co().hireStaff(st); UI.toast(r.msg, r.ok ? 'ok' : 'warn'); Ph.refresh(); G.Office.refresh(); }]])));
+    if (sOpen && !G.Styling.pool().length) host.appendChild(U.el('<p class="text-xs font-semibold text-ink/60">Hết ứng viên đợt này.</p>'));
     host.appendChild(U.el(`<h4 class="section-title mt-3">Ứng viên quản lý ${mgrOpen ? '' : '🔒'}</h4>`));
     if (!mgrOpen) {
       host.appendChild(U.el(`<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1.5 text-[11px] font-bold">Mở khóa khi công ty đạt cấp ${D.MANAGER_MIN_LEVEL} (${U.esc(D.OFFICES[D.MANAGER_MIN_LEVEL - 1].name)}). Mỗi quản lý phụ trách tối đa ${D.MANAGER_SOLO_MAX} nghệ sĩ solo/diễn viên hoặc 1 nhóm nhạc.</p>`));
@@ -191,6 +197,7 @@
     if (!(s.recruit.artists || []).length) host.appendChild(U.el('<p class="text-xs font-semibold text-ink/60">Tuần này chưa có nghệ sĩ tự do nào phù hợp.</p>'));
   }
 
+  Apps.recruitTab = (k) => { tab = k; };
   Ph.register('recruit', {
     label: 'Tuyển dụng', icon: 'recruit', bg: 'bg-lav', title: 'Tuyển dụng', render(el) {
       const s = G.state;
@@ -198,7 +205,7 @@
       if (!s.seen.hrIntro) {
         s.seen.hrIntro = true;
         G.NPC.dialog('hr', { steps: [
-          { text: `Chào sếp, em là ${U.esc(G.NPC.get('hr').name)} bên phòng Nhân sự. Từ giờ mọi việc tuyển người cứ giao em nha!`, expr: 'joy' },
+          { text: `Chào Chủ tịch, em là ${U.esc(G.NPC.get('hr').name)} bên phòng Nhân sự. Từ giờ mọi việc tuyển người cứ giao em nha!`, expr: 'joy' },
           { text: 'App có 3 mục: <b>Thực tập sinh</b> để tìm gương mặt mới, <b>Nhân viên</b> để thuê huấn luyện viên và quản lý, còn <b>Nghệ sĩ</b> là người đã có kinh nghiệm muốn ký hợp đồng.', tip: `Quản lý mở khi công ty lên cấp ${D.MANAGER_MIN_LEVEL}. Mỗi tuần danh sách ứng viên sẽ được làm mới.` },
         ] });
       }

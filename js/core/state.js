@@ -89,6 +89,19 @@
       s.v = 3;
       (s.works || []).forEach((w) => { if (w.kind === 'acting' && w.status === 'active' && !w.phase) w.phase = 'filming'; });
     }
+    if (s.heartScale !== D.HEART_MAX) {
+      // Thang 6 tim cũ → 10 tim: giữ đúng mức quan hệ (4–5 tim cũ thành 5–6 tim, 6 tim cũ thành 10 tim)
+      const up = (p) => (p < 200 ? p : p < 300 ? 200 + (p - 200) * 2 : p < 500 ? p + 100 : Math.min(D.HEART_CAP, D.HEART_SOUL + p - 500));
+      [s.artists, s.rivalArtists, s.exArtists, s.candidates, s.recruit.trainees, s.recruit.artists].forEach((list) => (Array.isArray(list) ? list : []).forEach((a) => {
+        if (a && a.closeness) Object.keys(a.closeness).forEach((k) => { a.closeness[k] = Math.round(up(a.closeness[k] || 0)); });
+      }));
+      s.heartScale = D.HEART_MAX;
+    }
+    // V5
+    s.vacations = s.vacations || [];
+    s.goods = s.goods || [];
+    s.alumni = s.alumni || [];
+    if (G.Music5) G.Music5.migrate(s);
     if (G.Rivals && !s.rivals.length) G.Rivals.init(s);
     if (G.Style) [s.artists, s.rivalArtists, s.exArtists, s.candidates, s.recruit.trainees, s.recruit.artists].forEach((list) => (Array.isArray(list) ? list : []).forEach((p) => G.Style.sync(p)));
     return s;
@@ -109,6 +122,7 @@
     a.bonds = a.bonds || {};
     a.projects = a.projects || [];
     a.account = !!a.account;
+    if (a.stress == null) a.stress = D.STRESS_START;
     // Sửa câu nhật ký cũ bị sót {b} thay cho tên
     (a.diary || []).forEach((d) => { if (d.text && d.text.includes('{b}')) d.text = d.text.replace(/túi áo (.+?), \{b\}/, 'túi áo $1, $1'); });
     return a;

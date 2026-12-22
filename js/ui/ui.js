@@ -116,9 +116,8 @@
 
   UI.hearts = function (pts, small) {
     const h = G.Artists.hearts(pts);
-    let s = '';
-    for (let i = 1; i <= 6; i++) s += `<span class="${i <= h ? 'text-rose' : 'text-ink/20'}">♥</span>`;
-    return `<span class="${small ? 'text-sm' : 'text-lg'} whitespace-nowrap leading-none tracking-tight" aria-label="${h}/6 tim">${s}</span>`;
+    const row = (from) => `<span class="heart-row">${Array.from({ length: 5 }, (_, i) => `<i class="px-heart${from + i <= h ? ' on' : ''}"></i>`).join('')}</span>`;
+    return `<span class="hearts${small ? ' hearts-sm' : ''}" role="img" aria-label="${h}/${D.HEART_MAX} tim">${row(1)}${row(6)}<b>${h}/${D.HEART_MAX}</b></span>`;
   };
 
   UI.statBar = function (key, value, opts = {}) {

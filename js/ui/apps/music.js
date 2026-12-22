@@ -41,7 +41,7 @@
 
   function createForm(el) {
     const s = G.state;
-    const pool = s.artists.filter((a) => !a.groupId && a.gender === createGender);
+    const pool = G.Eval.sort(s.artists.filter((a) => !a.groupId && a.gender === createGender));
     el.innerHTML = `<div class="p-3">
       <label class="field-label" for="gName">Tên nhóm</label>
       <input class="field" id="gName" maxlength="20" placeholder="Ví dụ: Mầm Xanh" value="${U.esc(createName)}" />
@@ -56,7 +56,7 @@
     const host = el.querySelector('[data-pool]');
     pool.forEach((a) => {
       const on = createPick.includes(a.id);
-      const b = U.el(`<button class="chip-select flex w-full items-center gap-2 px-2 py-1 text-left text-xs" aria-pressed="${on}"><span>${on ? '☑' : '☐'}</span><span data-av></span><span class="min-w-0 flex-1 truncate">${U.esc(A().name(a))}</span><span class="text-[10px] text-ink/60">Hát ${a.stats.vocal} · Nhảy ${a.stats.dance} · NH ${a.stats.visual}</span></button>`);
+      const b = U.el(`<button class="chip-select flex w-full items-center gap-2 px-2 py-1 text-left text-xs" aria-pressed="${on}"><span>${on ? '☑' : '☐'}</span><span data-av></span>${G.Eval.badge(a)}<span class="min-w-0 flex-1 truncate">${a.lineup && a.status === 'trainee' ? '★ ' : ''}${U.esc(A().name(a))}</span><span class="text-[10px] text-ink/60">Hát ${a.stats.vocal} · Nhảy ${a.stats.dance} · NH ${a.stats.visual}</span></button>`);
       b.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 22, 'happy', 'rounded bg-cream'));
       b.onclick = () => { if (on) createPick = createPick.filter((x) => x !== a.id); else if (createPick.length < D.GROUP_MAX) createPick.push(a.id); Ph.refresh(); };
       host.appendChild(b);
@@ -213,6 +213,7 @@
     if (!ws.length) return '';
     return `<h4 class="section-title mx-3 mb-1 mt-3">Đã & sắp thực hiện</h4><div class="mx-3 space-y-1">${ws.map((w) => `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold">
       <p class="truncate">${U.esc(w.title)}</p>
+      ${w.genre ? `<p class="mt-0.5 flex flex-wrap gap-1"><span class="chip" style="background:${D.GENRES[w.genre].color}">${D.GENRES[w.genre].name}</span>${w.tk ? `<span class="chip bg-peach">🔥 Xu hướng +${Math.round(w.tk * 100)}%</span>` : ''}${w.status === 'active' && w.pre ? `<span class="chip bg-white">${w.pre.toLocaleString('vi-VN')} lượt ${D.ALBUM_TYPES[w.type].price ? 'đặt trước' : 'lưu trước'}</span>` : ''}</p>` : ''}
       ${kind === 'album' && (w.photo || w.status === 'active') ? `<div class="my-1 flex items-center gap-2" data-cover="${w.id}"></div>` : ''}
       ${w.sales ? salesHtml(w) : `<p class="text-[10px] text-ink/60">${w.status === 'active' ? `⏳ ${kind === 'show' ? 'Diễn' : 'Phát hành'} ${U.fmtDate(kind === 'show' ? w.perfStart : w.end)}` : w.result ? `✓ Hạng ${w.result.rank} · ${w.result.copies ? w.result.copies.toLocaleString('vi-VN') + ' bản · ' : ''}${G.Fans.fmt(w.result.streams)} lượt nghe` : `✓ Hoàn thành ${U.fmtDM(w.end)}`}</p>`}</div>`).join('')}</div>`;
   }
@@ -220,9 +221,19 @@
   /* Tạo hình sân khấu cho từng người và chụp ảnh bìa (dùng khi chuẩn bị album) */
   function conceptBox(host, people, photo, setPhoto) {
     if (!people.length) { host.innerHTML = '<p class="text-[11px] font-bold text-ink/60">Chọn ít nhất một thành viên ở mục Đội hình trước nhé.</p>'; return; }
-    host.innerHTML = `<div class="flex flex-wrap gap-1.5" data-ps></div>
+    const tier = G.Music5.stylistTier();
+    host.innerHTML = `<p class="text-[11px] font-extrabold">Bảng phối cho cả đội hình</p>
+      <div class="mt-1 flex flex-wrap gap-1">${D.MAKEOVERS.map((x) => { const ok = x.tier <= tier; return `<button class="chip-select gap-1 px-2 py-0.5 text-[11px] ${ok ? '' : 'opacity-50'}" data-mk="${x.key}" aria-pressed="${people.every((a) => a.concept === x.key)}" ${ok ? '' : `aria-disabled="true" title="Cần stylist công ty bậc ${x.tier}"`}>${ok ? '' : '🔒 '}${x.name}</button>`; }).join('')}</div>
+      <p class="mb-1 mt-2 text-[11px] font-extrabold">Chạm từng người để đổi tóc, trang phục</p><div class="flex flex-wrap gap-1.5" data-ps></div>
       ${photo ? '<div class="mt-2 overflow-hidden rounded-lg border-2 border-ink" data-shot></div>' : ''}
       <div class="mt-2 flex gap-1.5"><button class="btn btn-sm btn-sky flex-1" data-shoot>📸 ${photo ? 'Chụp lại ảnh bìa' : 'Chụp ảnh bìa'}</button>${photo ? '<button class="btn btn-sm" data-drop>✕ Bỏ ảnh</button>' : ''}</div>`;
+    host.querySelectorAll('[data-mk]').forEach((b) => (b.onclick = () => {
+      if (b.getAttribute('aria-disabled')) return UI.toast(b.title + '.', 'warn');
+      const r = people.map((a) => G.Music5.applyMakeover(a, b.dataset.mk));
+      const bad = r.find((x) => !x.ok);
+      UI.toast(bad ? bad.msg : `Cả đội hình đã đổi sang "${D.MAKEOVERS.find((x) => x.key === b.dataset.mk).name}". Ảnh trên Phở bò cũng đổi theo.`, bad ? 'warn' : 'ok');
+      Ph.refresh(); G.Office.refresh();
+    }));
     people.forEach((a) => {
       const b = U.el(`<button class="chip-select flex w-[72px] flex-col items-center gap-0.5 px-1 pb-1 pt-0.5 text-center text-[11px] leading-tight" aria-label="Tạo hình cho ${U.esc(A().name(a))}"><canvas width="32" height="48" class="pixelated" style="width:48px;height:72px"></canvas><span class="w-full truncate">${U.esc(A().name(a))}</span><span class="text-[10px] text-ink/60">👗 Tạo hình</span></button>`);
       G.Sprites.drawTo(b.querySelector('canvas'), G.Style.dressed(a, 'stage'), 'happy', 0, false);
@@ -232,6 +243,17 @@
     if (photo) { host.querySelector('[data-shot]').appendChild(G.PhotoUI.still(photo)); host.querySelector('[data-drop]').onclick = () => setPhoto(null); }
     host.querySelector('[data-shoot]').onclick = () => G.PhotoUI.open({ people, photo, onUse: setPhoto });
   }
+  /* Chụp ảnh concept xong: mở ngay lựa chọn đăng ảnh teaser lên Phở bò */
+  async function offerTeaser(w) {
+    const e = F().entity(w.ref);
+    if (!e || !G.Social.canPost(e, 'phototeaser').ok) return;
+    const ok = await UI.confirm({ title: '📸 Đăng ảnh teaser?', message: `Ảnh concept của <b>${U.esc(w.name)}</b> đẹp lắm! Đăng lên Phở bò để fan đặt trước thì ngày ra mắt bán chạy hơn. Lúc khác vẫn đăng được ở Phở bò, mục Bật mí dự án.`, confirm: 'Đăng ngay', cancel: 'Để sau' });
+    if (!ok) return;
+    const r = G.Social.post(e, 'phototeaser', '');
+    UI.toast(r.ok ? '📸 Ảnh teaser đã lên Phở bò!' : r.msg, r.ok ? 'ok' : 'warn');
+    if (r.effect) UI.toast(r.effect, 'ok');
+    Ph.refresh();
+  }
   /* Ảnh bìa trong danh sách album; album chưa phát hành thì còn chụp lại được */
   function bindCovers(el) {
     el.querySelectorAll('[data-cover]').forEach((slot) => {
@@ -240,19 +262,22 @@
       if (w.photo) { const box = U.el('<span class="block w-[112px] shrink-0 overflow-hidden rounded-lg border-2 border-ink"></span>'); box.appendChild(G.PhotoUI.still(w.photo)); slot.appendChild(box); }
       if (w.status !== 'active') return;
       const b = U.el(`<button class="btn btn-sm btn-sky px-2 text-[11px]">📸 ${w.photo ? 'Chụp lại ảnh bìa' : 'Chụp ảnh bìa'}</button>`);
-      b.onclick = () => G.PhotoUI.open({ people: w.artistIds.map((id) => A().byId(id)).filter(Boolean), photo: w.photo, onUse: (x) => { w.photo = x; G.autosave(); Ph.refresh(); } });
+      b.onclick = () => G.PhotoUI.open({ people: w.artistIds.map((id) => A().byId(id)).filter(Boolean), photo: w.photo, onUse: (x) => { w.photo = x; G.autosave(); Ph.refresh(); offerTeaser(w); } });
       slot.appendChild(b);
     });
   }
 
   /* ================= ÂM NHẠC ================= */
-  let form = { type: 'mini', name: '', titles: 1, mvs: 1, song: 1, arr: 1, mv: 1, guest: null, partner: null, members: null, photo: null };
+  let form = { type: 'mini', name: '', titles: 1, mvs: 1, song: 1, arr: 1, mv: 1, genre: null, guest: null, partner: null, members: null, photo: null };
   function studio(el) {
     const s = G.state;
     el.innerHTML = '';
     const ents = debutedEnts();
     const e = ownerPicker(el, ents, () => { form.members = null; form.partner = null; form.photo = null; Ph.refresh(); });
     if (!e) { el.innerHTML = '<p class="p-4 text-center text-xs font-semibold text-ink/60">Cần có nghệ sĩ hoặc nhóm đã ra mắt để sản xuất âm nhạc.</p>'; return; }
+    const M5 = G.Music5;
+    if (!M5.typeOk(e, form.type)) form.type = 'mini'; // album đầu tay chưa mở Full Album
+    ['song', 'arr'].forEach((k) => { if (/^h_/.test(form[k]) && !G.Works.houseWriter(form[k])) form[k] = 1; });
     const t = D.ALBUM_TYPES[form.type];
     form.titles = U.clamp(form.titles, t.titles[0], t.titles[1]);
     form.mvs = U.clamp(form.mvs, 0, form.titles);
@@ -261,10 +286,17 @@
     if (!form.members || form.members.some((id) => !allIds.includes(id))) { form.members = allIds.slice(); form.photo = null; }
     if (form.photo && form.photo.m.some((r) => allIds.includes(r[0]) && !form.members.includes(r[0]))) form.photo = null; // bỏ bớt thành viên thì chụp lại bìa
     const partners = ents.filter((x) => x.id !== e.id && !(F().isGroup(x) && x.members.some((id) => allIds.includes(id))) && !(isG && e.members.includes(x.id)));
-    const crewOpt = (sel, self) => `${self ? `<option value="self" ${sel === 'self' ? 'selected' : ''}>Nghệ sĩ tự làm (${U.moneyShort(D.SELF_COMPOSE_FEE)})</option>` : ''}${D.CREW_TIERS.map((c) => `<option value="${c.key}" ${String(sel) === String(c.key) ? 'selected' : ''}>${c.label} · ${U.moneyShort(c.fee)} · Tay nghề ${c.skill}</option>`).join('')}`;
+    const people = F().members(e).filter((m) => form.members.includes(m.id));
+    const best = M5.bestGenre(people);
+    const genre = D.GENRES[form.genre] ? form.genre : best;
+    const era = M5.isAlbum(form.type) ? M5.era(e) : null;
+    const tr = G.Trend.album({ genre, type: form.type, size: people.length, group: isG, mvs: form.mvs });
+    const hotG = G.Trend.def('music').genres;
+    const crewOpt = (sel, self) => `${self ? G.Legacy.writers().map((x) => `<option value="h_${x.id}" ${sel === 'h_' + x.id ? 'selected' : ''}>${U.esc(x.name)} (nhạc sĩ công ty) · miễn phí · Tay nghề ${x.write}</option>`).join('') : ''}${self ? `<option value="self" ${sel === 'self' ? 'selected' : ''}>Nghệ sĩ tự làm (${U.moneyShort(D.SELF_COMPOSE_FEE)})</option>` : ''}${D.CREW_TIERS.map((c) => `<option value="${c.key}" ${String(sel) === String(c.key) ? 'selected' : ''}>${c.label} · ${U.moneyShort(c.fee)} · Tay nghề ${c.skill}</option>`).join('')}`;
     const wrap = U.el(`<div class="mx-3 mt-2 px-card bg-white p-3">
       <p class="field-label">Loại sản phẩm</p>
-      <div class="grid grid-cols-3 gap-1">${D.ALBUM_KEYS.map((k) => `<button class="chip-select px-1 text-[11px]" data-ty="${k}" aria-pressed="${form.type === k}">${D.ALBUM_TYPES[k].name}</button>`).join('')}</div>
+      <div class="grid grid-cols-3 gap-1">${D.ALBUM_KEYS.map((k) => { const ok = M5.typeOk(e, k); return `<button class="chip-select px-1 text-[11px] ${ok ? '' : 'opacity-50'}" data-ty="${k}" aria-pressed="${form.type === k}" ${ok ? '' : 'aria-disabled="true" title="Mở từ lần Comeback"'}>${ok ? '' : '🔒 '}${D.ALBUM_TYPES[k].name}</button>`; }).join('')}</div>
+      ${era ? `<p class="mt-1.5 text-[12px] font-extrabold"><span class="chip ${era === 'debut' ? 'bg-butter' : 'bg-sky2'}">${M5.eraName(era)}</span> ${era === 'debut' ? 'Album đầu tay: chọn EP, Mini Album hoặc Digital Album' : `Album thứ ${(e.albumN || 0) + (M5.pendingAlbum(e) ? 2 : 1)} của ${U.esc(F().name(e))}`}</p>` : ''}
       <p class="mt-1 text-[10px] font-bold text-ink/50">${t.tracks[0] === t.tracks[1] ? `${t.tracks[0]} bài` : `${t.tracks[0]}–${t.tracks[1]} bài`} · ${t.price ? `Album vật lý ${U.moneyShort(t.price)}/bản` : 'Phát hành nhạc số'} · Thu âm ${t.days} ngày</p>
       <label class="field-label mt-2" for="alName">Tên sản phẩm</label>
       <input class="field py-1.5" id="alName" maxlength="30" placeholder="Để trống sẽ tự đặt" value="${U.esc(form.name)}" />
@@ -272,6 +304,9 @@
         <div><label class="field-label" for="alT">Bài chủ đề</label><select class="field py-1.5" id="alT">${Array.from({ length: t.titles[1] - t.titles[0] + 1 }, (_, i) => t.titles[0] + i).map((n) => `<option ${n === form.titles ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
         <div><label class="field-label" for="alM">Số MV</label><select class="field py-1.5" id="alM">${Array.from({ length: form.titles + 1 }, (_, i) => i).map((n) => `<option ${n === form.mvs ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       </div>
+      <p class="field-label mt-2">Thể loại nhạc</p>
+      <div class="grid grid-cols-2 gap-1">${D.GENRE_KEYS.map((k) => { const g = D.GENRES[k], f = M5.fit(people, k); return `<button class="chip-select flex flex-col items-stretch gap-0 px-2 py-1 text-left" data-ge="${k}" aria-pressed="${genre === k}"><span class="flex items-center justify-between gap-1 text-[12px] font-extrabold"><span>${g.name}${hotG.includes(k) ? ' 🔥' : ''}</span><span class="${f >= 60 ? 'text-[#2F8F5B]' : f >= 45 ? 'text-ink/70' : 'text-rose'}">${f}</span></span><span class="text-[10px] font-bold text-ink/55">${k === best ? '<b>Hợp nhất</b> · ' : ''}${g.hint}</span></button>`; }).join('')}</div>
+      <p class="mt-1 text-[11px] font-bold ${tr.k ? 'text-[#C2410C]' : 'text-ink/50'}">${tr.k ? `🔥 Đúng xu hướng ${G.Trend.now().y}: ${tr.why.join(', ')}. Doanh thu +${Math.round(tr.k * 100)}%` : `Xu hướng ${G.Trend.now().y}: ${G.Trend.def('music').name}. ${G.Trend.def('concept').name}.`}</p>
       <label class="field-label mt-2" for="alS">Nhạc sĩ sáng tác</label><select class="field py-1.5 text-xs" id="alS">${crewOpt(form.song, true)}</select>
       <label class="field-label mt-2" for="alA">Nhà phối khí</label><select class="field py-1.5 text-xs" id="alA">${crewOpt(form.arr, true)}</select>
       ${form.mvs ? `<label class="field-label mt-2" for="alV">Đạo diễn MV</label><select class="field py-1.5 text-xs" id="alV">${crewOpt(form.mv, false)}</select>` : ''}
@@ -289,9 +324,10 @@
     el.insertAdjacentHTML('beforeend', worksList('album', e));
     bindCovers(el);
     conceptBox(wrap.querySelector('[data-concept]'), F().members(e).filter((m) => form.members.includes(m.id)), form.photo, (x) => { form.photo = x; Ph.refresh(); });
-    wrap.querySelectorAll('[data-ty]').forEach((b) => (b.onclick = () => { form.type = b.dataset.ty; Ph.refresh(); }));
+    wrap.querySelectorAll('[data-ty]').forEach((b) => (b.onclick = () => { if (b.getAttribute('aria-disabled')) return UI.toast('Full Album mở từ lần Comeback. Album đầu tay chọn EP, Mini Album hoặc Digital Album nhé.', 'warn'); form.type = b.dataset.ty; Ph.refresh(); }));
+    wrap.querySelectorAll('[data-ge]').forEach((b) => (b.onclick = () => { form.genre = b.dataset.ge; Ph.refresh(); }));
     wrap.querySelector('#alName').oninput = (ev) => { form.name = ev.target.value; };
-    const bindSel = (id, key, num) => { const x = wrap.querySelector(id); if (x) x.onchange = () => { form[key] = x.value === '' ? null : x.value === 'self' ? 'self' : num ? Number(x.value) : x.value; Ph.refresh(); }; };
+    const bindSel = (id, key, num) => { const x = wrap.querySelector(id); if (x) x.onchange = () => { form[key] = x.value === '' ? null : x.value === 'self' || /^h_/.test(x.value) ? x.value : num ? Number(x.value) : x.value; Ph.refresh(); }; };
     bindSel('#alT', 'titles', true); bindSel('#alM', 'mvs', true); bindSel('#alS', 'song', true); bindSel('#alA', 'arr', true); bindSel('#alV', 'mv', true); bindSel('#alP', 'partner', false); bindSel('#alG', 'guest', true);
     const mem = wrap.querySelector('[data-mem]');
     if (mem) {
@@ -303,7 +339,7 @@
       });
       wrap.querySelectorAll('[data-unit]').forEach((b) => (b.onclick = () => { const u = e.units.find((x) => x.id === b.dataset.unit); form.members = u ? u.members.slice() : allIds.slice(); Ph.refresh(); }));
     }
-    const opts = { e, type: form.type, titles: form.titles, mvs: form.mvs, crew: { song: form.song, arr: form.arr, mv: form.mv }, guest: form.guest, members: form.members, name: form.name, photo: form.photo, partnerRef: form.partner ? F().ref(ents.find((x) => x.id === form.partner)) : null };
+    const opts = { e, genre, type: form.type, titles: form.titles, mvs: form.mvs, crew: { song: form.song, arr: form.arr, mv: form.mv }, guest: form.guest, members: form.members, name: form.name, photo: form.photo, partnerRef: form.partner ? F().ref(ents.find((x) => x.id === form.partner)) : null };
     const q = G.Works.albumQuote(opts);
     const ids = form.members.length ? form.members : allIds;
     const start = G.Schedule.firstFree(ids, q.days, s.day + 1);
@@ -316,6 +352,7 @@
       const r = G.Works.startAlbum(opts);
       if (!r.ok) { const er = wrap.querySelector('[data-err]'); er.textContent = r.msg; er.classList.remove('hidden'); return; }
       UI.toast('💿 ' + r.msg, 'ok'); form.name = ''; form.photo = null; G.Office.refresh(); Ph.refresh();
+      if (r.work.photo) offerTeaser(r.work);
     };
   }
   Ph.register('studio', { label: 'Âm nhạc', icon: 'studio', bg: 'bg-sky2', title: 'Âm nhạc', render: studio });
@@ -325,6 +362,8 @@
     el.innerHTML = '';
     const e = ownerPicker(el, debutedEnts(), () => Ph.refresh());
     if (!e) { el.innerHTML = '<p class="p-4 text-center text-xs font-semibold text-ink/60">Cần có nghệ sĩ hoặc nhóm đã ra mắt để biểu diễn.</p>'; return; }
+    const wd = G.V5UI.wardrobe(['airport', 'overseas']); // chuyến lưu diễn, sự kiện quốc tế sắp tới
+    if (wd) el.appendChild(wd);
     const loyal = F().loyalty(e);
     const list = U.el('<div class="space-y-2 p-3"></div>');
     D.SHOW_KEYS.forEach((k) => {

@@ -352,6 +352,8 @@
       box.querySelector('[data-banner]').replaceWith(AArt().banner(awTab));
       const att = box.querySelector('[data-att]');
       if (att) V.attendForm(awTab, att, () => Ph.refresh());
+      const wd = G.V5UI.wardrobe(['award']);
+      if (wd) { wd.classList.remove('mx-3', 'mt-3'); box.querySelector('[data-cats]').before(wd); }
       const res = aw.results[awTab];
       const cats = box.querySelector('[data-cats]');
       (aw.noms[awTab] || []).forEach((c, k) => {
@@ -414,7 +416,7 @@
     if (!b || !G.Drama.partnerOf(a) || G.Drama.partnerOf(a).id !== b.id) { a.askedMarry = null; done(); return; }
     const npc = { name: A().name(a), tag: A().name(a), appearance: a.appearance, bg: 'bg-[#FFE6EF]' };
     const where = b.rival ? ` (${U.esc((G.Rivals.of(b) || {}).name || 'công ty khác')})` : '';
-    const detail = `<div data-pair></div><p class="mt-2 text-[11px] font-bold text-ink/60">Hai bạn đã giữ 6 tim hơn ${D.MARRIAGE_DAYS} ngày. Đồng ý: công ty mừng cưới & lo truyền thông ${U.money(D.WEDDING_COST)}, fan idol có thể hụt hẫng. Phản đối: bạn ấy rất buồn, có thể chia tay, bị lộ chuyện hoặc đòi chấm dứt hợp đồng.</p>`;
+    const detail = `<div data-pair></div><p class="mt-2 text-[11px] font-bold text-ink/60">Hai bạn đã giữ 10 tim suốt ${D.MARRIAGE_DAYS} ngày. Đồng ý: công ty mừng cưới & lo truyền thông ${U.money(D.WEDDING_COST)}, fan idol có thể hụt hẫng. Phản đối: bạn ấy rất buồn, có thể chia tay, bị lộ chuyện hoặc đòi chấm dứt hợp đồng.</p>`;
     const m = G.Secretary.dialog({
       title: '💍 Một lời xin phép',
       npc, closable: false,
@@ -587,7 +589,7 @@
     ['trainee', 'idol'].forEach((type) => {
       const def = D.SURVIVAL_SHOWS[type];
       const open = G.Broadcast.survivalOpen(type);
-      const cands = type === 'trainee' ? s.artists.filter((a) => a.status === 'trainee') : [...s.groups.filter((g) => g.status === 'debuted'), ...s.artists.filter((a) => a.status === 'debuted' && !G.Company.groupOf(a))];
+      const cands = type === 'trainee' ? G.Eval.sort(s.artists.filter((a) => a.status === 'trainee')) : [...s.groups.filter((g) => g.status === 'debuted'), ...s.artists.filter((a) => a.status === 'debuted' && !G.Company.groupOf(a))];
       const pick = new Set();
       const card = U.el(`<div class="px-card-flat bg-white p-2">
         <p class="text-[13px] font-extrabold">⚔️ ${U.esc(def.name)} <span class="text-[10px] font-bold text-ink/50">${type === 'trainee' ? 'cho thực tập sinh' : 'cho ca sĩ / nhóm nhạc'}</span></p>
@@ -598,7 +600,7 @@
       if (!cands.length) l.innerHTML = `<p class="text-[11px] font-semibold text-ink/50">${type === 'trainee' ? 'Chưa có thực tập sinh.' : 'Chưa có nghệ sĩ / nhóm đã ra mắt.'}</p>`;
       cands.forEach((e) => {
         const err = G.Broadcast.canSurvival(e, type);
-        const row = U.el(`<label class="flex items-center gap-2 rounded-lg border-2 border-ink/30 px-2 py-1 ${err ? 'opacity-50' : 'cursor-pointer'}"><input type="checkbox" class="h-4 w-4 accent-[#7C5CFF]" ${err || !open ? 'disabled' : ''} /><span class="min-w-0 flex-1 text-[12px] font-extrabold">${U.esc(F().name(e))}<span class="block text-[10px] font-bold text-ink/50">${err ? U.esc(err) : `${F().fmt(e.fans)} fan${F().isGroup(e) ? ` · ${e.members.length} thành viên` : ` · Hát ${e.stats.vocal} · Nhảy ${e.stats.dance}`}`}</span></span></label>`);
+        const row = U.el(`<label class="flex items-center gap-2 rounded-lg border-2 border-ink/30 px-2 py-1 ${err ? 'opacity-50' : 'cursor-pointer'}"><input type="checkbox" class="h-4 w-4 accent-[#7C5CFF]" ${err || !open ? 'disabled' : ''} />${type === 'trainee' ? G.Eval.badge(e) : ''}<span class="min-w-0 flex-1 text-[12px] font-extrabold">${U.esc(F().name(e))}<span class="block text-[10px] font-bold text-ink/50">${err ? U.esc(err) : `${F().fmt(e.fans)} fan${F().isGroup(e) ? ` · ${e.members.length} thành viên` : ` · Hát ${e.stats.vocal} · Nhảy ${e.stats.dance}`}`}</span></span></label>`);
         row.querySelector('input').onchange = (ev) => { if (ev.target.checked) pick.add(e); else pick.delete(e); };
         l.appendChild(row);
       });
@@ -606,7 +608,7 @@
         if (!pick.size) { UI.toast('Chọn ít nhất một người.', 'warn'); return; }
         if (type === 'trainee' && pick.size > 3) { UI.toast('Mỗi công ty gửi tối đa 3 thực tập sinh.', 'warn'); return; }
         if (type === 'idol' && pick.size > 1) { UI.toast('Mỗi mùa chỉ gửi một nghệ sĩ hoặc một nhóm.', 'warn'); return; }
-        const ok = await UI.confirm({ title: def.name, message: `Gửi <b>${[...pick].map((e) => U.esc(F().name(e))).join(', ')}</b> tham gia ${def.weeks} tuần?${type === 'idol' ? ' Thắng thì danh tiếng tăng vọt, thua sớm dễ bị chê.' : ' Lọt top 7 sẽ vào nhóm dự án và ra mắt cực kỳ được chú ý.'}`, confirm: 'Đăng ký' });
+        const ok = await UI.confirm({ title: def.name, message: `Gửi <b>${[...pick].map((e) => U.esc(F().name(e))).join(', ')}</b> tham gia ${def.weeks} tuần?${type === 'idol' ? ' Thắng thì danh tiếng tăng vọt, thua sớm dễ bị chê.' : ' Lọt Top 11 sẽ vào nhóm dự án và ra mắt cực kỳ được chú ý.'}`, confirm: 'Đăng ký' });
         if (!ok) return;
         const r = G.Broadcast.survival(type, [...pick]);
         UI.toast((r.ok ? '⚔️ ' : '') + r.msg, r.ok ? 'ok' : 'warn'); G.Office.refresh(); Ph.refresh();
@@ -739,6 +741,9 @@
     const tv = box.querySelector('[data-tv]'), sv = box.querySelector('[data-sv]');
     if (tv) tv.onclick = () => { bcTab = 'reality'; bcArtist = a.id; close(true); Ph.open('broadcast'); };
     if (sv) sv.onclick = () => { bcTab = 'survival'; close(true); Ph.open('broadcast'); };
+    const vc = U.el('<button class="btn btn-sm w-full">🏖️ Cho đi nghỉ dưỡng</button>');
+    vc.onclick = () => { close(true); G.V5UI.vacation({ ids: [a.id], from: day, after: () => Ph.isOpen() && Ph.refresh() }); };
+    box.appendChild(vc);
     const hg = box.querySelector('[data-hg]');
     if (hg) hg.onclick = () => { close(true); V.heightModal(a); };
     return box;

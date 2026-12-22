@@ -12,10 +12,10 @@
     badge: () => (G.state ? G.Inbox.unread() : 0),
     render(el) {
       const s = G.state;
-      const a = thread && A().byId(thread);
+      const a = thread && (A().byId(thread) || G.Inbox.staff(thread));
       if (a) return chat(el, a);
       thread = null;
-      const rows = s.artists.map((x) => {
+      const rows = s.artists.concat(G.Inbox.staffThreads()).map((x) => {
         const t = G.Inbox.thread(x.id);
         const last = t[t.length - 1];
         const unread = t.filter((m) => m.who === 'a' && !m.read).length;
@@ -26,25 +26,27 @@
       rows.forEach(({ x, last, unread, pend }) => {
         const b = U.el(`<button class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-white/60">
           <span data-av></span>
-          <span class="min-w-0 flex-1"><span class="flex items-center gap-1"><span class="truncate text-[13px] font-extrabold">${U.esc(A().name(x))}</span>${pend ? '<span class="chip bg-peach !px-1 !py-0 text-[9px]">Chờ trả lời</span>' : ''}<span class="ml-auto shrink-0 text-[10px] font-bold text-ink/45">${last ? fmtWhen(last) : ''}</span></span>
+          <span class="min-w-0 flex-1"><span class="flex items-center gap-1"><span class="truncate text-[13px] font-extrabold">${U.esc(nameOf(x))}</span>${x.title ? `<span class="chip bg-sky2 !px-1 !py-0 text-[9px]">${x.title}</span>` : ''}${pend ? '<span class="chip bg-peach !px-1 !py-0 text-[9px]">Chờ trả lời</span>' : ''}<span class="ml-auto shrink-0 text-[10px] font-bold text-ink/45">${last ? fmtWhen(last) : ''}</span></span>
           <span class="block truncate text-[11px] ${unread ? 'font-extrabold text-ink' : 'font-semibold text-ink/55'}">${last ? `${last.who === 'ceo' ? 'Bạn: ' : ''}${U.esc(last.text)}` : 'Chưa có tin nhắn · chạm để hỏi thăm'}</span></span>
           ${unread ? `<span class="flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-ink bg-rose px-1 text-[10px] font-extrabold text-white">${unread}</span>` : ''}</button>`);
-        b.querySelector('[data-av]').replaceWith(UI.avatar(x.appearance, 38, A().expression(x), 'shrink-0 rounded-full bg-cream'));
+        b.querySelector('[data-av]').replaceWith(UI.avatar(x.appearance, 38, x.title ? 'happy' : A().expression(x), 'shrink-0 rounded-full bg-cream'));
         b.onclick = () => { thread = x.id; Ph.refresh(); };
         list.appendChild(b);
       });
       el.appendChild(list);
     },
   });
+  /* Nhân viên (thư ký, quản lý…) cũng nhắn cho Chủ tịch: có chức danh, không có hồ sơ nghệ sĩ */
+  const nameOf = (x) => (x.title ? x.name : A().name(x));
   function chat(el, a) {
     G.Inbox.markRead(a.id);
     const t = G.Inbox.thread(a.id);
     const top = U.el(`<div class="sticky top-0 z-10 flex items-center gap-2 border-b-2 border-ink/20 bg-cream px-3 py-1.5">
-      <button class="btn btn-sm px-2" data-back>← Danh sách</button><span data-av></span><span class="min-w-0 flex-1 truncate text-[13px] font-extrabold">${U.esc(A().name(a))}</span>
-      <button class="btn btn-sm px-2" data-prof>Hồ sơ</button></div>`);
-    top.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 28, A().expression(a), 'shrink-0 rounded-full bg-cream'));
+      <button class="btn btn-sm px-2" data-back>← Danh sách</button><span data-av></span><span class="min-w-0 flex-1 truncate text-[13px] font-extrabold">${U.esc(nameOf(a))}${a.title ? ` <span class="chip bg-sky2">${a.title}</span>` : ''}</span>
+      ${a.title ? '' : '<button class="btn btn-sm px-2" data-prof>Hồ sơ</button>'}</div>`);
+    top.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 28, a.title ? 'happy' : A().expression(a), 'shrink-0 rounded-full bg-cream'));
     top.querySelector('[data-back]').onclick = () => { thread = null; Ph.refresh(); };
-    top.querySelector('[data-prof]').onclick = () => G.Profile.open(a);
+    if (!a.title) top.querySelector('[data-prof]').onclick = () => G.Profile.open(a);
     el.appendChild(top);
     const box = U.el('<div class="msg-font space-y-1.5 px-3 py-2" data-msgs></div>');
     let lastDay = null;
@@ -61,17 +63,17 @@
       const m = pend[0];
       foot.insertAdjacentHTML('beforeend', '<p class="text-[11px] font-extrabold text-ink/60">Trả lời:</p>');
       D.INBOX[m.key].replies.forEach((r, i) => {
-        const b = U.el(`<button class="btn btn-sm w-full justify-start text-left text-[12px]">${U.esc(r.label)}${r.money ? ` <span class="ml-auto text-[10px] text-ink/50">${U.moneyShort(r.money)}</span>` : ''}</button>`);
+        const b = U.el(`<button class="btn btn-sm w-full justify-start text-left text-[12px]">${U.esc(r.label.replace(/\{(\w+)\}/g, (q, k) => (m.names && m.names[k]) || q))}${r.money ? ` <span class="ml-auto text-[10px] text-ink/50">${U.moneyShort(r.money)}</span>` : ''}</button>`);
         b.onclick = () => { const res = G.Inbox.reply(m.id, i); if (res && !res.ok) UI.toast(res.msg, 'warn'); Ph.refresh(); };
         foot.appendChild(b);
       });
-    } else {
+    } else if (!a.title) {
       const ok = G.Inbox.canCheckin(a);
       const b = U.el(`<button class="btn btn-peach w-full" ${ok ? '' : 'disabled'}>${ok ? '💬 Nhắn hỏi thăm' : 'Hôm nay đã hỏi thăm rồi'}</button>`);
       b.onclick = () => { G.Inbox.checkin(a); Ph.refresh(); };
       foot.appendChild(b);
     }
-    el.appendChild(foot);
+    if (foot.children.length) el.appendChild(foot);
     requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
   }
 

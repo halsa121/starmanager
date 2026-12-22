@@ -107,14 +107,14 @@
     O.updateClock();
 
     // Phòng hoặc khu phố bên ngoài
-    if (!D.ROOMS[s.currentRoom] && !O.districtOf(s.currentRoom)) s.currentRoom = 'ceo';
+    if ((!D.ROOMS[s.currentRoom] && !O.districtOf(s.currentRoom)) || (s.currentRoom === 'style' && !G.Styling.roomOpen()) || (s.currentRoom === 'cafe' && !G.Cafe.running())) s.currentRoom = 'ceo';
     const key = s.currentRoom;
     const district = O.districtOf(key);
     const Fc = G.Facility;
     const nRooms = district ? 1 : Fc.count(key);
     if (!(s.roomNo < nRooms)) s.roomNo = 0;
     const no = district ? 0 : s.roomNo;
-    const look = `${key}|${office.level}|${district ? 0 : Fc.level(key)}`; // đổi cấp trụ sở hoặc sắm thêm thiết bị thì vẽ lại
+    const look = `${key}|${office.level}|${district ? 0 : key === 'cafe' ? s.cafe.level : Fc.level(key)}`; // đổi cấp trụ sở hoặc sắm thêm thiết bị thì vẽ lại
     if (lastRoomKey !== look) {
       if (district) G.Rooms.drawDistrict(document.getElementById('roomCanvas'), district);
       else G.Rooms.draw(document.getElementById('roomCanvas'), key);
@@ -223,8 +223,9 @@
       el.onclick = () => G.Secretary.talk();
       sprites.appendChild(el);
     }
+    if (!district && G.V5UI) G.V5UI.roomExtras(key, sprites);
     const empty = document.getElementById('roomEmpty');
-    empty.classList.toggle('hidden', here.length > 0 || key === 'ceo' || !!district);
+    empty.classList.toggle('hidden', here.length > 0 || key === 'ceo' || !!district || G.V5UI.quiet.includes(key));
     empty.textContent = key === 'ceo' ? 'Phòng làm việc của bạn. Mọi quyết định lớn bắt đầu từ đây.' : 'Hiện không có ai ở phòng này.';
 
     // Danh sách: nghệ sĩ và thực tập sinh có giới hạn riêng nên xem riêng

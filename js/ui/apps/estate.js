@@ -57,6 +57,7 @@
         <div class="space-y-1.5 p-3 pt-2" data-list></div>
         <p class="mx-3 mb-3 text-[11px] font-semibold text-ink/55">Thuê: đặt cọc ${D.MOVE_FEE_MONTHS} tháng rồi trả tiền thuê cuối mỗi tháng. Mua đứt: trả một lần, ở mãi mãi. Quản lý nghệ sĩ tuyển được từ cấp ${D.MANAGER_MIN_LEVEL}.</p>`;
       const cvs = el.querySelectorAll('canvas');
+      if (cur.level >= D.CAFE_MIN_LEVEL - 1 || s.cafe) el.firstElementChild.after(G.V5UI.cafeCard());
       G.Street.thumb(cvs[0], cur.level);
       if (!Co().owns(cur.level)) actions(el.querySelector('[data-here]'), cur);
       if (next) { G.Street.thumb(cvs[1], next.level); actions(el.querySelector('[data-go]'), next); }

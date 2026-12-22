@@ -88,7 +88,7 @@
       <div class="flex gap-3">
         <div data-sp></div>
         <div class="text-sm font-semibold leading-relaxed">
-          Bộ phận hình ảnh báo cáo: vóc dáng của <b>${U.esc(A().name(a))}</b> đang vượt chuẩn lên hình. Là giám đốc, sếp bắt buộc phải chọn một phương án.
+          Bộ phận hình ảnh báo cáo: vóc dáng của <b>${U.esc(A().name(a))}</b> đang vượt chuẩn lên hình. Là Chủ tịch, sếp bắt buộc phải chọn một phương án.
         </div>
       </div>
       <div class="mt-3 space-y-2" data-opts></div>
@@ -169,7 +169,7 @@
         { label: 'Nhận, xếp lịch sau', cls: 'flex-1', onClick: () => accept(false) },
         { label: '✕ Từ chối', cls: 'flex-1 btn-rose', onClick: () => { G.Works.declineInvite(ev); UI.toast(`Đã từ chối lời mời của ${p.name}.`); done(); } },
       ],
-      steps: [{ text: `Báo cáo sếp: <b>${U.esc(p.name)}</b> mời <b>${U.esc(A().name(a))}</b> tham gia <b>${U.esc(offer.title.charAt(0).toLowerCase() + offer.title.slice(1))}</b>. Nhận thì mình ký hợp đồng rồi xếp vào Lịch, không là bị tính vắng mặt đó ạ.`, detail, expr: 'joy' }],
+      steps: [{ text: `${p.foreign ? 'Tin vui thưa Chủ tịch, có thư mời chính thức từ nước ngoài!' : 'Báo cáo Chủ tịch:'} <b>${U.esc(p.name)}</b> mời <b>${U.esc(A().name(a))}</b> tham gia <b>${U.esc(offer.title.charAt(0).toLowerCase() + offer.title.slice(1))}</b>. Nhận thì mình ký hợp đồng rồi xếp vào Lịch, không là bị tính vắng mặt đó ạ.`, detail, expr: 'joy' }],
       onDone: (accepted) => { if (!accepted) { done(); return; } accept(true); },
     });
     const slot = m.body.querySelector('[data-av]');
@@ -222,7 +222,12 @@
   /* Kết quả công việc hoàn thành */
   UI.EVENTS.workDone = function (ev, done) {
     const w = G.Works.byId(ev.workId);
-    if (!w) { done(); return; }
+    if (!w) { // tin tổng kết không gắn với công việc nào (goods, đánh giá…)
+      if (!ev.lines || !ev.lines.length) { done(); return; }
+      const b = U.el(`<div><ul class="space-y-1">${ev.lines.map((l) => `<li class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-xs font-bold">${U.esc(l)}</li>`).join('')}</ul><button class="btn btn-peach mt-3 w-full" data-close>Đã xem</button></div>`);
+      UI.modal({ title: ev.title || 'Tổng kết', body: b, headClass: 'bg-mint', onClose: done });
+      return;
+    }
     const e = G.Fans.entity(w.ref);
     const icon = { job: '🤝', album: '💿', show: '🎤', acting: '🎬' }[w.kind] || '★';
     const body = U.el(`<div>

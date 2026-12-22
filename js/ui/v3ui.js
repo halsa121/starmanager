@@ -99,27 +99,6 @@
     });
   };
 
-  UI.EVENTS.traineeEval = function (ev, done, a) {
-    const detail = `<div class="rounded-xl border-[3px] border-ink bg-white p-2"><div class="mb-1 flex items-center gap-2"><span data-av></span><div><p class="text-sm font-extrabold">${U.esc(A().name(a))}</p><p class="text-[11px] font-bold text-ink/60">Thực tập ${U.duration(G.state.day - a.joinDay)} · Tâm trạng ${a.mood}</p></div></div>
-      <div class="space-y-1">${['vocal', 'dance', 'improv', 'acting', 'visual'].map((k) => UI.statBar(k, a.stats[k])).join('')}</div></div>`;
-    const m = G.NPC.dialog('hr', {
-      closable: false,
-      finalLabel: '🤝 Giữ lại',
-      finalClass: 'btn-mint',
-      extraButtons: [{ label: '✕ Cho thôi việc', cls: 'flex-1 btn-rose', onClick: () => { Dr().release(a, 'dismiss'); UI.toast(`${A().name(a)} đã rời công ty.`); G.Office.refresh(); done(); } }],
-      steps: [{ text: fillT(U.pick(D.NPC_TEXT.traineeEval), { name: U.esc(A().name(a)), months: ev.months || 3 }), detail, expr: 'normal' }],
-      onDone: (ok) => {
-        if (!ok) { done(); return; }
-        a.mood = U.clamp(a.mood - 4, 0, 100);
-        A().diary(a, 'Bị nhắc nhở vì chậm tiến bộ. Phải cố hơn nữa thôi!');
-        UI.toast(`Giữ ${A().name(a)} lại thêm một thời gian.`);
-        done();
-      },
-    });
-    const slot = m.body.querySelector('[data-av]');
-    if (slot) slot.replaceWith(UI.avatar(a.appearance, 40, 'sad', 'rounded bg-cream'));
-  };
-
   UI.EVENTS.dating = function (ev, done, a) {
     const b = Dr().any(ev.otherId);
     if (!b || Dr().bond(a, b) !== 'dating') { a.caughtWith = null; done(); return; }
@@ -283,7 +262,7 @@
   };
 
   /* ================= QUA THÁNG ================= */
-  const STOP_LABEL = { hospital: 'có nghệ sĩ nhập viện', contractNotice: 'hợp đồng sắp hết hạn', contractEnd: 'hợp đồng đã hết hạn', scandal: 'có scandal', terminate: 'nghệ sĩ đòi chấm dứt hợp đồng', quitRequest: 'thực tập sinh xin nghỉ', dating: 'phát hiện thực tập sinh hẹn hò', traineeEval: 'cần đánh giá thực tập sinh', weight: 'yêu cầu giảm cân', castingOffer: 'có kết quả thử vai', invite: 'có lời mời lớn', schedReminder: 'có lịch đã nhận chưa xếp vào Lịch', cineTourInvite: 'có lời mời cine tour' };
+  const STOP_LABEL = { hospital: 'có nghệ sĩ nhập viện', contractNotice: 'hợp đồng sắp hết hạn', contractEnd: 'hợp đồng đã hết hạn', scandal: 'có scandal', terminate: 'nghệ sĩ đòi chấm dứt hợp đồng', quitRequest: 'thực tập sinh xin nghỉ', dating: 'phát hiện thực tập sinh hẹn hò', traineeEval: 'cần quyết định về thực tập sinh', evalReport: 'có kết quả đánh giá thực tập sinh', burnout: 'có nghệ sĩ kiệt quệ', anniversary: 'tới ngày kỷ niệm debut', retire: 'có nghệ sĩ xin giải nghệ', weight: 'yêu cầu giảm cân', castingOffer: 'có kết quả thử vai', invite: 'có lời mời lớn', schedReminder: 'có lịch đã nhận chưa xếp vào Lịch', cineTourInvite: 'có lời mời cine tour' };
   UI.skipMonth = function () {
     const r = G.Time.skipMonth();
     if (!r) return;
@@ -318,7 +297,7 @@
     else if (bond === 'dating' && U.chance(0.6)) { pool = D.TALK_DATING; kind = 'dating'; }
     else if (bond === 'dislike') { pool = D.TALK_DISLIKE; kind = 'dislike'; }
     else if ((a.stats.stamina < 30 || b.stats.stamina < 30) && U.chance(0.6)) { pool = D.TALK_TIRED; kind = 'tired'; }
-    else if (pts >= 300 && U.chance(0.35)) { pool = D.TALK_CLOSE; kind = 'close'; }
+    else if (pts >= 400 && U.chance(0.35)) { pool = D.TALK_CLOSE; kind = 'close'; }
     else if (a.mbti[0] === 'I' && b.mbti[0] === 'I' && pts < 120 && U.chance(0.5)) { pool = D.TALK_SHY; kind = 'shy'; }
     else pool = D.ROOM_TALK[room] || D.ROOM_TALK.lounge;
     const o = { a: A().name(a), b: A().name(b), like: U.pick(a.likes) };
@@ -435,9 +414,9 @@
       const bd = Dr().bond(a, r);
       return `<div class="px-card-flat flex items-center gap-2 bg-white p-1.5"><span data-avatar="${a.id}" data-size="32" class="rounded-md bg-cream"></span><div class="min-w-0 flex-1">
         <p class="truncate text-xs font-extrabold">${U.esc(A().name(a))}</p>
-        <div class="flex flex-wrap items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bd === 'married' ? 'Vợ chồng 💍' : bd === 'dating' ? 'Đang hẹn hò 💕' : bd === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts))}</span>${G.V4UI ? G.V4UI.familyChip(a, r) : ''}</div>
+        <div class="flex flex-wrap items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bd === 'married' ? 'Vợ chồng 💍' : bd === 'dating' ? 'Đang hẹn hò 💕' : bd === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts), a, r)}</span>${G.V4UI ? G.V4UI.familyChip(a, r) : ''}</div>
         ${G.Acq ? `<p class="text-[10px] font-bold text-ink/55">🤝 ${U.esc(G.Acq.reason(a, r))}</p>` : ''}
-        ${Dr().commonLang(a, r) ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ</p>'}</div></div>`;
+        ${Dr().commonLang(a, r) ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ</p>'}</div>${a.status === 'debuted' && G.Collab.close(a, r) ? `<button class="btn btn-sm btn-lav shrink-0 px-2 text-[11px]" data-collab="${a.id}">🤝 Hợp tác</button>` : ''}</div>`;
     }).join('') : '<p class="text-xs font-semibold text-ink/60">Chưa có nghệ sĩ nào của bạn quen người này. Đi làm ở ngoài nhiều sẽ dễ gặp nhau hơn.</p>';
     const postHtml = posts.length ? posts.map((p) => `<div class="rounded-lg border-2 border-ink/60 bg-white px-2 py-1.5"><p class="text-[10px] font-bold text-ink/50">${U.fmtDM(p.day)} · ❤️ ${F().fmt(G.Social.live(p).likes)}</p><p class="text-[12px] font-semibold">${U.esc(p.text)}</p></div>`).join('') : `<p class="text-xs font-semibold text-ink/60">${r.account ? 'Chưa đăng bài nào gần đây.' : 'Không dùng tài khoản Phở bò riêng.'}</p>`;
     const scandal = (s.scandals || []).find((x) => x.ref && x.ref.id === r.id && !x.resolved);
@@ -483,6 +462,7 @@
         <h4 class="section-title mb-2 mt-4">Bài đăng gần đây</h4>
         <div class="space-y-1.5">${postHtml}</div>
       </div></div>`);
+    body.querySelectorAll('[data-collab]').forEach((b) => (b.onclick = () => G.V5UI.collab(A().byId(b.dataset.collab), r)));
     UI.modal({ title: 'Hồ sơ nghệ sĩ công ty khác', body, className: 'modal-duo', bodyClass: 'flex-1 overflow-y-auto' });
     const c = document.createElement('canvas');
     c.width = 32; c.height = 48;
@@ -535,22 +515,27 @@
       const list = s.artists.filter((a) => a.status === 'trainee' && !a.contract);
       el.innerHTML = `<div class="mx-3 mt-3 flex items-end gap-2"><div data-portrait></div><div class="speech min-w-0 flex-1 text-[12px] font-semibold">${U.esc(D.NPC_TEXT.predebut[0])}</div></div>
         <p class="mx-3 mt-3 text-[10px] font-bold text-ink/50">${U.esc(npc.title)} · Thực tập quá ${Math.round(D.TRAINEE_PATIENCE_DAYS / 30)} tháng chưa ra mắt dễ nản và xin nghỉ.</p>
+        <div class="mx-3 mt-2 rounded-xl border-[3px] border-ink bg-white p-2"><div class="flex items-center justify-between gap-2"><p class="text-[13px] font-extrabold">📋 Đánh giá A–F</p><p class="text-[11px] font-bold text-ink/60">Kỳ tới ${U.fmtDate(G.Eval.nextDay())}</p></div>
+          <div class="mt-1.5 grid grid-cols-2 gap-1"><button class="chip-select text-[12px]" data-cad="quarter" aria-pressed="${G.Eval.cadence() === 'quarter'}">Mỗi quý</button><button class="chip-select text-[12px]" data-cad="month" aria-pressed="${G.Eval.cadence() === 'month'}">Mỗi tháng</button></div>
+          ${s.evalReport ? `<button class="btn btn-sm btn-mint mt-1.5 w-full" data-rep>Xem báo cáo ${U.esc(s.evalReport.period)}</button>` : ''}</div>
         <div class="mx-3 mt-2 space-y-2" data-l></div>`;
+      el.querySelectorAll('[data-cad]').forEach((b) => (b.onclick = () => { G.Eval.setCadence(b.dataset.cad); Ph.refresh(); }));
+      const rb = el.querySelector('[data-rep]');
+      if (rb) rb.onclick = () => G.V5UI.evalReport(s.evalReport, () => Ph.refresh());
       el.querySelector('[data-portrait]').replaceWith(G.NPC.portrait('trainee', 56));
       const l = el.querySelector('[data-l]');
       if (!list.length) l.innerHTML = '<p class="text-xs font-semibold text-ink/60">Hiện chưa có thực tập sinh nào.</p>';
       list.forEach((a) => {
         const days = s.day - a.joinDay;
-        const total = ['vocal', 'dance', 'improv', 'acting', 'visual'].reduce((t, k) => t + a.stats[k], 0);
-        const growth = a.evalSnap ? total - a.evalSnap.total : 0;
+        const growth = G.Eval.delta(a).total;
         const patience = U.clamp(1 - Math.max(0, days - 120) / (D.TRAINEE_PATIENCE_DAYS + 60), 0, 1);
         const partner = Dr().partnerOf(a);
         const chk = Dr().canPredebut(a);
         const busy = G.Works.forArtist(a.id).find((w) => w.kind === 'predebut');
         const card = U.el(`<div class="px-card-flat bg-white p-2">
           <div class="flex items-center gap-2"><span data-av></span><div class="min-w-0 flex-1">
-            <p class="truncate text-xs font-extrabold">${U.esc(A().name(a))} ${a.publicized ? '<span class="chip bg-mint">Đã công khai</span>' : ''} ${partner && a.caughtWith ? '<span class="chip bg-[#FFE6EE]">💕 Đang hẹn hò</span>' : ''}</p>
-            <p class="text-[10px] font-bold text-ink/60">Thực tập ${days > 0 ? U.duration(days) : 'mới vào'} · Tiến bộ kỳ này ${growth >= 0 ? '+' : ''}${growth} điểm · ${A().canDebut(a).ok ? 'Đủ điều kiện ra mắt' : A().canDebut(a).left ? `Còn ${A().canDebut(a).left} ngày mới được ra mắt` : 'Chờ trụ sở có chỗ để ra mắt'}</p>
+            <p class="truncate text-xs font-extrabold">${G.Eval.badge(a)} ${U.esc(A().name(a))} ${a.lineup ? '<span class="chip bg-butter">★ Dự bị</span>' : ''} ${a.publicized ? '<span class="chip bg-mint">Đã công khai</span>' : ''} ${partner && a.caughtWith ? '<span class="chip bg-[#FFE6EE]">💕 Đang hẹn hò</span>' : ''}</p>
+            <p class="text-[10px] font-bold text-ink/60">Thực tập ${days > 0 ? U.duration(days) : 'mới vào'} · Kỳ này +${growth} điểm · ${A().canDebut(a).ok ? 'Đủ điều kiện ra mắt' : A().canDebut(a).left ? `Còn ${A().canDebut(a).left} ngày mới được ra mắt` : 'Chờ trụ sở có chỗ để ra mắt'}</p>
             <div class="mt-1 flex items-center gap-1 text-[10px] font-bold"><span>Kiên nhẫn</span><span class="stat-bar h-2 flex-1"><span style="width:${Math.round(patience * 100)}%;background:${patience < 0.35 ? '#E8505B' : '#7ED6A5'}"></span></span></div>
           </div></div>
           <div class="mt-1.5 grid grid-cols-2 gap-1.5"><button class="btn btn-sm" data-p>Hồ sơ</button><button class="btn btn-sm ${chk.ok ? 'btn-mint' : ''}" data-x ${chk.ok ? '' : 'aria-disabled="true"'}>${busy ? '⏳ ' + U.esc(busy.title) : '🌱 Dự án tiền ra mắt'}</button></div>

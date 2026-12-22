@@ -117,6 +117,7 @@
   /* Ngoại hình của a trong một dịp. dress: đồ đang thử (chưa lưu) */
   St.dressed = function (a, occ = 'daily', dress) {
     const ap = a.appearance;
+    if (occ === 'now') occ = a.lookNow === 'stage' && a.looks && a.looks.stage ? 'stage' : 'daily'; // tạo hình mới nhất của nghệ sĩ (ảnh và bài đăng trên Phở bò)
     if ((occ === 'daily' && !dress) || St.isTrainee(a)) return ap;
     const base = ap.look || {};
     const cl = dress || (a.looks && a.looks[occ]) || (occ === 'stage' ? St.autoStage(a) : St.autoGala(a));
@@ -167,11 +168,16 @@
   };
   St.save = function (a, draft) {
     const day = St.clean(draft.daily);
+    const same = (x, y) => JSON.stringify(x || null) === JSON.stringify(y || null);
+    const oldDay = St.clothesOf(a.appearance.look), oldStage = a.looks && a.looks.stage;
     if (day.hair || day.wear) a.appearance.look = Object.assign(day, { g: a.gender }); else delete a.appearance.look;
     St.sync(a);
     const looks = {};
     ['stage', 'gala'].forEach((k) => { if (draft[k]) looks[k] = St.clean(draft[k]); });
     if (Object.keys(looks).length) a.looks = looks; else delete a.looks;
+    // Vừa đổi đồ nào thì Phở bò lấy theo đồ đó
+    if (looks.stage && !same(looks.stage, oldStage)) a.lookNow = 'stage';
+    else if (!looks.stage || !same(St.clothesOf(a.appearance.look), oldDay)) a.lookNow = 'daily';
   };
   /* Cả nhóm mặc cùng một bộ. Món nào thành viên không mặc được thì bỏ qua người đó. */
   St.matchGroup = function (a, occ, clothes) {

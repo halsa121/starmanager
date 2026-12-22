@@ -106,6 +106,7 @@
         s.schedules = s.schedules.filter((e) => e.artistId !== a.id || e.workId !== x.id || e.start < debutDay);
       });
       if (off.length) A().diary(a, `Vào nhóm dự án nên công ty đã xin hủy giúp mình: ${off.map((x) => x.title).join(', ')}.`);
+      G.Vacation.drop(a, debutDay);
       G.Schedule.addWork(a.id, 'projectgroup', debutDay, until - 1, 'pg_' + pg.id);
       (s.weddings || []).filter((x) => !x.done && (x.a === a.id || x.b === a.id)).forEach((x) => G.Schedule.projectDayOff(a.id, x.day));
       a.mood = U.clamp(a.mood + 15, 0, 100);

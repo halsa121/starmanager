@@ -44,9 +44,9 @@
               <div class="speech mb-3 text-[13px]" aria-live="polite">${U.esc(speech)}</div>
               <p class="truncate text-lg font-extrabold leading-tight">${U.esc(A().name(a))}</p>
               ${a.stageName ? `<p class="truncate text-[11px] font-bold text-ink/60">Tên thật: ${U.esc(a.realName)}</p>` : ''}
-              <div class="mt-1 flex flex-wrap gap-1">${UI.statusBadge(a)}${a.titles.map((t) => `<span class="chip bg-butter" title="${D.titleHow(t)}">🏆 ${D.MAX_TITLES[t]}</span>`).join('')}</div>
+              <div class="mt-1 flex flex-wrap gap-1">${UI.statusBadge(a)}${preview ? '' : G.Eval.badge(a, true)}${a.lineup && a.status === 'trainee' ? '<span class="chip bg-butter">★ Đội hình dự bị</span>' : ''}${a.titles.map((t) => `<span class="chip bg-butter" title="${D.titleHow(t)}">🏆 ${D.MAX_TITLES[t]}</span>`).join('')}</div>
               ${preview ? '' : `<div class="mt-2">
-                <p class="text-[10px] font-extrabold uppercase text-ink/60">Thân thiết với sếp</p>
+                <p class="text-[10px] font-extrabold uppercase text-ink/60">Thân thiết với Chủ tịch</p>
                 <div class="flex flex-wrap items-center gap-x-1">${UI.hearts(ceoPts)}<span class="whitespace-nowrap text-[11px] font-bold text-ink/70">${A().heartLabel(hearts)}</span></div>
               </div>`}
             </div>
@@ -123,12 +123,27 @@
           ${term}
           ${row('Tài năng', `<span class="flex flex-wrap gap-1">${talents}</span>`)}
           ${row('Ngôn ngữ', a.languages.join(', '))}
+          ${preview ? '' : row('Áp lực', `${G.V5UI.stressBar(a)}<span class="mt-1 flex flex-wrap gap-1">${G.Vacation.of(a) ? `<span class="chip bg-sky2">🏖️ Đi nghỉ ${U.fmtDM(G.Vacation.of(a).start)}–${U.fmtDM(G.Vacation.of(a).end)}</span>` : '<button class="chip bg-sky2" data-act="vac">🏖️ Cho đi nghỉ</button>'}${G.Stress.of(a) >= 50 ? `<button class="chip bg-lav" data-act="counsel">💬 Chuyên gia tâm lý · ${U.moneyShort(D.COUNSEL_FEE)}</button>` : ''}</span>`)}
+          ${preview ? '' : evalRow()}
           ${row('Danh tiếng', `<span class="flex items-center gap-2"><span class="stat-bar"><span style="width:${a.reputation}%;background:#FFB38A"></span></span><b class="tabular-nums">${a.reputation}</b></span>`)}
           ${row('Fan', `<b class="tabular-nums">${a.fans.toLocaleString('vi-VN')}</b> người hâm mộ<div class="mt-1">${G.Apps.fanBar(a)}</div>${a.fandom ? `<span class="chip mt-1" style="background:${(D.FANDOM_COLORS.find((c) => c.key === a.fandom.color) || {}).hex}">💖 Fandom ${U.esc(a.fandom.name)}</span>` : ''}`)}
           ${v2Rows()}
           <div class="duo-hide mt-4">${statsBlock()}</div>
           <p class="mt-2 text-[11px] font-semibold text-ink/50">Thanh nhạc 100 mở khóa "Giọng hát thiên thần", Vũ đạo 100 mở khóa "Vũ vương".</p>
         </div>`;
+    }
+
+    /* Lịch sử đánh giá thực tập sinh, kỷ niệm debut, giải nghệ */
+    function evalRow() {
+      const g = a.grade, out = [];
+      if (a.status === 'trainee' && !a.contract) {
+        const nx = G.Eval.nextDay();
+        out.push(row('Đánh giá', `${g ? `<span class="flex flex-wrap items-center gap-1">${g.hist.map((h) => G.V5UI.classBadge(h.cls)).join('')}<span>Lớp ${g.cls}: ${D.CLASS_INFO[g.cls].name}</span></span>` : 'Chưa dự kỳ nào'}${nx ? `<span class="block text-[11px] text-ink/55">Kỳ tới: ${U.fmtDate(nx)}</span>` : ''}`));
+      }
+      const an = a.status === 'debuted' ? G.Anniversary.next(a) : null;
+      if (an != null) out.push(row('Ngày debut', `Kỷ niệm ${G.Anniversary.years(a, an)} năm vào ${U.fmtDate(an)}`));
+      if (G.V5UI.canTalkRetire(a)) out.push(row('Tương lai', `<button class="chip bg-cream" data-act="retire">🎓 Bàn chuyện giải nghệ</button>`));
+      return out.join('');
     }
 
     /* Thông tin V2: hướng hoạt động, công khai, nhóm/unit/vai trò, quản lý, ký túc xá, công việc */
@@ -186,7 +201,7 @@
       const ceoPts = a.closeness.ceo || 0;
       items.push(`<div class="px-card-flat flex items-center gap-3 bg-butter p-2">
         <span class="flex h-10 w-10 items-center justify-center rounded-md border-2 border-ink bg-white text-xl">👔</span>
-        <div class="flex-1"><p class="text-sm font-extrabold">Sếp <span class="text-[11px] font-bold text-ink/60">(là bạn)</span></p>
+        <div class="flex-1"><p class="text-sm font-extrabold">Chủ tịch <span class="text-[11px] font-bold text-ink/60">(là bạn)</span></p>
         <div class="flex items-center gap-1">${UI.hearts(ceoPts, true)}<span class="text-[11px] font-bold text-ink/70">${A().heartLabel(A().hearts(ceoPts))}</span></div></div>
       </div>`);
       const relRow = (o, sub) => {
@@ -196,10 +211,11 @@
         items.push(`<div class="px-card-flat flex items-center gap-3 bg-white p-2 ${o.rival ? 'cursor-pointer' : ''}" ${o.rival ? `data-rival="${o.id}" role="button" tabindex="0" aria-label="Xem hồ sơ ${U.esc(A().name(o))}"` : ''}>
           <span data-avatar="${o.id}" data-size="40" class="rounded-md bg-cream"></span>
           <div class="min-w-0 flex-1"><p class="truncate text-sm font-extrabold">${U.esc(A().name(o))}${sub ? ` <span class="text-[10px] font-bold text-ink/50">${U.esc(sub)}</span>` : ''}</p>
-          <div class="flex flex-wrap items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bond === 'married' ? 'Vợ chồng 💍' : bond === 'dating' && (a.caughtWith || o.caughtWith || a.status === 'debuted') ? 'Đang hẹn hò 💕' : bond === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts))}</span>${G.V4UI ? G.V4UI.familyChip(a, o) : ''}</div>
+          <div class="flex flex-wrap items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bond === 'married' ? 'Vợ chồng 💍' : bond === 'dating' && (a.caughtWith || o.caughtWith || a.status === 'debuted') ? 'Đang hẹn hò 💕' : bond === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts), a, o)}</span>${G.V4UI ? G.V4UI.familyChip(a, o) : ''}</div>
           ${o.rival && G.Acq ? `<p class="text-[10px] font-bold text-ink/55">🤝 ${U.esc(G.Acq.reason(a, o))}</p>` : ''}
           ${lang ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ · tối đa 2 tim</p>'}</div>
           ${G.Family && G.Family.tag(a, o) && !['exspouse'].includes(G.Family.tag(a, o)) ? `<button class="btn btn-sm shrink-0 px-2 text-[11px]" data-visit="${o.id}" title="Về thăm nhà cùng nhau (2 triệu, mỗi tháng một lần)">🏠 Thăm nhà</button>` : ''}
+          ${o.rival && a.status === 'debuted' && G.Collab.close(a, o) ? `<button class="btn btn-sm btn-lav shrink-0 px-2 text-[11px]" data-collab="${o.id}">🤝 Hợp tác</button>` : ''}
           ${o.rival ? '<span class="text-ink/40">›</span>' : ''}
         </div>`);
       };
@@ -239,6 +255,7 @@
         el.onclick = go;
         el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
       });
+      body.querySelectorAll('[data-collab]').forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); G.V5UI.collab(a, G.Rivals.artist(b.dataset.collab), render); }));
       body.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; editingName = false; render(); }));
       const ed = body.querySelector('[data-editname]');
       if (ed) ed.onclick = () => { editingName = true; render(); const i = body.querySelector('[name=stage]'); i && i.focus(); };
@@ -277,22 +294,32 @@
         if (a.personality.some((p) => ['Hoạt bát', 'Tình cảm', 'Hài hước'].includes(p))) gain += 3;
         A().addCloseness(a, 'ceo', gain);
         a.mood = U.clamp(a.mood + 4, 0, 100);
-        A().diary(a, `Nói chuyện với sếp, thấy vui hơn hẳn.`);
+        A().diary(a, `Nói chuyện với Chủ tịch, thấy vui hơn hẳn.`);
         setJoy();
         G.autosave();
         say(A().line(a, 'talk'));
       } else if (act === 'gift') {
-        if (a.lastGiftDay === s.day) return say(`Hôm nay sếp tặng em quà rồi mà, để dành lần sau nha!`);
+        if (a.lastGiftDay === s.day) return say(`Hôm nay Chủ tịch tặng em quà rồi mà, để dành lần sau nha!`);
         if (!G.canAfford(D.GIFT_COST)) return UI.toast('Không đủ tiền mua quà.', 'warn');
         a.lastGiftDay = s.day;
         G.spend(D.GIFT_COST, `Quà tặng – ${A().name(a)}`);
         A().addCloseness(a, 'ceo', U.ri(15, 25));
         a.mood = U.clamp(a.mood + 8, 0, 100);
-        A().diary(a, `Được sếp tặng quà, là ${U.pick(a.likes)} luôn!`);
+        A().diary(a, `Được Chủ tịch tặng quà, là ${U.pick(a.likes)} luôn!`);
         setJoy();
         G.autosave();
         G.Office.updateClock();
         say(A().line(a, 'gift'));
+      } else if (act === 'vac') {
+        const why = G.Vacation.can(a);
+        if (why) return UI.toast(why + '.', 'warn');
+        G.V5UI.vacation({ ids: [a.id], after: () => { setJoy(); render(); } });
+      } else if (act === 'counsel') {
+        const r = G.Stress.counsel(a);
+        UI.toast(r.msg, r.ok ? 'ok' : 'warn');
+        render();
+      } else if (act === 'retire') {
+        G.V5UI.talkRetire(a, (gone) => (gone ? m.close() : render()));
       } else if (act === 'care') {
         P.openCare(a, () => render());
       } else if (act === 'debut') {

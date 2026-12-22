@@ -114,8 +114,22 @@
   A.name = (a) => (a.stageName && a.stageName.trim()) || a.realName;
   A.age = (a, day = G.state ? G.state.day : 0) => U.ageOn(a.dob, day);
   A.bmi = (a) => a.weight / (a.height / 100) ** 2; // không hiển thị trên giao diện
-  A.hearts = (pts) => U.clamp(1 + Math.floor((pts || 0) / 100), 1, 6);
-  A.heartLabel = (h) => D.HEART_LABELS[h];
+  A.hearts = (pts) => U.clamp(1 + Math.floor((pts || 0) / 100), 1, D.HEART_MAX);
+  /* Hai người có thể nảy sinh tình cảm: đều đủ 18 tuổi, không phải người nhà, chưa có người yêu khác */
+  A.canLove = (a, b) => {
+    if (!a || !b || A.age(a) < 18 || A.age(b) < 18 || (G.Family && G.Family.blood(a, b))) return false;
+    const pa = G.Drama && G.Drama.partnerOf(a), pb = G.Drama && G.Drama.partnerOf(b);
+    return (!pa || pa === b) && (!pb || pb === a);
+  };
+  /* Nhãn theo số tim. Truyền thêm hai người (a, b) để biết là bạn bè, cảm nắng hay người yêu; bỏ trống b là với Chủ tịch */
+  A.heartLabel = (h, a, b) => {
+    if (a && b) {
+      const bond = G.Drama && G.Drama.bond(a, b);
+      if (h >= 9 && bond === 'dating') return h >= 10 ? 'Tri kỷ · Người yêu' : 'Hẹn hò';
+      if (h >= 7 && h <= 8 && A.canLove(a, b)) return 'Rất thân / Cảm nắng';
+    }
+    return D.HEART_LABELS[h];
+  };
   A.isHospital = (a) => !!a.hospital;
   A.isRecovering = (a) => !!a.recovery;
   A.available = (a) => !a.hospital && !a.recovery;
@@ -156,7 +170,7 @@
       if (mate) add(4, X.mate);
       if (foe) add(2, X.foe);
       if (love) add(4, X.love);
-      add(3, ceoHearts >= 4 ? X.ceoNear : ceoHearts <= 1 ? X.ceoFar : null);
+      add(3, ceoHearts >= 5 ? X.ceoNear : ceoHearts <= 1 ? X.ceoFar : null);
       add(4, X.like); add(2, X.dislike);
       if (a.hometown) add(2, X.home);
       add(4, X.season[t.m]);
@@ -204,14 +218,16 @@
     const before = A.hearts(a.closeness[key]);
     const b = key !== 'ceo' ? A.anyById(key) : null;
     // Rào cản ngôn ngữ: không chung ngôn ngữ thì tối đa 2 tim
-    const max = b && G.Drama && !G.Drama.commonLang(a, b) ? D.BARRIER_MAX_PTS : 599;
+    const max = b && G.Drama && !G.Drama.commonLang(a, b) ? D.BARRIER_MAX_PTS : D.HEART_CAP;
+    if (key !== 'ceo' && amount > 0) amount *= 1.5; // thang 10 tim dài hơn nên bạn bè thân nhau nhanh hơn một chút
     const cur = a.closeness[key] || 0;
+    amount = Math.floor(amount + Math.random()); // làm tròn ngẫu nhiên để điểm lẻ không bị cộng dồn sai
     a.closeness[key] = amount >= 0 ? Math.min(cur + amount, Math.max(max, cur)) : Math.max(0, cur + amount);
     const after = A.hearts(a.closeness[key]);
     if (b) b.closeness[a.id] = a.closeness[key];
     if (after > before && !a.rival) {
-      const who = key === 'ceo' ? 'sếp' : A.name(b || { realName: '?' });
-      A.diary(a, `Đã thân với ${who} hơn rồi: ${after} tim (${A.heartLabel(after)}).`);
+      const who = key === 'ceo' ? 'Chủ tịch' : A.name(b || { realName: '?' });
+      A.diary(a, `Đã thân với ${who} hơn rồi: ${after} tim (${b ? A.heartLabel(after, a, b) : A.heartLabel(after)}).`);
       if (key === 'ceo') G.UI && G.UI.toast(`💗 ${A.name(a)} giờ đã ${after} tim với bạn: ${A.heartLabel(after)}`);
     }
   };
@@ -228,6 +244,7 @@
     }
     // Phòng tập đã đủ 5 người (chỉ gặp ở bản lưu cũ hoặc sau khi về trụ sở nhỏ hơn): ngồi chờ
     if (act.room && G.Facility.isPractice(act.room) && !G.Facility.hasSpot(a)) { a.stats.stamina = U.clamp(a.stats.stamina + 2, 0, 100); return; }
+    if (act.vacation) { if (G.Vacation) G.Vacation.session(a); return; } // đang đi nghỉ
     a.today.sessions++;
     a.today.activity = actKey;
     if (act.work) { // Đi làm: hao thể lực, không mất phí đào tạo, vẫn có chút kinh nghiệm
@@ -272,6 +289,7 @@
       let p = U.clamp(D.TRAIN_RATE * (0.62 - cur / 170), 0.03, 0.62); // càng giỏi càng khó lên
       if (a.stats.stamina < 30) p *= 0.5;
       if (a.mood < 30) p *= 0.7;
+      if (G.Stress) p *= G.Stress.trainK(a); // áp lực cao thì tập không vào
       const coach = G.Company && G.Company.trainerBoost(key);
       p = Math.min(0.85, p * (1 + (coach ? coach.boost : 0) + G.Facility.bonus(act.room))); // thiết bị chỉ hỗ trợ thêm một chút
       if (U.chance(p)) {

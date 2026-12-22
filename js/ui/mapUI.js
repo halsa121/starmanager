@@ -101,6 +101,7 @@
         });
         coach.slice(0, 1).forEach((t) => put({ ap: t.appearance, expr: () => 'happy' }, L.plan ? { x: 90, y: 74 } : { x: 90, y: 89 }));
         if (q.key === 'ceo') put({ ap: G.Secretary.get().appearance, expr: () => 'happy' }, L.plan ? { x: 80, y: 96 } : { x: 82, y: 97 });
+        if (q.key === 'style' && G.Styling.house()) put({ ap: G.Styling.house().appearance, expr: () => 'happy' }, { x: 45, y: 92 });
         if (n) b.appendChild(U.el(`<span class="map-count ${multi && q.key !== 'lounge' ? 'map-count-sm' : ''}">${multi && q.key !== 'lounge' ? '' : '👤 '}${n}${q.key === 'ceo' ? '' : `/${q.key === 'lounge' ? D.LOUNGE_CAP : D.ROOM_CAP}`}</span>`));
         b.onclick = () => enter(q);
         stage.appendChild(b);

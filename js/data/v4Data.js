@@ -147,7 +147,7 @@
     exspouse: ['Gặp {other} ở hậu trường hơi ngại, nhưng tụi em vẫn chào nhau đàng hoàng.', 'Chuyện cũ qua rồi, em chỉ mong {other} sống tốt.'],
   };
   D.MARRIAGE_AGE = { Nam: 20, Nữ: 18 };
-  D.MARRIAGE_DAYS = 30; // giữ 6 tim liên tục 30 ngày thì xin cưới
+  D.MARRIAGE_DAYS = 30; // giữ 10 tim liên tục 30 ngày thì xin cưới
   D.WEDDING_COST = 80000000; // công ty mừng cưới & lo truyền thông
   D.MARRIAGE_TEXT = {
     ask: [

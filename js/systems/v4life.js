@@ -1,4 +1,4 @@
-/* V4 – Đời sống nghệ sĩ: quan hệ gia đình & hôn nhân, xin cưới (6 tim giữ 30 ngày), ly hôn,
+/* V4 – Đời sống nghệ sĩ: quan hệ gia đình & hôn nhân, xin cưới (10 tim giữ 30 ngày), ly hôn,
    kế hoạch tăng chiều cao cho người dưới 18 tuổi, trò chuyện bạn cùng phòng, sự kiện ngẫu nhiên. */
 (function () {
   const G = (window.G = window.G || {});
@@ -71,7 +71,7 @@
     if (tag === 'exspouse' && a.gender === o.gender) return null;
     Fa.set(a, o, tag);
     if ((tag === 'sibling' || tag === 'parent') && vn(a) && vn(o)) setSurname(a, surname(o));
-    const pts = { sibling: U.ri(260, 420), parent: U.ri(330, 460), cousin: U.ri(150, 320), exspouse: U.ri(40, 160) }[tag];
+    const pts = { sibling: U.ri(360, 580), parent: U.ri(430, 620), cousin: U.ri(150, 420), exspouse: U.ri(40, 160) }[tag];
     a.closeness[o.id] = pts; o.closeness[a.id] = pts;
     return { o, tag };
   };
@@ -90,7 +90,7 @@
     p.veteran = true;
     s.rivalArtists.push(p);
     Fa.set(child, p, 'parent');
-    child.closeness[p.id] = U.ri(350, 480); p.closeness[child.id] = child.closeness[p.id];
+    child.closeness[p.id] = U.ri(450, 640); p.closeness[child.id] = child.closeness[p.id];
     return p;
   };
   /* Khi người thân lần đầu xuất hiện trước công chúng (ra mắt / công khai) thì lên báo */
@@ -140,21 +140,21 @@
   };
 
   /* ===================================================================
-     HÔN NHÂN: hẹn hò + 6 tim giữ liên tục 30 ngày → xin cưới giám đốc
+     HÔN NHÂN: hẹn hò + 10 tim giữ liên tục 30 ngày → xin cưới giám đốc
      =================================================================== */
   const Mr = (G.Marriage = {});
   Mr.married = (a, b) => Fa.tag(a, b) === 'spouse';
   Mr.spouseOf = (a) => { const x = Fa.list(a).find((y) => y.tag === 'spouse'); return x ? x.o : null; };
   Mr.ofAge = (a) => A().age(a) >= (D.MARRIAGE_AGE[a.gender] || 20);
 
-  /* Mỗi tối: theo dõi số ngày giữ 6 tim với người yêu */
+  /* Mỗi tối: theo dõi số ngày giữ 10 tim với người yêu */
   Mr.daily = function () {
     const s = G.state;
     s.artists.forEach((a) => {
       const p = Dr().partnerOf(a);
       if (!p || Mr.married(a, p)) { a.loveSince = null; return; }
       const pts = a.closeness[p.id] || 0;
-      if (pts < 500) { a.loveSince = null; return; }
+      if (pts < D.HEART_SOUL) { a.loveSince = null; return; }
       if (!a.loveSince || a.loveSince.id !== p.id) a.loveSince = { id: p.id, day: s.day };
       const held = s.day - a.loveSince.day;
       if (held < D.MARRIAGE_DAYS || a.askedMarry === p.id || (a.marryCooldown || 0) > s.day) return;
@@ -200,7 +200,7 @@
     if (!a || !b) return;
     Dr().setBond(a, b, 'married');
     Fa.set(a, b, 'spouse');
-    a.closeness[b.id] = Math.max(a.closeness[b.id] || 0, 540); b.closeness[a.id] = a.closeness[b.id];
+    a.closeness[b.id] = Math.max(a.closeness[b.id] || 0, 940); b.closeness[a.id] = a.closeness[b.id];
     a.marriedDay = s.day; b.marriedDay = s.day;
     [a, b].forEach((x) => { if (!x.rival) { x.mood = U.clamp(x.mood + 25, 0, 100); A().diary(x, `Hôm nay em chính thức về chung nhà với ${A().name(x === a ? b : a)}. Hạnh phúc quá!`); } });
     const [t, body] = U.pick(D.MARRIAGE_NEWS.wedding);
@@ -234,7 +234,7 @@
     const r = Math.random();
     if (r < 0.3) {
       Dr().setBond(a, b, null);
-      a.closeness[b.id] = Math.min(a.closeness[b.id] || 0, 300); b.closeness[a.id] = a.closeness[b.id];
+      a.closeness[b.id] = Math.min(a.closeness[b.id] || 0, 400); b.closeness[a.id] = a.closeness[b.id];
       a.datingBan = s.day + 120;
       A().diary(a, `Em và ${A().name(b)} chia tay rồi.`);
       lines.push(`💔 Áp lực quá lớn, ${A().name(a)} và ${A().name(b)} đã chia tay.`);
@@ -263,7 +263,7 @@
         a.closeness[b.id] = Math.max(0, (a.closeness[b.id] || 0) - d); b.closeness[a.id] = a.closeness[b.id];
         A().diary(a, `Cãi nhau to với ${A().name(b)}. Về nhà không ai nói với ai câu nào.`);
       } else if (U.chance(0.05)) {
-        a.closeness[b.id] = Math.min(599, (a.closeness[b.id] || 0) + U.ri(4, 12)); b.closeness[a.id] = a.closeness[b.id];
+        a.closeness[b.id] = Math.min(D.HEART_CAP, (a.closeness[b.id] || 0) + U.ri(4, 12)); b.closeness[a.id] = a.closeness[b.id];
       }
       if ((a.closeness[b.id] || 0) < 200 || Dr().bond(a, b) === 'dislike') Mr.divorce(a, b);
     });
@@ -331,6 +331,7 @@
       cm = Math.round(cm * 10) / 10;
       if (g) g.sessions = 0;
       if (cm <= 0) return;
+      if (g && parts.length && cm >= 0.3 && G.Inbox.send && U.chance(0.6)) G.Inbox.send(a, 'v5grow', { cm: String(cm).replace('.', ',') });
       const before = a.height;
       a.height = Math.round((a.height + cm) * 10) / 10;
       // Cân nặng tăng nhẹ theo chiều cao để BMI (ẩn) được tính lại tự nhiên
@@ -371,7 +372,7 @@
         lines = R.memo[m.t].map(([w, t]) => [w, t.replace(/\{title\}/g, v.title || 'dự án mới').replace(/\{partner\}/g, v.partner || 'nhãn hàng').replace(/\{city\}/g, v.city || 'nước ngoài')]);
         kind = 'memo';
       } else lines = U.pick(R.friends).slice();
-      if (pts >= 300 && U.chance(0.5)) mood = 4;
+      if (pts >= 400 && U.chance(0.5)) mood = 4;
       // Thêm một câu đúng "chất" MBTI
       const grp = D.MBTI_GROUP(a.mbti);
       if (R.mbti[grp] && U.chance(0.6)) lines = lines.concat([['a', U.pick(R.mbti[grp])], ['b', U.pick(['Ừ ha, nghe hay đó.', 'Đúng là cậu luôn!', 'Để mai tính nha, giờ buồn ngủ quá.', 'Được, mình theo cậu.'])]]);

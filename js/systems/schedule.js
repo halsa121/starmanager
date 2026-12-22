@@ -172,7 +172,7 @@
   Sc.outsideOf = function (a) {
     const e = Sc.on(a.id, G.state.day);
     const w = e && e.workId && G.Works && G.Works.byId(e.workId);
-    if (w && w.kind === 'job') { const p = D.PARTNERS.find((x) => x.id === w.partnerId); if (p) return 'out_' + p.district; }
+    if (w && w.kind === 'job') { const p = D.PARTNERS.find((x) => x.id === w.partnerId); if (p && !p.foreign) return 'out_' + p.district; }
     return 'outside';
   };
 })();

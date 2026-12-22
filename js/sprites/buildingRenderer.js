@@ -52,9 +52,13 @@
     const colX = (i) => X + i * (w + GAP);
     const rows = n === 1 ? [['vocal', 'dance'], ['acting', 'improv']] : D.PRACTICE_ROOMS.map((k) => Array(n).fill(k));
     const rooms = [{ key: 'ceo', no: 0, x: colX(cols - 1), y: TOP, w, h }];
+    if (lvl >= D.STYLE_ROOM_LEVEL) rooms.push({ key: 'style', no: 0, x: colX(cols - 2), y: TOP, w, h }); // Phòng Tạo Hình cạnh phòng CEO
     rows.forEach((row, j) => row.forEach((k, i) => rooms.push({ key: k, no: n === 1 ? 0 : i, x: colX(i), y: TOP + (j + 1) * STEP, w, h })));
     const ly = TOP + (rows.length + 1) * STEP;
-    rooms.push({ key: 'lounge', no: 0, x: X, y: ly, w: cols * w + (cols - 1) * GAP, h });
+    // Tầng trệt: phòng nghỉ rộng nhất; mua đứt tòa nhà và mở quán thì nhường một góc cho quán cà phê
+    const wide = cols * w + (cols - 1) * GAP, cafe = lvl >= D.CAFE_MIN_LEVEL && G.state && G.state.officeLevel === lvl && G.Cafe && G.Cafe.running() ? Math.round(wide * 0.36) : 0;
+    if (cafe) rooms.push({ key: 'cafe', no: 0, x: X, y: ly, w: cafe, h });
+    rooms.push({ key: 'lounge', no: 0, x: X + (cafe ? cafe + GAP : 0), y: ly, w: wide - (cafe ? cafe + GAP : 0), h });
     const ground = ly + h + 5;
     return { lvl, plan: false, W, H: ground + G.Street.STRIP_H, X, TOP, STEP, h, w, inner, cols, floors: rows.length + 2, shaft: X + cols * (w + GAP), ground, sign: { x: 88, y: 12, w: 176, h: 19 }, street: { y: ground, h: G.Street.STRIP_H }, rooms };
   }
@@ -66,9 +70,11 @@
     if (night) { for (let i = 0; i < 26; i++) r((i * 61 + 9) % W, (i * 23 + 4) % 90, 1, 1, '#FFF1B8'); blob(322, 17, 8, 8, '#FFF1B8'); blob(319, 15, 7, 7, '#4A4672'); }
     else { cloud(14, 18); cloud(306, 14); cloud(278, 36); }
   }
+  const topX = (L) => Math.min(...L.rooms.filter((q) => q.y === L.TOP).map((q) => q.x));
   function terrace(L, night) {
     // Sân thượng cạnh phòng CEO: lan can, bồn nước inox, chậu cây, dây phơi
-    const roof = ROOF[L.lvl], x0 = L.X - 2, x1 = L.rooms[0].x - 3, y = L.TOP + L.h;
+    const roof = ROOF[L.lvl], x0 = L.X - 2, x1 = topX(L) - 3, y = L.TOP + L.h;
+    if (x1 - x0 < 30) return; // tầng trên đã kín phòng
     r(x0, y - 11, x1 - x0, 2, roof); r(x0, y - 11, x1 - x0, 1, tone(roof, 0.4)); for (let x = x0 + 3; x < x1; x += 8) r(x, y - 9, 2, 9, tone(roof, -0.1));
     if (L.lvl <= 4) {
       const bx = x0 + 12; r(bx + 3, y - 18, 2, 18, '#7D8CA0'); r(bx + 27, y - 18, 2, 18, '#7D8CA0'); box(bx, y - 34, 32, 17, '#C6D3DE'); for (let k = 0; k < 4; k++) r(bx + 5 + k * 7, y - 33, 1, 15, '#A9B9C8'); r(bx + 3, y - 32, 26, 2, '#EAF2F7');
@@ -107,8 +113,8 @@
     if (L.lvl === 10) star(W / 2, 6, '#F2C230');
     terrace(L, night);
     // phòng CEO trên nóc
-    const ceo = L.rooms[0], capW = L.X + L.inner - ceo.x;
-    box(ceo.x - 3, L.TOP - 6, capW + 6, L.h + 10, wall); box(ceo.x - 6, L.TOP - 9, capW + 12, 6, roof);
+    const cx = topX(L), capW = L.X + L.inner - cx;
+    box(cx - 3, L.TOP - 6, capW + 6, L.h + 10, wall); box(cx - 6, L.TOP - 9, capW + 12, 6, roof);
     // thân nhà
     const by = L.TOP + L.STEP - 5;
     box(L.X - 4, by, L.inner + 8, L.ground - by + 1, wall); box(L.X - 7, by - 1, L.inner + 14, 5, roof);
@@ -120,7 +126,8 @@
     L.rooms.forEach((q) => {
       r(q.x - 1, q.y - 1, q.w + 2, q.h + 2, tone(wall, -0.5));
       G.Rooms.draw(tmp, q.key, L.lvl, null, q.key === 'lounge' ? Math.round(q.w / q.h * 192) : 0, 2);
-      ctx.drawImage(tmp, q.x * S, q.y * S, q.w * S, q.h * S);
+      if (q.key === 'cafe') { const sw = Math.min(tmp.width, tmp.height * q.w / q.h); ctx.drawImage(tmp, 0, 0, sw, tmp.height, q.x * S, q.y * S, q.w * S, q.h * S); }
+      else ctx.drawImage(tmp, q.x * S, q.y * S, q.w * S, q.h * S);
     });
     ctx.imageSmoothingEnabled = false;
     for (let i = 0; i < L.floors; i++) {

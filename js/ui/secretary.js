@@ -130,7 +130,7 @@
       extraButtons: [{ label: 'Tự khám phá', onClick: () => { s.tutorialSeen = true; G.autosave(); } }],
       steps: [
         { text: `Xong rồi sếp! ${U.esc(names)} đã chính thức về công ty mình. Hai bạn đang hồi hộp lắm đó.`, expr: 'joy' },
-        { text: 'Lần đầu làm giám đốc chắc còn bỡ ngỡ. Sếp có muốn em hướng dẫn nhanh cách xếp lịch, giữ sức cho các bạn và quản lý tiền không?', expr: 'happy' },
+        { text: 'Lần đầu làm Chủ tịch chắc còn bỡ ngỡ. Sếp có muốn em hướng dẫn nhanh cách xếp lịch, giữ sức cho các bạn và quản lý tiền không?', expr: 'happy' },
       ],
       onDone: (completed) => { if (completed) G.Tutorial.open(); },
     });

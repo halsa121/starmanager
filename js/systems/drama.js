@@ -189,20 +189,13 @@
         s.eventQueue.push({ type: 'contractNotice', artistId: a.id, critical: true });
       }
       if (a.status !== 'trainee' || a.contract) return;
-      // HR: đánh giá thực tập sinh mỗi 3 tháng
-      const total = D.STAT_KEYS.filter((k) => k !== 'stamina').reduce((t, k) => t + a.stats[k], 0);
-      if (!a.evalSnap) a.evalSnap = { day: s.day, total };
-      if (s.day - a.evalSnap.day >= D.TRAINEE_EVAL_DAYS) {
-        const grew = total - a.evalSnap.total;
-        if (grew <= 1 && !s.eventQueue.some((e) => e.type === 'traineeEval' && e.artistId === a.id)) s.eventQueue.push({ type: 'traineeEval', artistId: a.id, months: Math.round((s.day - a.joinDay) / 30), critical: true });
-        a.evalSnap = { day: s.day, total };
-      }
+      // Đánh giá tiến độ định kỳ: xem js/systems/v5eval.js
       // Chờ ra mắt quá lâu: xin nghỉ
       const waited = s.day - a.joinDay;
       if (waited >= D.TRAINEE_PATIENCE_DAYS && s.day - (a.quitCheck || 0) >= 30 && !(a.promiseUntil > s.day)) {
         a.quitCheck = s.day;
         const hearts = A().hearts(a.closeness.ceo);
-        const p = 0.3 + (a.mood < 40 ? 0.2 : 0) + (waited - D.TRAINEE_PATIENCE_DAYS) / 900 - (hearts >= 4 ? 0.15 : 0) - (a.publicized ? 0.05 : 0);
+        const p = 0.3 + (a.mood < 40 ? 0.2 : 0) + (waited - D.TRAINEE_PATIENCE_DAYS) / 900 - (hearts >= 5 ? 0.15 : 0) - (a.publicized ? 0.05 : 0) + (a.stress >= 80 ? 0.15 : 0) - (a.grade && a.grade.cls === 'A' ? 0.1 : 0);
         if (U.chance(U.clamp(p, 0.05, 0.85))) s.eventQueue.push({ type: 'quitRequest', artistId: a.id, months: Math.round(waited / 30), critical: true });
       }
     });
@@ -243,8 +236,8 @@
     const pts = a.closeness[b.id] || 0;
     const bond = Dr.bond(a, b);
     const adults = A().age(a) >= 18 && A().age(b) >= 18;
-    // Bắt đầu hẹn hò khi đã 6 tim (cả hai từ 18 tuổi, chưa có người yêu, không bị cấm)
-    if (!bond && pts >= 500 && adults && !(G.Family && G.Family.blood(a, b)) && !Dr.partnerOf(a) && !Dr.partnerOf(b) && !(a.datingBan > s.day) && U.chance(0.03)) {
+    // Bắt đầu hẹn hò khi đã 9 tim (cả hai từ 18 tuổi, chưa có người yêu, không bị cấm)
+    if (!bond && pts >= D.HEART_DATING && adults && A().canLove(a, b) && !(a.datingBan > s.day) && !(b.datingBan > s.day) && U.chance(0.05)) {
       Dr.setBond(a, b, 'dating');
       A().diary(a, `Chính thức hẹn hò với ${A().name(b)}. Bí mật nha!`);
       if (!b.rival) A().diary(b, `Chính thức hẹn hò với ${A().name(a)}. Bí mật nha!`);
@@ -289,7 +282,9 @@
     if (s.officeLevel >= D.MANAGER_MIN_LEVEL && G.Facility.isArtist(a) && !G.Company.managerOf(a)) { v -= 12; reasons.push('nomanager'); }
     if (a.datingBan > s.day) { v -= 18; reasons.push('dating'); }
     if (a.contract && a.contract.companyShare > 0.7) { v -= 8; reasons.push('pay'); }
-    v += (A().hearts(a.closeness.ceo) - 1) * 5;
+    v += (A().hearts(a.closeness.ceo) - 1) * 2.8;
+    if (a.stress > 60) { v -= (a.stress - 60) * 0.6; if (a.stress >= 75) reasons.push('stress'); }
+    if (a.burnPushed) v -= Math.min(20, a.burnPushed * 7); // từng bị ép làm tiếp lúc kiệt quệ
     v += Math.round(G.Facility.tier() * 2) + (G.Company.owns(s.officeLevel) ? 8 : 0);
     if (a.calmUntil > s.day) v += 20;
     return { value: Math.round(U.clamp(v, 0, 100)), reasons };
@@ -313,7 +308,7 @@
     const s = G.state;
     const grp = D.MBTI_GROUP(a.mbti);
     const mb = { NF: 0.1, SJ: 0.06, SP: 0, NT: -0.05 }[grp];
-    return U.clamp(0.15 + A().hearts(a.closeness.ceo) * 0.07 + G.Facility.tier() * 0.03 + (G.Company.owns(s.officeLevel) ? 0.1 : 0) + mb + (a.mood - 50) / 400, 0.05, 0.9);
+    return U.clamp(0.15 + A().hearts(a.closeness.ceo) * 0.042 + G.Facility.tier() * 0.03 + (G.Company.owns(s.officeLevel) ? 0.1 : 0) + mb + (a.mood - 50) / 400, 0.05, 0.9);
   };
   Dr.compensation = function (a) {
     const s = G.state;
@@ -349,9 +344,9 @@
     a.status = a.wasDebuted ? 'debuted' : 'trainee';
     a.fandom = a.fandom || null;
     s.exArtists.push(a);
-    const why = { fire: 'bị cho thôi việc', dismiss: 'không vượt qua đợt đánh giá', quit: 'xin nghỉ vì chờ ra mắt quá lâu', terminate: 'chấm dứt hợp đồng trước hạn', expire: 'hết hạn hợp đồng và không gia hạn' }[reason] || 'rời công ty';
+    const why = { fire: 'bị cho thôi việc', dismiss: 'không vượt qua đợt đánh giá', quit: 'xin nghỉ vì chờ ra mắt quá lâu', terminate: 'chấm dứt hợp đồng trước hạn', expire: 'hết hạn hợp đồng và không gia hạn', retire: 'giải nghệ' }[reason] || 'rời công ty';
     A().diary(a, `Rời ${s.ceo.companyName} (${why}).`);
-    if (a.wasDebuted || a.publicized) G.Social.news({ title: `${name} chính thức rời ${s.ceo.companyName}`, body: `Nghệ sĩ ${why}. Fan bày tỏ tiếc nuối.`, heat: 30 + Math.min(40, a.fans / 1500), tag: 'Tin nóng', force: a.wasDebuted });
+    if (reason !== 'retire' && (a.wasDebuted || a.publicized)) G.Social.news({ title: `${name} chính thức rời ${s.ceo.companyName}`, body: `Nghệ sĩ ${why}. Fan bày tỏ tiếc nuối.`, heat: 30 + Math.min(40, a.fans / 1500), tag: 'Tin nóng', force: a.wasDebuted });
     G.autosave();
   };
   Dr.fire = function (a) {
