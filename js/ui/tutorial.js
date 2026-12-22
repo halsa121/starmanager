@@ -10,7 +10,7 @@
     return [
       {
         title: 'Thời gian trôi từng phút', expr: 'happy',
-        text: 'Mỗi ngày chạy từ <b>07:00</b> đến <b>22:00</b>. Sếp chỉnh tốc độ bằng các nút <b>Dừng / x1 / x2 / x4 / x8</b>, hoặc bấm <b>⏭ Qua ngày</b> để tua tới tối. Đúng 22:00 em sẽ gửi bảng tổng kết thu chi.',
+        text: 'Mỗi ngày chạy từ <b>07:00</b> đến <b>22:00</b>. Sếp chỉnh tốc độ bằng các nút <b>Dừng / x1 / x2 / x4 / x8</b>, bấm <b>⏩ Buổi</b> để qua buổi kế tiếp, hoặc <b>⏭ Ngày</b> để tua tới tối. Đúng 22:00 em sẽ gửi bảng tổng kết thu chi.',
         tip: 'Trên máy tính, bấm phím cách (Space) để dừng hoặc chạy tiếp.',
       },
       {

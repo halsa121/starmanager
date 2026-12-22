@@ -180,6 +180,26 @@
     }
   };
 
+  /* Qua buổi: tua hết buổi đang diễn ra, dừng ở đầu buổi kế tiếp (10:00, 14:00, 16:00, 19:00); hết buổi tối thì tổng kết ngày */
+  T.nextStop = (minute) => D.SLOTS.slice(1).map((x) => x.from * 60).find((m) => m > minute) || D.DAY_END;
+  T.skipSlot = function () {
+    const s = G.state;
+    if (s.dayEnded) { G.UI.showSummary(); return; }
+    if (G.UI.isBlocked()) return;
+    const stop = T.nextStop(s.minute);
+    T.skipping = true;
+    try {
+      while (!s.dayEnded && s.minute < stop) T.tickMinute(true);
+    } finally {
+      T.skipping = false;
+    }
+    T.acc = 0;
+    if (s.dayEnded) return; // bảng tổng kết đã mở
+    G.Office.refresh();
+    G.Office.updateClock();
+    G.UI.flushEvents(); // chuyện xảy ra trong buổi vừa qua
+  };
+
   /* Qua tháng: tua 30 ngày, tự dừng khi có sự kiện quan trọng */
   const CRITICAL = ['hospital', 'contractNotice', 'contractEnd', 'scandal', 'terminate', 'quitRequest', 'dating', 'traineeEval', 'weight', 'castingOffer', 'schedReminder', 'cineTourInvite', 'marriage', 'verdict', 'awardShow', 'awardNoms'];
   T.isCritical = function (ev) {

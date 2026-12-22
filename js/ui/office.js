@@ -36,7 +36,7 @@
           <div class="mt-2 flex items-center gap-1.5" role="group" aria-label="Tốc độ thời gian">
             ${D.SPEEDS.map((v) => `<button class="chip-select ${v ? 'flex-1' : 'flex-[1.9]'} px-0 py-1" data-speed="${v}" aria-pressed="false" title="${v ? 'Tốc độ x' + v : 'Tạm dừng'}">${v ? 'x' + v : 'Dừng'}</button>`).join('')}
             <button class="chip-select whitespace-nowrap bg-peach px-2 py-1" id="btnSkip" title="Tua nhanh tới 22:00">⏭ Ngày</button>
-            <button class="chip-select whitespace-nowrap bg-lav px-2 py-1" id="btnSkipMonth" title="Tua nhanh 30 ngày, tự dừng khi có sự kiện quan trọng">⏩ Tháng</button>
+            <button class="chip-select whitespace-nowrap bg-lav px-2 py-1" id="btnSkipSlot" title="Tua tới đầu buổi kế tiếp">⏩ Buổi</button>
           </div>
         </header>
 
@@ -69,10 +69,7 @@
 
     document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.Time.setSpeed(Number(b.dataset.speed)); O.updateClock(); }));
     document.getElementById('btnSkip').onclick = () => G.Time.skipDay();
-    document.getElementById('btnSkipMonth').onclick = async () => {
-      const ok = await UI.confirm({ title: '⏩ Qua tháng?', message: 'Tua nhanh 30 ngày?<span class="note">Lịch tập, quay phim, sản xuất album, tiền thuê, lương và trợ cấp đều được xử lý tự động. Game sẽ <b>tự dừng</b> khi có sự kiện quan trọng (nhập viện, hợp đồng, scandal, lời mời lớn…).</span>', confirm: 'Tua 30 ngày' });
-      if (ok) setTimeout(() => G.UI.skipMonth(), 50);
-    };
+    document.getElementById('btnSkipSlot').onclick = () => G.Time.skipSlot();
     document.getElementById('btnMap').onclick = () => O.openMap();
     document.getElementById('btnSchedule').onclick = () => G.SchedulePanel.open();
     document.getElementById('btnPhone').onclick = () => G.Phone.open();
