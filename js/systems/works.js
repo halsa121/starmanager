@@ -93,7 +93,7 @@
     const pay = Math.round(dl.pay * t.mult / 100000) * 100000;
     const offer = W.makeOffer(a, p, dl.key, pay, false, s.day + W.jobLead());
     if (!offer) return { ok: false, msg: 'Lịch kín quá, không còn ngày trống trong năm nay.' };
-    return { ok: true, offer, msg: `${p.name} đồng ý mức ${U.moneyShort(pay)}! Mời ${G.ceoFirst()} xem và ký hợp đồng.` };
+    return { ok: true, offer, msg: `${p.name} đồng ý mức ${U.moneyShort(pay)}! Mời sếp xem và ký hợp đồng.` };
   };
   /* Bản chào hợp đồng (chưa ký) */
   W.makeOffer = function (a, p, dealKey, pay, invited, from) {
@@ -606,7 +606,7 @@
       w.end = s.day + 2 + w.tour;
       W.planTour(w);
       s.eventQueue.push({ type: 'cineTourInvite', artistId: a.id, workId: w.id });
-      lines.push(`✈️ Nhà sản xuất mời đi cine tour ${w.tourStops.length} buổi từ ${U.fmtDM(s.day + 3)}. ${G.ceoFirst()} sẽ chọn buổi nào tham gia.`);
+      lines.push(`✈️ Nhà sản xuất mời đi cine tour ${w.tourStops.length} buổi từ ${U.fmtDM(s.day + 3)}. Sếp sẽ chọn buổi nào tham gia.`);
     } else {
       w.phase = 'released';
       w.status = 'done';

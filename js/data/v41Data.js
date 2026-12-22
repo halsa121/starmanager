@@ -59,64 +59,64 @@
   /* ---------------- Thêm mẫu tin nhắn ---------------- */
   const IB = D.INBOX;
   if (IB) {
-    IB.chat.lines.push('{ceo} ơi hôm nay ký túc xá mất nước, tụi em đi tắm nhờ phòng tập 😂', 'Em vừa thử nấu phở, mặn quá trời luôn ạ', 'Mai trời lạnh đó {ceo}, nhớ mặc ấm nha', 'Em mới mua được cây xương rồng mini để ở phòng tập, xinh lắm', 'Cả phòng đang xem phim kinh dị, sợ quá mà không ai dám tắt');
-    IB.tired.lines.push('Chân em đau quá, nhảy cả ngày rồi {ceo} ạ', 'Em ngủ gật trên xe đi quay luôn, mệt ghê');
-    IB.sad.lines.push('Hôm nay em bị chê trước cả lớp, buồn ghê {ceo} ạ', 'Em đọc được bình luận ác ý, không ngủ được');
-    IB.happy.lines.push('Thầy dạy thanh nhạc khen em tiến bộ rồi {ceo} ơi!', 'Em vừa thấy mình trên bảng quảng cáo ngoài đường, sốc ghê 😳');
+    IB.chat.lines.push('Sếp ơi hôm nay ký túc xá mất nước, tụi em đi tắm nhờ phòng tập 😂', 'Em vừa thử nấu phở, mặn quá trời luôn ạ', 'Mai trời lạnh đó sếp, nhớ mặc ấm nha', 'Em mới mua được cây xương rồng mini để ở phòng tập, xinh lắm', 'Cả phòng đang xem phim kinh dị, sợ quá mà không ai dám tắt');
+    IB.tired.lines.push('Chân em đau quá, nhảy cả ngày rồi sếp ạ', 'Em ngủ gật trên xe đi quay luôn, mệt ghê');
+    IB.sad.lines.push('Hôm nay em bị chê trước cả lớp, buồn ghê sếp ạ', 'Em đọc được bình luận ác ý, không ngủ được');
+    IB.happy.lines.push('Thầy dạy thanh nhạc khen em tiến bộ rồi sếp ơi!', 'Em vừa thấy mình trên bảng quảng cáo ngoài đường, sốc ghê 😳');
     Object.assign(IB, {
       diet: {
-        lines: ['{ceo} ơi, em ăn kiêng tuần thứ hai rồi, đói quá 🥲', 'Em có được ăn một miếng bánh kem không ạ, chỉ một miếng thôi', 'Mọi người bảo em nên giảm cân, em có nên không ạ?'],
+        lines: ['Sếp ơi, em ăn kiêng tuần thứ hai rồi, đói quá 🥲', 'Em có được ăn một miếng bánh kem không ạ, chỉ một miếng thôi', 'Mọi người bảo em nên giảm cân, em có nên không ạ?'],
         replies: [
-          { label: '🥗 Ăn đủ chất là được, đừng nhịn đói', mood: 7, close: 6, stamina: 5, diary: '{ceo} dặn em ăn đủ chất, không cần nhịn đói.' },
-          { label: '🍰 Một miếng thì được, cuối tuần thôi nhé', mood: 9, close: 6, diary: 'Được {ceo} cho ăn bánh kem cuối tuần, vui ghê!' },
+          { label: '🥗 Ăn đủ chất là được, đừng nhịn đói', mood: 7, close: 6, stamina: 5, diary: 'Sếp dặn em ăn đủ chất, không cần nhịn đói.' },
+          { label: '🍰 Một miếng thì được, cuối tuần thôi nhé', mood: 9, close: 6, diary: 'Được sếp cho ăn bánh kem cuối tuần, vui ghê!' },
           { label: '⚖️ Cố giữ cân thêm chút nữa', mood: -4, close: -2, stamina: -3, diary: 'Lại tiếp tục ăn kiêng… đói quá.' },
         ],
       },
       sick: {
-        lines: ['{ceo} ơi, em hơi sốt, chắc do dầm mưa hôm qua', 'Em bị đau họng, sợ ảnh hưởng buổi tập hát mai', 'Em đau bụng từ sáng, chắc ăn phải gì đó'],
+        lines: ['Sếp ơi, em hơi sốt, chắc do dầm mưa hôm qua', 'Em bị đau họng, sợ ảnh hưởng buổi tập hát mai', 'Em đau bụng từ sáng, chắc ăn phải gì đó'],
         replies: [
-          { label: '🏥 Đi khám ngay, công ty lo chi phí', mood: 6, close: 9, stamina: 12, money: 800000, diary: '{ceo} đưa em đi khám, đỡ hẳn rồi.' },
-          { label: '🍵 Uống nước ấm rồi nghỉ sớm nhé', mood: 4, close: 5, stamina: 6, diary: '{ceo} dặn em nghỉ sớm, uống nước ấm.' },
+          { label: '🏥 Đi khám ngay, công ty lo chi phí', mood: 6, close: 9, stamina: 12, money: 800000, diary: 'Sếp đưa em đi khám, đỡ hẳn rồi.' },
+          { label: '🍵 Uống nước ấm rồi nghỉ sớm nhé', mood: 4, close: 5, stamina: 6, diary: 'Sếp dặn em nghỉ sớm, uống nước ấm.' },
           { label: '💊 Uống thuốc rồi vẫn tập bình thường nha', mood: -5, close: -4, stamina: -4, diary: 'Ốm vẫn phải đi tập, mệt quá.' },
         ],
       },
       idea: {
-        lines: ['{ceo} ơi em có ý tưởng cho bài hát mới, gửi {ceo} nghe demo nha', 'Em muốn thử làm vlog hậu trường, {ceo} thấy được không ạ?', 'Em nghĩ ra một concept chụp ảnh hay lắm!'],
+        lines: ['Sếp ơi em có ý tưởng cho bài hát mới, gửi sếp nghe demo nha', 'Em muốn thử làm vlog hậu trường, sếp thấy được không ạ?', 'Em nghĩ ra một concept chụp ảnh hay lắm!'],
         replies: [
-          { label: '💡 Hay đó! Gửi qua phòng sản xuất nhé', mood: 8, close: 7, diary: '{ceo} thích ý tưởng của em, sẽ gửi phòng sản xuất!' },
+          { label: '💡 Hay đó! Gửi qua phòng sản xuất nhé', mood: 8, close: 7, diary: 'Sếp thích ý tưởng của em, sẽ gửi phòng sản xuất!' },
           { label: '🤔 Để công ty cân nhắc thêm', mood: 1, close: 2 },
           { label: '📌 Tập trung vào lịch hiện tại trước đã', mood: -3, close: -2, diary: 'Ý tưởng bị gác lại rồi.' },
         ],
       },
       pet: {
-        lines: ['{ceo} ơi, em nhặt được một bé mèo ở trước cửa ký túc xá… cho em nuôi được không ạ? 🐱', 'Có bé chó con đi lạc quanh phòng tập, đáng thương lắm', 'Em muốn nuôi một bé cá nhỏ trong phòng, được không ạ?'],
+        lines: ['Sếp ơi, em nhặt được một bé mèo ở trước cửa ký túc xá… cho em nuôi được không ạ? 🐱', 'Có bé chó con đi lạc quanh phòng tập, đáng thương lắm', 'Em muốn nuôi một bé cá nhỏ trong phòng, được không ạ?'],
         replies: [
-          { label: '🐾 Được, nhưng phải tự chăm nha', mood: 12, close: 8, money: 1000000, diary: 'Được {ceo} cho nuôi thú cưng! Đặt tên là Bánh Bao.' },
-          { label: '🏠 Mình tìm nhà mới tốt cho bé nhé', mood: 3, close: 4, diary: '{ceo} giúp tìm nhà mới cho bé, yên tâm rồi.' },
+          { label: '🐾 Được, nhưng phải tự chăm nha', mood: 12, close: 8, money: 1000000, diary: 'Được sếp cho nuôi thú cưng! Đặt tên là Bánh Bao.' },
+          { label: '🏠 Mình tìm nhà mới tốt cho bé nhé', mood: 3, close: 4, diary: 'Sếp giúp tìm nhà mới cho bé, yên tâm rồi.' },
           { label: '🚫 Ký túc xá không cho nuôi đâu', mood: -5, close: -3 },
         ],
       },
       thanks: {
-        lines: ['Cảm ơn {ceo} vì đã tin em từ ngày đầu nha 🥹', 'Hôm nay em nhận ra mình đã đi được một chặng đường dài, nhờ có công ty cả', 'Em muốn nói cảm ơn {ceo} mà ngại nói trực tiếp hihi'],
+        lines: ['Cảm ơn sếp vì đã tin em từ ngày đầu nha 🥹', 'Hôm nay em nhận ra mình đã đi được một chặng đường dài, nhờ có công ty cả', 'Em muốn nói cảm ơn sếp mà ngại nói trực tiếp hihi'],
         replies: [
-          { label: '💗 Mình cũng cảm ơn em nhiều lắm', mood: 6, close: 9, diary: '{ceo} cũng cảm ơn em, ấm lòng ghê.' },
-          { label: '🚀 Còn cả chặng dài phía trước đó!', mood: 4, close: 5, diary: '{ceo} bảo còn cả chặng dài phía trước, phải cố lên!' },
+          { label: '💗 Mình cũng cảm ơn em nhiều lắm', mood: 6, close: 9, diary: 'Sếp cũng cảm ơn em, ấm lòng ghê.' },
+          { label: '🚀 Còn cả chặng dài phía trước đó!', mood: 4, close: 5, diary: 'Sếp bảo còn cả chặng dài phía trước, phải cố lên!' },
         ],
       },
       study: {
-        lines: ['{ceo} ơi em sắp thi học kỳ, xin bớt lịch tập mấy hôm được không ạ?', 'Em đang học tiếng mà khó quá, nhiều lúc nản ghê', 'Em muốn đăng ký học thêm một khóa ngoài giờ ạ'],
+        lines: ['Sếp ơi em sắp thi học kỳ, xin bớt lịch tập mấy hôm được không ạ?', 'Em đang học tiếng mà khó quá, nhiều lúc nản ghê', 'Em muốn đăng ký học thêm một khóa ngoài giờ ạ'],
         replies: [
-          { label: '📚 Được, việc học quan trọng lắm', mood: 8, close: 7, stamina: 6, diary: '{ceo} cho em bớt lịch để ôn thi, nhẹ cả người.' },
+          { label: '📚 Được, việc học quan trọng lắm', mood: 8, close: 7, stamina: 6, diary: 'Sếp cho em bớt lịch để ôn thi, nhẹ cả người.' },
           { label: '💪 Cố cân bằng cả hai nha', mood: 2, close: 3 },
           { label: '⏳ Để sau đợt lịch này đã', mood: -4, close: -3 },
         ],
       },
       rumor: {
-        lines: ['{ceo} ơi, trên mạng đồn em hẹn hò, nhưng không phải đâu ạ 😭', 'Em bị cắt ghép ảnh trên mạng, em phải làm sao ạ?', 'Có người nói xấu em trên diễn đàn, em sợ quá'],
+        lines: ['Sếp ơi, trên mạng đồn em hẹn hò, nhưng không phải đâu ạ 😭', 'Em bị cắt ghép ảnh trên mạng, em phải làm sao ạ?', 'Có người nói xấu em trên diễn đàn, em sợ quá'],
         replies: [
-          { label: '🛡️ Công ty sẽ xử lý, em đừng lo', mood: 9, close: 9, diary: '{ceo} hứa công ty sẽ xử lý tin đồn, yên tâm hơn rồi.' },
+          { label: '🛡️ Công ty sẽ xử lý, em đừng lo', mood: 9, close: 9, diary: 'Sếp hứa công ty sẽ xử lý tin đồn, yên tâm hơn rồi.' },
           { label: '🙈 Đừng đọc bình luận nữa nhé', mood: 3, close: 3 },
-          { label: '😤 Em cẩn thận hơn đi', mood: -6, close: -5, diary: 'Bị {ceo} trách vì tin đồn, buồn ghê.' },
+          { label: '😤 Em cẩn thận hơn đi', mood: -6, close: -5, diary: 'Bị sếp trách vì tin đồn, buồn ghê.' },
         ],
       },
     });

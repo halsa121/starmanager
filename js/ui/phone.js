@@ -346,7 +346,7 @@
         <p class="text-2xl font-extrabold tabular-nums ${s.money < 0 ? 'text-rose' : ''}">${U.money(s.money)}</p>
         <p class="mt-3 font-pixel text-[16px] tracking-widest">•••• •••• ${acc.slice(-4)}</p>
         <div class="mt-1 flex items-end justify-between">
-          <div><p class="text-[9px] font-bold text-ink/60">CHỦ TÀI KHOẢN</p><p class="text-[13px] font-extrabold uppercase">${U.esc(G.ceoFullName())}</p></div>
+          <div><p class="text-[9px] font-bold text-ink/60">CHỦ TÀI KHOẢN</p><p class="max-w-[170px] truncate text-[13px] font-extrabold uppercase">${U.esc(s.ceo.companyName)}</p></div>
           <p class="text-[10px] font-bold text-ink/60">STK ${acc}</p>
         </div>
       </div>
@@ -406,7 +406,7 @@
     const totalFans = s.artists.reduce((t, a) => t + a.fans, 0) + s.groups.reduce((t, g) => t + g.fans, 0);
     el.innerHTML = `
       <div class="mx-3 mt-3 px-card bg-white p-3">
-        <p class="text-[11px] font-bold text-ink/60">Giám đốc: ${U.esc(G.ceoFullName())}</p>
+        <p class="text-[11px] font-bold text-ink/60">Trụ sở hiện tại</p>
         <p class="text-sm font-extrabold">Cấp ${office.level} · ${office.name}</p>
         <div class="mt-2 grid grid-cols-3 gap-2 text-center">
           <div class="rounded-lg border-2 border-ink bg-mint p-1"><p class="text-base font-extrabold">${s.artists.length}/${office.capacity}</p><p class="text-[9px] font-bold">Thành viên</p></div>

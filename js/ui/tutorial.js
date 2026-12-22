@@ -10,7 +10,7 @@
     return [
       {
         title: 'Thời gian trôi từng phút', expr: 'happy',
-        text: 'Mỗi ngày chạy từ <b>07:00</b> đến <b>22:00</b>. {Boss} chỉnh tốc độ bằng các nút <b>Dừng / x1 / x2 / x4 / x8</b>, hoặc bấm <b>⏭ Qua ngày</b> để tua tới tối. Đúng 22:00 em sẽ gửi bảng tổng kết thu chi.',
+        text: 'Mỗi ngày chạy từ <b>07:00</b> đến <b>22:00</b>. Sếp chỉnh tốc độ bằng các nút <b>Dừng / x1 / x2 / x4 / x8</b>, hoặc bấm <b>⏭ Qua ngày</b> để tua tới tối. Đúng 22:00 em sẽ gửi bảng tổng kết thu chi.',
         tip: 'Trên máy tính, bấm phím cách (Space) để dừng hoặc chạy tiếp.',
       },
       {
@@ -20,12 +20,12 @@
       },
       {
         title: 'Giữ sức cho các bạn', expr: 'tired',
-        text: 'Tập luyện trừ thể lực, sáng hôm sau hồi <b>+25</b>. Thể lực <b>dưới 20</b> là em báo động đỏ. Tụt <b>dưới 5</b> là ngất xỉu, phải nằm viện 30 ngày và tốn 10 triệu đó {boss}.',
+        text: 'Tập luyện trừ thể lực, sáng hôm sau hồi <b>+25</b>. Thể lực <b>dưới 20</b> là em báo động đỏ. Tụt <b>dưới 5</b> là ngất xỉu, phải nằm viện 30 ngày và tốn 10 triệu đó sếp.',
         tip: 'Xen kẽ vài ngày "Nghỉ ngơi" để các bạn hồi sức.',
       },
       {
         title: 'Hồ sơ và thân thiết', expr: 'joy',
-        text: 'Chạm vào nhân vật để mở hồ sơ: chỉ số, nhật ký, các mối quan hệ. Mỗi ngày {boss} có thể <b>trò chuyện</b> và <b>tặng quà</b> để tăng tim thân thiết. Mục <b>Nhan sắc</b> giúp tăng ngoại hình.',
+        text: 'Chạm vào nhân vật để mở hồ sơ: chỉ số, nhật ký, các mối quan hệ. Mỗi ngày sếp có thể <b>trò chuyện</b> và <b>tặng quà</b> để tăng tim thân thiết. Mục <b>Nhan sắc</b> giúp tăng ngoại hình.',
       },
       {
         title: 'Tiền bạc cuối tháng', expr: 'normal',
@@ -37,16 +37,16 @@
       },
       {
         title: 'Công khai & fan', expr: 'happy',
-        text: 'Thực tập sinh chỉ bắt đầu có fan sau khi {boss} đăng bài <b>Công khai thực tập sinh</b> trên app <b>Phở bò</b>. Fan tăng chậm thôi: lúc mới, bài đăng có khi chẳng ai thả tim. Fan chia làm <b>fan thường</b>, <b>fan cứng</b> và <b>antifan</b>.',
+        text: 'Thực tập sinh chỉ bắt đầu có fan sau khi sếp đăng bài <b>Công khai thực tập sinh</b> trên app <b>Phở bò</b>. Fan tăng chậm thôi: lúc mới, bài đăng có khi chẳng ai thả tim. Fan chia làm <b>fan thường</b>, <b>fan cứng</b> và <b>antifan</b>.',
         tip: `Đạt ${D.FANDOM_MIN_FANS.toLocaleString('vi-VN')} fan là đặt tên fandom, chọn màu lightstick để bán merch được rồi.`,
       },
       {
         title: 'Ra ngoài kiếm việc', expr: 'normal',
-        text: 'Nút <b>Di chuyển</b> đưa {boss} qua các phòng, hoặc <b>ra ngoài</b> tới Phố Báo Chí, Đại lộ Thời Trang, Khu Thương Mại để đàm phán với nhãn hàng. Nhãn hàng lớn chỉ hợp tác qua <b>lời mời</b>, khi đó Trưởng phòng Quản lý nghệ sĩ sẽ báo cáo.',
+        text: 'Nút <b>Di chuyển</b> đưa sếp qua các phòng, hoặc <b>ra ngoài</b> tới Phố Báo Chí, Đại lộ Thời Trang, Khu Thương Mại để đàm phán với nhãn hàng. Nhãn hàng lớn chỉ hợp tác qua <b>lời mời</b>, khi đó Trưởng phòng Quản lý nghệ sĩ sẽ báo cáo.',
         tip: 'Ngày 1 mỗi tháng có Báo tháng tổng hợp tin nóng của tháng trước. Bấm 📰 để đọc lại.',
       },
       {
-        title: 'Điện thoại của {boss}', expr: 'joy',
+        title: 'Điện thoại của sếp', expr: 'joy',
         text: 'Nút <b>📱</b> mở điện thoại: <b>Âm nhạc</b> (nhóm, thu âm, sân khấu), <b>Phim & Show</b> (diễn xuất, truyền hình, giải thưởng), <b>Phở bò</b> (mạng xã hội, fandom, báo), <b>Nhà đất</b> (trụ sở, ký túc xá), <b>Công ty</b> (thành viên, tuyển dụng, thực tập sinh, đối thủ), cùng Tin nhắn, Cửa hàng, Lịch và Ngân hàng.',
         tip: 'Cần gì cứ ghé Phòng CEO bấm vào em, hoặc mở ⚙ Cài đặt để nghe lại hướng dẫn nha.',
       },

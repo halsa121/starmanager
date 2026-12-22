@@ -100,7 +100,6 @@
 
   G.office = () => D.OFFICES.find((o) => o.level === G.state.officeLevel) || D.OFFICES[0];
   G.ceoFullName = () => `${G.state.ceo.lastName} ${G.state.ceo.firstName}`.trim();
-  G.ceoFirst = () => G.state.ceo.firstName;
 
   G.save = function () {
     if (!G.state) return false;

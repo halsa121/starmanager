@@ -200,7 +200,7 @@
       a.debutHype = Math.max(a.debutHype || 1, 1.8);
       a.mood = U.clamp(a.mood - 5, 0, 100);
       A().addCloseness(a, 'ceo', 6);
-      A().diary(a, `Concert chia tay ${pg.name}. Khóc cả đêm, nhưng cuối cùng cũng được về nhà với ${G.ceoFirst()} và mọi người.`);
+      A().diary(a, `Concert chia tay ${pg.name}. Khóc cả đêm, nhưng cuối cùng cũng được về nhà với sếp và mọi người.`);
       back.push(a.id);
     });
     G.Social.news({ title: fill(U.pick(D.PROJECT_GROUP_TEXT.farewell), { group: pg.name }), body: 'Các thành viên trở về công ty chủ quản và bắt đầu hành trình riêng.', heat: 80, tag: 'Âm nhạc', ref: { type: 'group', id: pg.id }, force: true });

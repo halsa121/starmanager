@@ -590,7 +590,7 @@
     F().members(e).forEach((m) => {
       m.mood = U.clamp(m.mood + 15, 0, 100);
       m.trophies = (m.trophies || []).concat({ y: s.awards.year, award: d.short, cat: c.name });
-      A().diary(m, `Nhận giải "${c.name}" tại ${d.name}! Cảm ơn ${G.ceoFirst()} và mọi người.`);
+      A().diary(m, `Nhận giải "${c.name}" tại ${d.name}! Cảm ơn sếp và mọi người.`);
       A().addCloseness(m, 'ceo', 12);
     });
     s.awardHistory = (s.awardHistory || []).concat({ y: s.awards.year, award: d.short, cat: c.name, name: n.name });

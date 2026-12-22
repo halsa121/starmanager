@@ -201,7 +201,7 @@
       const e = G.Awards.entityOf(r.winner);
       const m0 = e ? F().members(e)[0] : null;
       if (!m0) return '';
-      return `<div class="mt-2 flex items-end gap-2"><span data-sp></span><div class="speech min-w-0 flex-1 text-[12px]">${U.esc(fill(U.pick(D.AWARD_SPEECH), { company: s.ceo.companyName, ceo: G.ceoFirst(), fandom: e.fandom ? e.fandom.name : 'các bạn fan' }))}</div></div>`;
+      return `<div class="mt-2 flex items-end gap-2"><span data-sp></span><div class="speech min-w-0 flex-1 text-[12px]">${U.esc(fill(U.pick(D.AWARD_SPEECH), { company: s.ceo.companyName, fandom: e.fandom ? e.fandom.name : 'các bạn fan' }))}</div></div>`;
     };
     const show = () => {
       if (i < 0) {
@@ -240,7 +240,7 @@
       const tick = () => {
         if (!rolling || !step.isConnected) return; // đã bấm xem nhanh hoặc đóng
         lis.forEach((li, j) => li.classList.toggle('sa-hot', j === k % lis.length));
-        if (k >= total) { setTimeout(() => { rolling = false; next.disabled = false; end(); }, fast ? 0 : 450); return; }
+        if (k >= total) { setTimeout(() => { if (!rolling || !step.isConnected) return; rolling = false; next.disabled = false; end(); }, fast ? 0 : 450); return; }
         k++; delay = Math.min(320, delay * 1.09);
         setTimeout(tick, delay);
       };
@@ -267,7 +267,7 @@
       finalLabel: noms.length ? '🏆 Chọn người dự lễ' : 'Đã hiểu',
       finalClass: 'btn-butter',
       extraButtons: noms.length ? [{ label: 'Để sau', cls: 'flex-1', onClick: () => done() }] : [],
-      steps: [{ text: noms.length ? `{Boss} ơi! Danh sách đề cử 6 lễ trao giải cuối năm vừa công bố. Công ty mình có <b>${total} đề cử</b>! Mình nên chọn ai đi dự để còn chuẩn bị trang phục nha.` : '{Boss} ơi, danh sách đề cử cuối năm vừa công bố rồi ạ.', detail, expr: noms.length ? 'joy' : 'normal' }],
+      steps: [{ text: noms.length ? `Sếp ơi! Danh sách đề cử 6 lễ trao giải cuối năm vừa công bố. Công ty mình có <b>${total} đề cử</b>! Mình nên chọn ai đi dự để còn chuẩn bị trang phục nha.` : 'Sếp ơi, danh sách đề cử cuối năm vừa công bố rồi ạ.', detail, expr: noms.length ? 'joy' : 'normal' }],
       onDone: (ok) => { if (ok && noms.length) { done(); setTimeout(() => Ph.open('awards'), 80); } else done(); },
     });
   };
@@ -348,7 +348,6 @@
     const b = G.Drama.any(ev.otherId);
     if (!b || !G.Drama.partnerOf(a) || G.Drama.partnerOf(a).id !== b.id) { a.askedMarry = null; done(); return; }
     const npc = { name: A().name(a), tag: A().name(a), appearance: a.appearance, bg: 'bg-[#FFE6EF]' };
-    const ceo = G.ceoFirst();
     const where = b.rival ? ` (${U.esc((G.Rivals.of(b) || {}).name || 'công ty khác')})` : '';
     const detail = `<div data-pair></div><p class="mt-2 text-[11px] font-bold text-ink/60">Hai bạn đã giữ 6 tim hơn ${D.MARRIAGE_DAYS} ngày. Đồng ý: công ty mừng cưới & lo truyền thông ${U.money(D.WEDDING_COST)}, fan idol có thể hụt hẫng. Phản đối: bạn ấy rất buồn, có thể chia tay, bị lộ chuyện hoặc đòi chấm dứt hợp đồng.</p>`;
     const m = G.Secretary.dialog({
@@ -357,9 +356,9 @@
       finalLabel: '💍 Đồng ý', finalClass: 'btn-mint',
       extraButtons: [{ label: '✋ Phản đối', cls: 'flex-1 btn-rose', onClick: () => {
         const lines = G.Marriage.oppose(a, b);
-        G.Secretary.dialog({ npc, closable: false, finalLabel: 'Đóng', steps: [{ text: U.esc(fill(U.pick(D.MARRIAGE_TEXT.oppose), { ceo })), detail: `<ul class="space-y-1">${lines.map((l) => `<li class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-xs font-bold">${U.esc(l)}</li>`).join('')}</ul>`, expr: 'sad' }], onDone: () => done() });
+        G.Secretary.dialog({ npc, closable: false, finalLabel: 'Đóng', steps: [{ text: U.esc(fill(U.pick(D.MARRIAGE_TEXT.oppose))), detail: `<ul class="space-y-1">${lines.map((l) => `<li class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-xs font-bold">${U.esc(l)}</li>`).join('')}</ul>`, expr: 'sad' }], onDone: () => done() });
       } }],
-      steps: [{ text: U.esc(fill(U.pick(D.MARRIAGE_TEXT.ask), { ceo, other: A().name(b) })) + where, detail, expr: 'normal' }],
+      steps: [{ text: U.esc(fill(U.pick(D.MARRIAGE_TEXT.ask), { other: A().name(b) })) + where, detail, expr: 'normal' }],
       onDone: (ok) => {
         if (!ok) { done(); return; }
         const body = U.el(`<div class="space-y-2"><p class="text-sm font-semibold">Chọn ngày cưới cho <b>${U.esc(A().name(a))}</b> và <b>${U.esc(A().name(b))}</b>:</p>
@@ -368,7 +367,7 @@
         body.querySelectorAll('[data-n]').forEach((x) => (x.onclick = () => {
           md.close();
           const day = G.Marriage.approve(a, b, Number(x.dataset.n));
-          G.Secretary.dialog({ npc, closable: false, finalLabel: 'Chúc mừng!', steps: [{ text: U.esc(fill(U.pick(D.MARRIAGE_TEXT.approve), { ceo, other: A().name(b) })), detail: `<p class="rounded-lg border-2 border-ink bg-mint px-2 py-1 text-xs font-bold">💍 Đám cưới ngày ${U.fmtDate(day)}. Lịch hôm đó đã được giữ trống.</p>`, expr: 'joy' }], onDone: () => done() });
+          G.Secretary.dialog({ npc, closable: false, finalLabel: 'Chúc mừng!', steps: [{ text: U.esc(fill(U.pick(D.MARRIAGE_TEXT.approve), { other: A().name(b) })), detail: `<p class="rounded-lg border-2 border-ink bg-mint px-2 py-1 text-xs font-bold">💍 Đám cưới ngày ${U.fmtDate(day)}. Lịch hôm đó đã được giữ trống.</p>`, expr: 'joy' }], onDone: () => done() });
         }));
       },
     });
@@ -459,7 +458,7 @@
     G.NPC.dialog('dept', {
       closable: false, finalLabel: '📱 Xem trên Phở bò', finalClass: 'btn-sky',
       extraButtons: [{ label: 'Để em xử lý', cls: 'flex-1', onClick: () => done() }],
-      steps: [{ text: `{Boss} ơi, fansite và tài khoản fan lớn của <b>${U.esc(A().name(a))}</b> đang đồng loạt chỉ trích công ty mình. ${U.esc(D.CRITIC_REASON[ev.kind] || '')}`, detail: `<p class="rounded-lg border-2 border-ink bg-white px-2 py-1.5 text-xs font-bold">💡 ${U.esc(CRITIC_FIX[ev.kind] || '')}<br/><span class="text-ink/60">Để lâu: uy tín công ty giảm (hiện ${G.Media.prestige()}/100), fandom bớt gắn bó, báo lá cải sẽ hóng chuyện.</span></p>`, expr: 'sad' }],
+      steps: [{ text: `Sếp ơi, fansite và tài khoản fan lớn của <b>${U.esc(A().name(a))}</b> đang đồng loạt chỉ trích công ty mình. ${U.esc(D.CRITIC_REASON[ev.kind] || '')}`, detail: `<p class="rounded-lg border-2 border-ink bg-white px-2 py-1.5 text-xs font-bold">💡 ${U.esc(CRITIC_FIX[ev.kind] || '')}<br/><span class="text-ink/60">Để lâu: uy tín công ty giảm (hiện ${G.Media.prestige()}/100), fandom bớt gắn bó, báo lá cải sẽ hóng chuyện.</span></p>`, expr: 'sad' }],
       onDone: (ok) => { done(); if (ok) setTimeout(() => Ph.open('pho'), 80); },
     });
   };
@@ -729,9 +728,9 @@
     a.mood = U.clamp(a.mood + 10, 0, 100);
     if (!o.rival) { o.lastFamilyVisit = s.day; o.mood = U.clamp(o.mood + 10, 0, 100); }
     const line = U.pick(D.FAMILY_TALK[G.Family.tag(a, o)] || D.FAMILY_TALK.cousin);
-    A().diary(a, `Về thăm nhà cùng ${A().name(o)}. ${fill(line, { other: A().name(o), ceo: G.ceoFirst() })}`);
+    A().diary(a, `Về thăm nhà cùng ${A().name(o)}. ${fill(line, { other: A().name(o) })}`);
     if (U.chance(0.3) && G.Media && (a.status === 'debuted' || a.publicized)) G.Media.post('kenhsao', `⚡ ${A().name(a)} và ${A().name(o)} được bắt gặp về quê ăn cơm cùng gia đình, dễ thương quá`, a, { pool: 'praise' });
     G.autosave();
-    return { ok: true, msg: `🏠 ${A().name(a)} và ${A().name(o)} về thăm nhà, vui hẳn lên.`, line: fill(line, { other: A().name(o), ceo: G.ceoFirst() }) };
+    return { ok: true, msg: `🏠 ${A().name(a)} và ${A().name(o)} về thăm nhà, vui hẳn lên.`, line: fill(line, { other: A().name(o) }) };
   };
 })();

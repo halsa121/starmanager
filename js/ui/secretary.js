@@ -1,5 +1,5 @@
 /* NPC thư ký: dẫn phần mở đầu, hướng dẫn chơi và luôn có mặt ở Phòng CEO.
-   Thư ký gọi giám đốc là "sếp" + tên (không dùng họ), xưng "em". */
+   Mọi nhân vật gọi người chơi là "sếp", thư ký xưng "em". */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D, UI = G.UI;
@@ -36,9 +36,6 @@
     return G.pendingSecretary;
   };
 
-  const boss = () => `sếp ${G.state ? G.ceoFirst() : (G.pendingCeo && G.pendingCeo.firstName) || ''}`.trim();
-  const Boss = () => boss().charAt(0).toUpperCase() + boss().slice(1);
-  const fill = (t) => t.replace(/\{boss\}/g, boss()).replace(/\{Boss\}/g, Boss());
 
   /* Khung hội thoại: chân dung thư ký + bong bóng lời thoại.
      step: { title?, text, tip?, expr? }, opts: { index, total, buttons: [{ label, kind, onClick }] } */
@@ -53,12 +50,12 @@
             <span class="absolute -bottom-3 left-1/2 max-w-[120px] -translate-x-1/2 truncate whitespace-nowrap rounded-md border-2 border-ink bg-white px-1.5 text-[11px] font-bold">${U.esc(npc.tag)}</span>
           </div>
           <div class="speech min-w-0 flex-1">
-            ${step.title ? `<p class="font-pixel mb-1 text-[20px] leading-none">${fill(step.title)}</p>` : ''}
-            <p class="text-[13px] font-semibold leading-relaxed">${fill(step.text)}</p>
+            ${step.title ? `<p class="font-pixel mb-1 text-[20px] leading-none">${step.title}</p>` : ''}
+            <p class="text-[13px] font-semibold leading-relaxed">${step.text}</p>
           </div>
         </div>
         ${step.detail ? `<div class="mt-4">${step.detail}</div>` : ''}
-        ${step.tip ? `<p class="mt-4 rounded-lg border-2 border-dashed border-ink/40 bg-cream px-3 py-2 text-xs font-bold leading-relaxed text-ink/80">💡 ${fill(step.tip)}</p>` : '<div class="h-1"></div>'}
+        ${step.tip ? `<p class="mt-4 rounded-lg border-2 border-dashed border-ink/40 bg-cream px-3 py-2 text-xs font-bold leading-relaxed text-ink/80">💡 ${step.tip}</p>` : '<div class="h-1"></div>'}
         ${dots}
         <div class="flex flex-wrap gap-2" data-buttons></div>
       </div>`;
@@ -114,10 +111,10 @@
       closable: false,
       finalLabel: 'Xem hồ sơ ứng viên',
       steps: [
-        { text: `Chào {boss}! Em là ${U.esc(sec.name)}, thư ký của ${U.esc(ceo.companyName)}. Từ hôm nay em sẽ phụ {boss} lo giấy tờ, lịch trình và sổ sách nha.`, expr: 'joy' },
+        { text: `Chào sếp! Em là ${U.esc(sec.name)}, thư ký của ${U.esc(ceo.companyName)}. Từ hôm nay em sẽ phụ sếp lo giấy tờ, lịch trình và sổ sách nha.`, expr: 'joy' },
         { text: `Công ty mình mới thành lập nên đang thuê tạm ${U.esc(office.name.toLowerCase())}, tiền thuê ${U.moneyShort(office.rent)} mỗi tháng. Chỗ hơi chật, chỉ đủ cho ${office.capacity} thực tập sinh thôi ạ.`, expr: 'normal' },
-        { text: `Vốn ban đầu là ${U.money(D.START_MONEY)}. Tiền thuê, trợ cấp và phí đào tạo đều trừ vào đây, nên mình chi tiêu khéo một chút nha {boss}.`, expr: 'normal' },
-        { text: `Việc đầu tiên là tuyển người! Em đã lọc được 6 hồ sơ. {Boss} xem kỹ chỉ số, tài năng rồi chọn tối đa ${office.capacity} bạn nha.`, tip: 'Bấm vào thẻ ứng viên để xem hồ sơ chi tiết. Không ưng thì bấm "Đổi lượt khác".', expr: 'happy' },
+        { text: `Vốn ban đầu là ${U.money(D.START_MONEY)}. Tiền thuê, trợ cấp và phí đào tạo đều trừ vào đây, nên mình chi tiêu khéo một chút nha sếp.`, expr: 'normal' },
+        { text: `Việc đầu tiên là tuyển người! Em đã lọc được 6 hồ sơ. Sếp xem kỹ chỉ số, tài năng rồi chọn tối đa ${office.capacity} bạn nha.`, tip: 'Bấm vào thẻ ứng viên để xem hồ sơ chi tiết. Không ưng thì bấm "Đổi lượt khác".', expr: 'happy' },
       ],
       onDone: () => onDone && onDone(),
     });
@@ -128,12 +125,12 @@
     const s = G.state;
     const names = s.artists.map((a) => G.Artists.name(a)).join(' và ');
     Sec.dialog({
-      title: `Chào mừng, Giám đốc ${U.esc(G.ceoFullName())}!`,
+      title: `Chào mừng sếp tới ${U.esc(s.ceo.companyName)}!`,
       finalLabel: '📖 Nghe em hướng dẫn',
       extraButtons: [{ label: 'Tự khám phá', onClick: () => { s.tutorialSeen = true; G.autosave(); } }],
       steps: [
-        { text: `Xong rồi {boss}! ${U.esc(names)} đã chính thức về công ty mình. Hai bạn đang hồi hộp lắm đó.`, expr: 'joy' },
-        { text: 'Lần đầu làm giám đốc chắc còn bỡ ngỡ. {Boss} có muốn em hướng dẫn nhanh cách xếp lịch, giữ sức cho các bạn và quản lý tiền không?', expr: 'happy' },
+        { text: `Xong rồi sếp! ${U.esc(names)} đã chính thức về công ty mình. Hai bạn đang hồi hộp lắm đó.`, expr: 'joy' },
+        { text: 'Lần đầu làm giám đốc chắc còn bỡ ngỡ. Sếp có muốn em hướng dẫn nhanh cách xếp lịch, giữ sức cho các bạn và quản lý tiền không?', expr: 'happy' },
       ],
       onDone: (completed) => { if (completed) G.Tutorial.open(); },
     });
@@ -146,15 +143,15 @@
     const idle = s.artists.filter((a) => G.Artists.available(a) && !G.Schedule.forArtist(a.id).some((e) => e.end >= s.day));
     const ready = s.artists.filter((a) => a.status === 'trainee' && !a.contract && G.Artists.canDebut(a).ok);
     const tips = [];
-    if (s.money < 0) tips.push('{Boss} ơi, tài khoản đang âm rồi! Mình nên vay ngân hàng hoặc bớt lịch tập lại ạ.');
-    if (tired.length) tips.push(`${U.esc(tired.map((a) => G.Artists.name(a)).join(', '))} đang đuối sức lắm, {boss} cho nghỉ ngơi vài buổi nha.`);
-    if (idle.length) tips.push(`${U.esc(idle.map((a) => G.Artists.name(a)).join(', '))} chưa có lịch tập. {Boss} bấm "Lên lịch nghệ sĩ" để xếp nha.`);
-    if (ready.length) tips.push(`${U.esc(ready.map((a) => G.Artists.name(a)).join(', '))} đã thực tập đủ ${D.MIN_TRAINING_DAYS} ngày, có thể cho ra mắt rồi đó {boss}!`);
+    if (s.money < 0) tips.push('Sếp ơi, tài khoản đang âm rồi! Mình nên vay ngân hàng hoặc bớt lịch tập lại ạ.');
+    if (tired.length) tips.push(`${U.esc(tired.map((a) => G.Artists.name(a)).join(', '))} đang đuối sức lắm, sếp cho nghỉ ngơi vài buổi nha.`);
+    if (idle.length) tips.push(`${U.esc(idle.map((a) => G.Artists.name(a)).join(', '))} chưa có lịch tập. Sếp bấm "Lên lịch nghệ sĩ" để xếp nha.`);
+    if (ready.length) tips.push(`${U.esc(ready.map((a) => G.Artists.name(a)).join(', '))} đã thực tập đủ ${D.MIN_TRAINING_DAYS} ngày, có thể cho ra mắt rồi đó sếp!`);
     const hidden = s.artists.filter((a) => a.status !== 'debuted' && !a.publicized);
-    if (hidden.length) tips.push(`${U.esc(hidden.map((a) => G.Artists.name(a)).join(', '))} chưa được công khai nên chưa có fan. {Boss} mở app Phở bò đăng bài công khai nha.`);
+    if (hidden.length) tips.push(`${U.esc(hidden.map((a) => G.Artists.name(a)).join(', '))} chưa được công khai nên chưa có fan. Sếp mở app Phở bò đăng bài công khai nha.`);
     const fd = [...s.artists, ...s.groups].find((e) => G.Fans.canFandom(e));
-    if (fd) tips.push(`${U.esc(G.Fans.name(fd))} đủ fan để lập fandom rồi! Vào mục Fandom trong app Phở bò để đặt tên và chọn lightstick nha {boss}.`);
-    if (!G.Company.hasRoom() && s.officeLevel < 5) tips.push('Văn phòng kín chỗ rồi {boss}. Muốn tuyển thêm thì mở app Nhà đất chuyển tới nơi rộng hơn nha.');
+    if (fd) tips.push(`${U.esc(G.Fans.name(fd))} đủ fan để lập fandom rồi! Vào mục Fandom trong app Phở bò để đặt tên và chọn lightstick nha sếp.`);
+    if (!G.Company.hasRoom() && s.officeLevel < 5) tips.push('Văn phòng kín chỗ rồi sếp. Muốn tuyển thêm thì mở app Nhà đất chuyển tới nơi rộng hơn nha.');
     // Lúc rảnh thì nói chuyện phiếm; có việc cần báo thì thỉnh thoảng mới tán gẫu trước
     const chat = !tips.length || U.chance(0.25) ? U.pick(D.SEC_CHAT) : null;
     Sec.dialog({

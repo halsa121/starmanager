@@ -80,7 +80,7 @@
       <div class="flex gap-3">
         <div data-sp></div>
         <div class="text-sm font-semibold leading-relaxed">
-          Bộ phận hình ảnh báo cáo: vóc dáng của <b>${U.esc(A().name(a))}</b> đang vượt chuẩn lên hình. Là giám đốc, ${U.esc(G.ceoFirst())} bắt buộc phải chọn một phương án.
+          Bộ phận hình ảnh báo cáo: vóc dáng của <b>${U.esc(A().name(a))}</b> đang vượt chuẩn lên hình. Là giám đốc, sếp bắt buộc phải chọn một phương án.
         </div>
       </div>
       <div class="mt-3 space-y-2" data-opts></div>
@@ -97,7 +97,7 @@
       b.onclick = () => {
         A().applyWeightPlan(a, opt);
         m.close();
-        UI.toast(`${A().name(a)}: "${opt.key === 'strict' ? `Dạ... em sẽ cố nhịn ăn vậy, ${G.ceoFirst()}.` : opt.key === 'pt' ? `Tập với PT mệt nhưng vui, cảm ơn ${G.ceoFirst()}!` : `Em sẽ ăn uống điều độ hơn, ${G.ceoFirst()} yên tâm!`}"`);
+        UI.toast(`${A().name(a)}: "${opt.key === 'strict' ? `Dạ... em sẽ cố nhịn ăn vậy, sếp.` : opt.key === 'pt' ? `Tập với PT mệt nhưng vui, cảm ơn sếp!` : `Em sẽ ăn uống điều độ hơn, sếp yên tâm!`}"`);
       };
       wrap.appendChild(b);
     });
@@ -161,7 +161,7 @@
         { label: 'Nhận, xếp lịch sau', cls: 'flex-1', onClick: () => accept(false) },
         { label: '✕ Từ chối', cls: 'flex-1 btn-rose', onClick: () => { G.Works.declineInvite(ev); UI.toast(`Đã từ chối lời mời của ${p.name}.`); done(); } },
       ],
-      steps: [{ text: `Báo cáo {boss}: <b>${U.esc(p.name)}</b> mời <b>${U.esc(A().name(a))}</b> tham gia <b>${U.esc(offer.title.charAt(0).toLowerCase() + offer.title.slice(1))}</b>. Nhận thì mình ký hợp đồng rồi xếp vào Lịch, không là bị tính vắng mặt đó ạ.`, detail, expr: 'joy' }],
+      steps: [{ text: `Báo cáo sếp: <b>${U.esc(p.name)}</b> mời <b>${U.esc(A().name(a))}</b> tham gia <b>${U.esc(offer.title.charAt(0).toLowerCase() + offer.title.slice(1))}</b>. Nhận thì mình ký hợp đồng rồi xếp vào Lịch, không là bị tính vắng mặt đó ạ.`, detail, expr: 'joy' }],
       onDone: (accepted) => { if (!accepted) { done(); return; } accept(true); },
     });
     const slot = m.body.querySelector('[data-av]');
@@ -206,7 +206,7 @@
         { label: 'Nhận, xếp lịch sau', cls: 'flex-1', onClick: () => accept(false) },
         { label: '✕ Từ chối', cls: 'flex-1 btn-rose', onClick: () => { A().diary(a, `Công ty từ chối vai trong "${c.title}".`); UI.toast('Đã từ chối lời mời đóng phim.'); done(); } },
       ],
-      steps: [{ text: `Tin vui {boss}! <b>${U.esc(A().name(a))}</b> đã qua buổi thử vai. Đoàn phim muốn ký ngay. Nhận vai rồi thì phải xếp lịch quay vào Lịch, vắng ${D.FILM_ABSENT_LIMIT} buổi là bị thay vai đó.`, detail, expr: 'joy' }],
+      steps: [{ text: `Tin vui sếp! <b>${U.esc(A().name(a))}</b> đã qua buổi thử vai. Đoàn phim muốn ký ngay. Nhận vai rồi thì phải xếp lịch quay vào Lịch, vắng ${D.FILM_ABSENT_LIMIT} buổi là bị thay vai đó.`, detail, expr: 'joy' }],
       onDone: (ok) => { if (!ok) { done(); return; } accept(true); },
     });
   };
@@ -232,7 +232,7 @@
       finalLabel: '💖 Đặt tên fandom',
       skipLabel: 'Để sau',
       extraButtons: [{ label: 'Để sau', onClick: done }],
-      steps: [{ text: `{Boss} ơi! ${U.esc(G.Fans.name(e))} vừa vượt mốc ${D.FANDOM_MIN_FANS.toLocaleString('vi-VN')} fan. Mình có thể đặt tên fandom chính thức, chọn màu và mẫu lightstick để bán merch rồi đó!`, expr: 'joy' }],
+      steps: [{ text: `Sếp ơi! ${U.esc(G.Fans.name(e))} vừa vượt mốc ${D.FANDOM_MIN_FANS.toLocaleString('vi-VN')} fan. Mình có thể đặt tên fandom chính thức, chọn màu và mẫu lightstick để bán merch rồi đó!`, expr: 'joy' }],
       onDone: (ok) => { if (ok) setTimeout(() => G.Apps.fandomCreate(e, done), 60); else done(); },
     });
   };

@@ -184,7 +184,7 @@
     G.spend(D.WEDDING_COST, `Mừng cưới & truyền thông – ${A().name(a)}`);
     A().addCloseness(a, 'ceo', 60);
     a.mood = U.clamp(a.mood + 20, 0, 100);
-    A().diary(a, `${G.ceoFirst()} đồng ý cho em cưới ${A().name(b)}! Ngày cưới: ${U.fmtDate(day)}.`);
+    A().diary(a, `Sếp đồng ý cho em cưới ${A().name(b)}! Ngày cưới: ${U.fmtDate(day)}.`);
     [a, b].forEach((x) => { if (!x.rival) G.Schedule.addWork(x.id, 'wedding', day, day, 'wedding_' + a.id); });
     if (!b.rival) { b.mood = U.clamp(b.mood + 15, 0, 100); A().addCloseness(b, 'ceo', 40); A().diary(b, `Sắp cưới ${A().name(a)} rồi, hồi hộp quá!`); }
     G.autosave();
@@ -225,7 +225,7 @@
     a.mood = U.clamp(a.mood - 25, 0, 100);
     a.marryCooldown = s.day + 90;
     a.askedMarry = null;
-    A().diary(a, `${G.ceoFirst()} không đồng ý chuyện em cưới ${A().name(b)}. Em không biết phải làm sao nữa…`);
+    A().diary(a, `Sếp không đồng ý chuyện em cưới ${A().name(b)}. Em không biết phải làm sao nữa…`);
     lines.push(`💔 ${A().name(a)} giảm mạnh độ thân với bạn, tâm trạng −25.`);
     const r = Math.random();
     if (r < 0.3) {

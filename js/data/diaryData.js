@@ -1,5 +1,5 @@
 /* Câu nhật ký theo hoàn cảnh. Người viết là nghệ sĩ (xưng "mình").
-   Biến: {ceo} tên giám đốc · {company} · {like} · {dislike} · {friend} bạn thân nhất · {mate} bạn cùng phòng · {foe} người không hợp · {love} người yêu · {home} quê · {n} số ngày ở công ty */
+   Biến: {company} · {like} · {dislike} · {friend} bạn thân nhất · {mate} bạn cùng phòng · {foe} người không hợp · {love} người yêu · {home} quê · {n} số ngày ở công ty */
 (function () {
   const D = window.G.D;
 
@@ -156,7 +156,7 @@
       'Mơ mộng': ['Nhìn mây suốt giờ nghỉ, thấy một đám giống cái micro.', 'Nghĩ ra tên cho album đầu tiên rồi, dù chưa có bài nào.', 'Ngồi xe buýt tưởng tượng mình đang trong MV.', 'Tối nay sao nhiều. Ước một điều rồi, không ghi ra đâu.', 'Có người gọi ba lần mình mới nghe, tâm trí đang ở sân vận động nào đó.'],
       'Tham vọng': ['Viết lại mục tiêu năm nay, gạch chữ "thử" đi, chỉ để lại chữ "làm".', 'Xem người đứng đầu bảng xếp hạng, nghĩ xem mình còn thiếu gì.', 'Không muốn chỉ được nhớ tên. Muốn được nhớ cả bài hát.', 'Hôm nay tiến một bước. Còn bao nhiêu bước nữa mình cũng đi.', 'Dán ảnh sân vận động lên đầu giường, sáng nào cũng nhìn.'],
       'Điềm đạm': ['Phòng tập cúp điện, mọi người la lên, mình ngồi đợi điện có lại.', 'Pha ấm trà, đọc vài trang sách, một ngày trôi êm.', 'Chuyện gì rồi cũng qua, uống miếng nước trước đã.', 'Hôm nay làm người giảng hòa cho hai bên, may là ổn.', 'Không vui quá cũng không buồn quá, vừa đủ.'],
-      'Tinh nghịch': ['Dán mắt giả lên bình nước của thầy. Thầy dùng cả ngày không hay.', 'Đổi hình nền máy tính phòng tập thành hình con vịt.', 'Trốn sau cửa hù một người, ai ngờ người đó là {ceo}.', 'Giấu mỗi người trong phòng một chiếc dép. Mai sẽ trả, chắc vậy.', 'Bị phạt lau gương vì vẽ mặt cười lên gương.'],
+      'Tinh nghịch': ['Dán mắt giả lên bình nước của thầy. Thầy dùng cả ngày không hay.', 'Đổi hình nền máy tính phòng tập thành hình con vịt.', 'Trốn sau cửa hù một người, ai ngờ người đó là sếp.', 'Giấu mỗi người trong phòng một chiếc dép. Mai sẽ trả, chắc vậy.', 'Bị phạt lau gương vì vẽ mặt cười lên gương.'],
     },
 
     /* ---- Theo tâm trạng và sức khỏe ---- */
@@ -174,7 +174,7 @@
     ],
     tired: [
       'Mệt quá, viết được đúng một dòng này.', 'Ngồi xuống cột dây giày mà không muốn đứng lên nữa.', 'Leo cầu thang tới tầng hai phải nghỉ một lần.', 'Mí mắt nặng như treo tạ.', 'Người đau ê ẩm, ngay cả tóc cũng thấy mệt.',
-      'Ngủ gục trong lúc ăn, tỉnh dậy tay vẫn cầm đũa.', 'Muốn xin {ceo} cho nghỉ một bữa mà không dám mở lời.',
+      'Ngủ gục trong lúc ăn, tỉnh dậy tay vẫn cầm đũa.', 'Muốn xin sếp cho nghỉ một bữa mà không dám mở lời.',
     ],
 
     /* ---- Theo chặng đường ---- */
@@ -198,8 +198,8 @@
     mate: ['{mate} nói mớ lúc nửa đêm, nghe như đang gọi món.', '{mate} mở nhạc lúc sáu giờ sáng. Nhạc hay nên tha.', 'Tới lượt mình đổ rác mà {mate} đổ giùm rồi. Nợ một ly nước mía.', 'Mình với {mate} tranh nhau phòng tắm, giải quyết bằng oẳn tù tì.', '{mate} dán bảng "giữ im lặng" rồi tự hát to nhất phòng.', 'Phòng mất nước, mình với {mate} xách xô đi xin như hồi nhỏ.'],
     foe: ['Chạm mặt {foe} ở thang máy, cả hai cùng nhìn số tầng.', '{foe} làm được động tác đó trước mình. Không vui, nhưng phải công nhận.', 'Mọi người rủ đi ăn, nghe có {foe} nên mình nói bận.'],
     love: ['{love} nhắn "ngủ ngon", đọc xong thì hết buồn ngủ.', 'Đi ngang qua {love}, giả vờ không quen mà tim đập thình thịch.', 'Lịch của mình với {love} lệch nhau hoài, gặp được mười lăm phút cũng vui.', '{love} nhớ ngày mình kể vu vơ một lần. Ai mà không thương cho được.'],
-    ceoNear: ['{ceo} hỏi "hôm nay ăn gì chưa". Câu hỏi đơn giản mà ấm ghê.', '{ceo} đứng ngoài cửa phòng tập một lúc rồi đi, tưởng mình không thấy.', 'Mình tin {ceo}. Viết ra vậy để sau này đọc lại.', 'Muốn một ngày nào đó cầm cúp, câu đầu tiên là cảm ơn {ceo}.', '{ceo} khen một câu, mình đem câu đó đi ngủ luôn.'],
-    ceoFar: ['Gặp {ceo} ở hành lang, chỉ kịp cúi chào.', 'Không biết {ceo} có nhớ tên mình không.', 'Soạn tin nhắn cho {ceo} rồi lại xóa. Để hôm khác vậy.', 'Nghe nói {ceo} bận lắm. Chắc hôm nào đó sẽ tới lượt mình.'],
+    ceoNear: ['Sếp hỏi "hôm nay ăn gì chưa". Câu hỏi đơn giản mà ấm ghê.', 'Sếp đứng ngoài cửa phòng tập một lúc rồi đi, tưởng mình không thấy.', 'Mình tin sếp. Viết ra vậy để sau này đọc lại.', 'Muốn một ngày nào đó cầm cúp, câu đầu tiên là cảm ơn sếp.', 'Sếp khen một câu, mình đem câu đó đi ngủ luôn.'],
+    ceoFar: ['Gặp sếp ở hành lang, chỉ kịp cúi chào.', 'Không biết sếp có nhớ tên mình không.', 'Soạn tin nhắn cho sếp rồi lại xóa. Để hôm khác vậy.', 'Nghe nói sếp bận lắm. Chắc hôm nào đó sẽ tới lượt mình.'],
 
     /* ---- Sở thích, món sợ, quê nhà ---- */
     like: ['Cả buổi tập đầu óc cứ nghĩ tới {like}.', 'Nếu được nghỉ một ngày, điều đầu tiên mình nghĩ tới là {like}.', 'Nói về {like} suốt nửa tiếng, không ai ngăn nổi.', 'Có người hỏi mình thích gì, mình trả lời {like} liền không cần nghĩ.', 'Mệt cỡ nào mà nghe tới {like} là tỉnh hẳn.', 'Tìm được một bạn trong công ty cũng mê {like} giống mình!', 'Tự hứa: tập xong tuần này sẽ tự thưởng bằng {like}.', 'Điền phiếu giới thiệu bản thân, mục sở thích ghi mỗi {like}.'],

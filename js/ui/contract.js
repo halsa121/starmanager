@@ -46,7 +46,7 @@
         </div>
         <p class="mt-3 italic">Hôm nay, ${dateLine(day)}, tại trụ sở công ty, chúng tôi gồm:</p>
         <p class="mt-2 font-bold uppercase">Bên A: Công ty ${U.esc(s.ceo.companyName)}</p>
-        <p>– Người đại diện: <b>${U.esc(c.ceoName || G.ceoFullName())}</b> &nbsp;·&nbsp; Chức vụ: Giám đốc</p>
+        <p>– Đại diện ký kết: <b>Công ty ${U.esc(s.ceo.companyName)}</b></p>
         <p>– Trụ sở: ${U.esc(G.office().name)}</p>
         <p class="mt-2 font-bold uppercase">Bên B: Nghệ sĩ</p>
         <p>– Họ và tên: <b>${U.esc(a.realName)}</b> &nbsp;·&nbsp; Ngày sinh: ${dob}</p>
@@ -62,9 +62,9 @@
         <div class="mt-4 grid grid-cols-2 gap-3 text-center">
           <div>
             <p class="font-bold uppercase">Đại diện Bên A</p>
-            <p class="text-[11px] italic">(Ký, ghi rõ họ tên)</p>
+            <p class="text-[11px] italic">(Ký thay mặt công ty)</p>
             <div class="mt-1" data-signslot></div>
-            <p class="mt-1 font-bold">${U.esc(c.ceoName || G.ceoFullName())}</p>
+            <p class="mt-1 font-bold">Công ty ${U.esc(s.ceo.companyName)}</p>
           </div>
           <div>
             <p class="font-bold uppercase">Bên B</p>
@@ -135,7 +135,7 @@
       UI.toast(`${A().name(a)} mới thực tập ${A().trainingDays(a)} ngày. Cần thực tập đủ ${D.MIN_TRAINING_DAYS} ngày (còn ${can.left} ngày) mới được ra mắt.`, 'warn');
       return;
     }
-    const draft = { no: s.contractNo + 1, startDay: s.day, years: free ? 2 : 1, companyShare: free ? 0.6 : 0.7, ceoName: G.ceoFullName(), renew, freeAgent: free, fee: a.signFee, career: a.career };
+    const draft = { no: s.contractNo + 1, startDay: s.day, years: free ? 2 : 1, companyShare: free ? 0.6 : 0.7, renew, freeAgent: free, fee: a.signFee, career: a.career };
     const body = document.createElement('div');
     const m = UI.modal({ title: free ? '📜 Ký hợp đồng nghệ sĩ' : renew ? '📜 Gia hạn hợp đồng' : '📜 Hợp đồng ra mắt', body, headClass: 'bg-butter', className: 'max-h-[94%]' });
     body.innerHTML = `${paper(a, draft, true)}
@@ -153,7 +153,7 @@
     const status = body.querySelector('[data-status]');
     pad.onchange = () => {
       signBtn.disabled = !pad.signed();
-      status.textContent = pad.signed() ? '✓ Đã có chữ ký của bạn.' : 'Bên B đã ký sẵn. Hãy ký vào ô của Bên A.';
+      status.textContent = pad.signed() ? '✓ Đã có chữ ký của công ty.' : 'Bên B đã ký sẵn. Hãy ký vào ô của Bên A.';
     };
     body.querySelector('[data-clear]').onclick = () => pad.clear();
     const yearsSel = body.querySelector('[data-years]');
@@ -220,7 +220,7 @@
         <p>– Người đại diện: <b>${U.esc(o.rep_name)}</b> &nbsp;·&nbsp; Chức vụ: Giám đốc thương hiệu</p>
         <p>– Địa chỉ: ${U.esc(D.DISTRICTS[p.district].name)}</p>
         <p class="mt-2 font-bold uppercase">Bên B: Công ty ${U.esc(s.ceo.companyName)}</p>
-        <p>– Người đại diện: <b>${U.esc(G.ceoFullName())}</b> &nbsp;·&nbsp; Chức vụ: Giám đốc</p>
+        <p>– Đại diện ký kết: <b>Công ty ${U.esc(s.ceo.companyName)}</b></p>
         <p>– Nghệ sĩ thực hiện: <b>${U.esc(a ? A().name(a) : '')}</b>${a && a.stageName ? ` (tên thật ${U.esc(a.realName)})` : ''}</p>
         <p class="mt-2"><b>Điều 1. Nội dung công việc.</b> Bên B cử nghệ sĩ thực hiện: <b>${U.esc(o.title)}</b> cho Bên A.</p>
         <p><b>Điều 2. Thời gian.</b> ${days}. Lịch làm việc do Bên A sắp xếp, Bên B có trách nhiệm bố trí nghệ sĩ có mặt đúng giờ.</p>
@@ -240,9 +240,9 @@
           </div>
           <div>
             <p class="font-bold uppercase">Đại diện Bên B</p>
-            <p class="text-[11px] italic">(Ký, ghi rõ họ tên)</p>
+            <p class="text-[11px] italic">(Ký thay mặt công ty)</p>
             <div class="mt-1" data-signslot>${signedB || ''}</div>
-            <p class="mt-1 font-bold">${U.esc(G.ceoFullName())}</p>
+            <p class="mt-1 font-bold">Công ty ${U.esc(s.ceo.companyName)}</p>
           </div>
         </div>
       </div>`;
@@ -267,7 +267,7 @@
     const pad = signaturePad(body.querySelector('[data-signslot]'));
     const signBtn = body.querySelector('[data-sign]');
     const status = body.querySelector('[data-status]');
-    pad.onchange = () => { signBtn.disabled = !pad.signed(); status.textContent = pad.signed() ? '✓ Đã có chữ ký của bạn.' : `${p.name} đã ký và đóng dấu. Hãy ký vào ô của Bên B.`; };
+    pad.onchange = () => { signBtn.disabled = !pad.signed(); status.textContent = pad.signed() ? '✓ Đã có chữ ký của công ty.' : `${p.name} đã ký và đóng dấu. Hãy ký vào ô của Bên B.`; };
     body.querySelector('[data-clear]').onclick = () => pad.clear();
     body.querySelector('[data-no]').onclick = () => m.close();
     signBtn.onclick = () => {

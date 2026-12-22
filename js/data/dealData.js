@@ -111,7 +111,7 @@
   D.TOUR_KINDS = ['Giao lưu sau suất chiếu', 'Ký tặng poster tại rạp', 'Chào khán giả suất chiếu tối', 'Gặp gỡ fan tại sảnh rạp'];
   D.SLOT_LABEL.cinetour = 'Cine tour';
   D.NPC_TEXT.tourInvite = [
-    '{Boss} ơi, nhà sản xuất "{film}" gửi lời mời cine tour cho {name}. Có nhiều buổi lắm, {boss} chọn buổi nào đi thì nhớ là phải đi đó nha, buổi nào không chọn thì không sao.',
-    'Báo {boss}: đoàn phim "{film}" mời {name} đi cine tour. Mình chọn buổi nào thì phải có mặt buổi đó, không là bị chê vắng mặt ạ.',
+    'Sếp ơi, nhà sản xuất "{film}" gửi lời mời cine tour cho {name}. Có nhiều buổi lắm, sếp chọn buổi nào đi thì nhớ là phải đi đó nha, buổi nào không chọn thì không sao.',
+    'Báo sếp: đoàn phim "{film}" mời {name} đi cine tour. Mình chọn buổi nào thì phải có mặt buổi đó, không là bị chê vắng mặt ạ.',
   ];
 })();

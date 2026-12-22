@@ -24,7 +24,7 @@
     el.innerHTML = `
       <div class="mx-3 mt-3 flex items-end gap-2">
         <span data-npc></span>
-        <div class="speech min-w-0 flex-1 text-[12px]">${tab === 'trainee' ? `Em đã lọc ${s.recruit.trainees.length} hồ sơ mới. Công ty còn ${Math.max(0, cap - s.artists.length)} chỗ trống nha {boss}.`
+        <div class="speech min-w-0 flex-1 text-[12px]">${tab === 'trainee' ? `Em đã lọc ${s.recruit.trainees.length} hồ sơ mới. Công ty còn ${Math.max(0, cap - s.artists.length)} chỗ trống nha sếp.`
           : tab === 'staff' ? 'Huấn luyện viên giúp tập hiệu quả hơn. Quản lý thì lo sức khỏe và lịch trình cho nghệ sĩ.'
             : 'Mấy nghệ sĩ này đã có kinh nghiệm và fan riêng, ký xong là hoạt động được ngay.'}</div>
       </div>
@@ -36,7 +36,6 @@
       <p class="mx-3 text-[10px] font-bold text-ink/50">Nhân sự: ${s.artists.length}/${cap} nghệ sĩ · ${s.staff.length} nhân viên · Danh sách mới sau ${Math.max(1, next)} ngày</p>
       <div class="space-y-2 px-3 pt-2" data-body></div>`;
     const npc = G.NPC.get('hr');
-    el.querySelector('.speech').innerHTML = el.querySelector('.speech').innerHTML.replace('{boss}', `sếp ${U.esc(G.ceoFirst())}`);
     el.querySelector('[data-npc]').replaceWith(G.NPC.portrait('hr', 48));
     el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tab = b.dataset.t; Ph.refresh(); }));
     const host = el.querySelector('[data-body]');
@@ -198,7 +197,7 @@
       if (!s.seen.hrIntro) {
         s.seen.hrIntro = true;
         G.NPC.dialog('hr', { steps: [
-          { text: `Chào {boss}, em là ${U.esc(G.NPC.get('hr').name)} bên phòng Nhân sự. Từ giờ mọi việc tuyển người cứ giao em nha!`, expr: 'joy' },
+          { text: `Chào sếp, em là ${U.esc(G.NPC.get('hr').name)} bên phòng Nhân sự. Từ giờ mọi việc tuyển người cứ giao em nha!`, expr: 'joy' },
           { text: 'App có 3 mục: <b>Thực tập sinh</b> để tìm gương mặt mới, <b>Nhân viên</b> để thuê huấn luyện viên và quản lý, còn <b>Nghệ sĩ</b> là người đã có kinh nghiệm muốn ký hợp đồng.', tip: `Quản lý mở khi công ty lên cấp ${D.MANAGER_MIN_LEVEL}. Mỗi tuần danh sách ứng viên sẽ được làm mới.` },
         ] });
       }

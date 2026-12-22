@@ -332,59 +332,59 @@
   ];
 
   /* =====================================================================
-     THOẠI THEO MBTI (nhóm tính khí) & TÍNH CÁCH – {ceo}
+     THOẠI THEO MBTI (nhóm tính khí) & TÍNH CÁCH – sếp
      ===================================================================== */
   D.MBTI_GROUP = (m) => (m[1] === 'N' ? (m[2] === 'T' ? 'NT' : 'NF') : m[3] === 'J' ? 'SJ' : 'SP');
   D.MBTI_TALK = {
-    NT: ['{ceo} ơi, em có ý tưởng cải thiện lịch tập cho hiệu quả hơn nè.', 'Em vừa phân tích video sân khấu của tiền bối, học được nhiều lắm {ceo}.', 'Em nghĩ mình nên đầu tư vào kỹ năng dài hạn, {ceo} thấy sao?', 'Em đặt mục tiêu tháng này tăng 5 điểm thanh nhạc. Em sẽ làm được.', 'Thị trường đang chuộng concept nào vậy {ceo}? Em muốn chuẩn bị trước.'],
-    NF: ['{ceo} ơi, em mong một ngày bài hát của mình chữa lành được cho ai đó.', 'Hôm nay em đọc thư fan mà khóc luôn, {ceo} ạ.', 'Em thấy may mắn khi được làm điều mình thích bên cạnh {ceo}.', 'Em viết vài câu nhật ký về ước mơ, {ceo} muốn nghe không?', 'Mọi người trong công ty như gia đình thứ hai của em vậy.'],
-    SJ: ['Em đã chuẩn bị đồ tập cho ngày mai rồi {ceo}.', 'Em ghi lịch tập vào sổ đầy đủ rồi ạ, không sót buổi nào.', '{ceo} giao việc gì em cũng sẽ làm đến nơi đến chốn.', 'Em dậy đúng 6 giờ mỗi sáng, thói quen từ nhỏ rồi {ceo}.', 'Em thấy kỷ luật là thứ quan trọng nhất của người làm nghề.'],
-    SP: ['{ceo} ơi, cuối tuần cho tụi em đi chơi một bữa được không?', 'Em vừa nghĩ ra một điệu nhảy mới, quẩy thử liền nha {ceo}!', 'Tập hoài chán quá, mình thử cái gì mới đi {ceo}!', 'Em thích lên sân khấu hơn ngồi học lý thuyết {ceo} ạ.', 'Hôm qua em đi ăn một quán ngon lắm, lần sau dẫn {ceo} đi.'],
+    NT: ['Sếp ơi, em có ý tưởng cải thiện lịch tập cho hiệu quả hơn nè.', 'Em vừa phân tích video sân khấu của tiền bối, học được nhiều lắm sếp.', 'Em nghĩ mình nên đầu tư vào kỹ năng dài hạn, sếp thấy sao?', 'Em đặt mục tiêu tháng này tăng 5 điểm thanh nhạc. Em sẽ làm được.', 'Thị trường đang chuộng concept nào vậy sếp? Em muốn chuẩn bị trước.'],
+    NF: ['Sếp ơi, em mong một ngày bài hát của mình chữa lành được cho ai đó.', 'Hôm nay em đọc thư fan mà khóc luôn, sếp ạ.', 'Em thấy may mắn khi được làm điều mình thích bên cạnh sếp.', 'Em viết vài câu nhật ký về ước mơ, sếp muốn nghe không?', 'Mọi người trong công ty như gia đình thứ hai của em vậy.'],
+    SJ: ['Em đã chuẩn bị đồ tập cho ngày mai rồi sếp.', 'Em ghi lịch tập vào sổ đầy đủ rồi ạ, không sót buổi nào.', 'Sếp giao việc gì em cũng sẽ làm đến nơi đến chốn.', 'Em dậy đúng 6 giờ mỗi sáng, thói quen từ nhỏ rồi sếp.', 'Em thấy kỷ luật là thứ quan trọng nhất của người làm nghề.'],
+    SP: ['Sếp ơi, cuối tuần cho tụi em đi chơi một bữa được không?', 'Em vừa nghĩ ra một điệu nhảy mới, quẩy thử liền nha sếp!', 'Tập hoài chán quá, mình thử cái gì mới đi sếp!', 'Em thích lên sân khấu hơn ngồi học lý thuyết sếp ạ.', 'Hôm qua em đi ăn một quán ngon lắm, lần sau dẫn sếp đi.'],
   };
   D.PERSONA_TALK = {
-    'Hài hước': ['{ceo} biết vì sao con cá không biết hát không? Vì nó toàn... lặn tiếng! Haha.', 'Em mà không làm ca sĩ chắc đi diễn hài quá {ceo}.'],
-    'Nhút nhát': ['Dạ… em… em vẫn ổn ạ.', 'Em hơi ngại nói trước đám đông, nhưng em đang tập {ceo} ạ.'],
-    'Nóng tính': ['Em xin lỗi vụ hôm qua, em hơi nóng {ceo} ạ.', 'Ai làm sai đội hình là em khó chịu lắm {ceo} ơi.'],
-    'Tham vọng': ['Em muốn đứng đầu bảng xếp hạng trước 25 tuổi, {ceo} ạ.', 'Lịch tập dày thêm cũng được, em chịu được hết!'],
-    'Mơ mộng': ['Đêm qua em mơ mình hát trên mặt trăng đó {ceo}.', 'Nhìn mây trôi em lại nghĩ ra giai điệu mới.'],
-    'Cầu toàn': ['Động tác đó em chưa vừa ý, em muốn tập lại thêm.', 'Một nốt sai thôi là em ngủ không yên {ceo} ạ.'],
-    'Hơi lười': ['Hôm nay mình tập nhẹ thôi được không {ceo}…', 'Năm phút nữa em dậy tập liền, thiệt đó!'],
-    'Tình cảm': ['{ceo} nhớ giữ sức khỏe nha, em thấy {ceo} làm việc khuya hoài.', 'Em mua cho {ceo} hộp bánh nè, nhỏ thôi nhưng tấm lòng to.'],
+    'Hài hước': ['Sếp biết vì sao con cá không biết hát không? Vì nó toàn... lặn tiếng! Haha.', 'Em mà không làm ca sĩ chắc đi diễn hài quá sếp.'],
+    'Nhút nhát': ['Dạ… em… em vẫn ổn ạ.', 'Em hơi ngại nói trước đám đông, nhưng em đang tập sếp ạ.'],
+    'Nóng tính': ['Em xin lỗi vụ hôm qua, em hơi nóng sếp ạ.', 'Ai làm sai đội hình là em khó chịu lắm sếp ơi.'],
+    'Tham vọng': ['Em muốn đứng đầu bảng xếp hạng trước 25 tuổi, sếp ạ.', 'Lịch tập dày thêm cũng được, em chịu được hết!'],
+    'Mơ mộng': ['Đêm qua em mơ mình hát trên mặt trăng đó sếp.', 'Nhìn mây trôi em lại nghĩ ra giai điệu mới.'],
+    'Cầu toàn': ['Động tác đó em chưa vừa ý, em muốn tập lại thêm.', 'Một nốt sai thôi là em ngủ không yên sếp ạ.'],
+    'Hơi lười': ['Hôm nay mình tập nhẹ thôi được không sếp…', 'Năm phút nữa em dậy tập liền, thiệt đó!'],
+    'Tình cảm': ['Sếp nhớ giữ sức khỏe nha, em thấy sếp làm việc khuya hoài.', 'Em mua cho sếp hộp bánh nè, nhỏ thôi nhưng tấm lòng to.'],
   };
 
   /* =====================================================================
-     NPC: Nhân sự & Trưởng phòng Quản lý thực tập sinh ({boss} = "sếp + tên")
+     NPC: Nhân sự & Trưởng phòng Quản lý thực tập sinh (sếp = "sếp + tên")
      ===================================================================== */
   D.NPC_TEXT = {
     contractNotice: [
-      'Báo cáo {boss}: hợp đồng của <b>{name}</b> sẽ hết hạn vào <b>{date}</b>, còn khoảng 3 tháng nữa. {Boss} muốn gia hạn hay để bạn ấy tự do ạ?',
-      '{Boss} ơi, còn 3 tháng nữa là hợp đồng của <b>{name}</b> hết hiệu lực ({date}). Mình cần quyết sớm để bạn ấy yên tâm làm việc.',
+      'Báo cáo sếp: hợp đồng của <b>{name}</b> sẽ hết hạn vào <b>{date}</b>, còn khoảng 3 tháng nữa. Sếp muốn gia hạn hay để bạn ấy tự do ạ?',
+      'Sếp ơi, còn 3 tháng nữa là hợp đồng của <b>{name}</b> hết hiệu lực ({date}). Mình cần quyết sớm để bạn ấy yên tâm làm việc.',
     ],
     traineeEval: [
-      '{Boss}, em vừa xem bảng đánh giá: <b>{name}</b> đã tập {months} tháng nhưng chỉ số gần như không tăng. {Boss} muốn giữ lại hay cho bạn ấy thôi việc ạ?',
-      'Báo cáo {boss}: 3 tháng qua <b>{name}</b> không có tiến bộ nào đáng kể. Phòng Nhân sự cần {boss} quyết định.',
+      'Sếp, em vừa xem bảng đánh giá: <b>{name}</b> đã tập {months} tháng nhưng chỉ số gần như không tăng. Sếp muốn giữ lại hay cho bạn ấy thôi việc ạ?',
+      'Báo cáo sếp: 3 tháng qua <b>{name}</b> không có tiến bộ nào đáng kể. Phòng Nhân sự cần sếp quyết định.',
     ],
     dating: [
-      '{Boss} ơi, em phải báo gấp: thực tập sinh <b>{name}</b> bị phát hiện đang hẹn hò với <b>{other}</b>. {Boss} muốn xử lý thế nào ạ?',
-      'Em xin lỗi làm phiền {boss}, nhưng em vừa bắt gặp <b>{name}</b> và <b>{other}</b> đi chơi riêng sau giờ tập. Hai bạn đang yêu nhau ạ.',
+      'Sếp ơi, em phải báo gấp: thực tập sinh <b>{name}</b> bị phát hiện đang hẹn hò với <b>{other}</b>. Sếp muốn xử lý thế nào ạ?',
+      'Em xin lỗi làm phiền sếp, nhưng em vừa bắt gặp <b>{name}</b> và <b>{other}</b> đi chơi riêng sau giờ tập. Hai bạn đang yêu nhau ạ.',
     ],
     quit: [
-      '{Boss} ơi, <b>{name}</b> đã thực tập {months} tháng mà chưa được ra mắt, bạn ấy xin gặp {boss} để nói chuyện nghỉ việc ạ.',
-      'Em báo {boss}: <b>{name}</b> đang rất nản vì chờ ra mắt quá lâu. Bạn ấy muốn rời công ty.',
+      'Sếp ơi, <b>{name}</b> đã thực tập {months} tháng mà chưa được ra mắt, bạn ấy xin gặp sếp để nói chuyện nghỉ việc ạ.',
+      'Em báo sếp: <b>{name}</b> đang rất nản vì chờ ra mắt quá lâu. Bạn ấy muốn rời công ty.',
     ],
     terminate: [
-      'Báo cáo khẩn {boss}: <b>{name}</b> vừa gửi đơn yêu cầu chấm dứt hợp đồng trước hạn. Lý do: {reasons}.',
-      '{Boss} ơi, <b>{name}</b> không còn muốn làm việc với công ty nữa ({reasons}). Mình cần quyết định ngay ạ.',
+      'Báo cáo khẩn sếp: <b>{name}</b> vừa gửi đơn yêu cầu chấm dứt hợp đồng trước hạn. Lý do: {reasons}.',
+      'Sếp ơi, <b>{name}</b> không còn muốn làm việc với công ty nữa ({reasons}). Mình cần quyết định ngay ạ.',
     ],
     predebut: [
-      'Chào {boss}! Em lo chuyện thực tập sinh: lịch tập, tiến độ và các dự án tiền ra mắt. Bạn nào đã công khai thì có thể tham gia dự án để có thêm fan trước khi ra mắt.',
+      'Chào sếp! Em lo chuyện thực tập sinh: lịch tập, tiến độ và các dự án tiền ra mắt. Bạn nào đã công khai thì có thể tham gia dự án để có thêm fan trước khi ra mắt.',
     ],
   };
   D.ARTIST_PLEA = {
-    quit: ['{ceo} ơi, em chờ lâu quá rồi… em không biết mình còn cơ hội không nữa.', 'Em xin lỗi {ceo}, nhưng em nghĩ mình nên tìm con đường khác.', 'Bạn bè em ra mắt hết rồi, còn em vẫn ở đây… em mệt lắm {ceo}.'],
-    terminate: ['{ceo}, em thật sự kiệt sức rồi. Em muốn dừng lại.', 'Em đã cố gắng rất nhiều nhưng em không thấy mình được quan tâm, {ceo} ạ.', 'Em nghĩ đã đến lúc em phải đi, mong {ceo} hiểu cho em.'],
-    stay: ['Được rồi {ceo}… em sẽ tin {ceo} thêm một lần nữa.', 'Cảm ơn {ceo} đã giữ em lại. Em sẽ cố gắng hơn.', 'Nghe {ceo} nói vậy em thấy nhẹ lòng hơn rồi.'],
-    leave: ['Em cảm ơn {ceo} vì tất cả. Hẹn gặp lại ở đâu đó nha.', 'Em xin lỗi… em đã quyết rồi {ceo}.', 'Dù sao em cũng biết ơn những ngày ở đây lắm.'],
+    quit: ['Sếp ơi, em chờ lâu quá rồi… em không biết mình còn cơ hội không nữa.', 'Em xin lỗi sếp, nhưng em nghĩ mình nên tìm con đường khác.', 'Bạn bè em ra mắt hết rồi, còn em vẫn ở đây… em mệt lắm sếp.'],
+    terminate: ['Sếp, em thật sự kiệt sức rồi. Em muốn dừng lại.', 'Em đã cố gắng rất nhiều nhưng em không thấy mình được quan tâm, sếp ạ.', 'Em nghĩ đã đến lúc em phải đi, mong sếp hiểu cho em.'],
+    stay: ['Được rồi sếp… em sẽ tin sếp thêm một lần nữa.', 'Cảm ơn sếp đã giữ em lại. Em sẽ cố gắng hơn.', 'Nghe sếp nói vậy em thấy nhẹ lòng hơn rồi.'],
+    leave: ['Em cảm ơn sếp vì tất cả. Hẹn gặp lại ở đâu đó nha.', 'Em xin lỗi… em đã quyết rồi sếp.', 'Dù sao em cũng biết ơn những ngày ở đây lắm.'],
   };
   D.DISSATISFY = {
     overwork: 'làm việc quá sức',

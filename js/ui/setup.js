@@ -66,7 +66,7 @@
       <form id="ceoForm" class="flex h-full flex-col overflow-y-auto bg-cream px-5 py-6" novalidate>
         <p class="font-pixel text-[16px] tracking-widest text-ink/60">BƯỚC 1/2</p>
         <h2 class="mt-1 text-2xl font-extrabold">Hồ sơ giám đốc</h2>
-        <p class="mt-1 text-sm font-semibold text-ink/70">Giấy tờ, hợp đồng và ngân hàng sẽ dùng họ tên đầy đủ. Nghệ sĩ sẽ gọi bạn bằng tên.</p>
+        <p class="mt-1 text-sm font-semibold text-ink/70">Mọi người sẽ gọi bạn là sếp. Hợp đồng và ngân hàng đứng tên công ty.</p>
         <div class="px-card mt-5 space-y-4 bg-white p-4">
           <div>
             <label class="field-label" for="fLast">Họ và tên đệm</label>

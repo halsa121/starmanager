@@ -45,7 +45,7 @@
               ${a.stageName ? `<p class="truncate text-[11px] font-bold text-ink/60">Tên thật: ${U.esc(a.realName)}</p>` : ''}
               <div class="mt-1 flex flex-wrap gap-1">${UI.statusBadge(a)}${a.titles.map((t) => `<span class="chip bg-butter">🏆 ${D.MAX_TITLES[t]}</span>`).join('')}</div>
               ${preview ? '' : `<div class="mt-2">
-                <p class="text-[10px] font-extrabold uppercase text-ink/60">Thân thiết với CEO</p>
+                <p class="text-[10px] font-extrabold uppercase text-ink/60">Thân thiết với sếp</p>
                 <div class="flex items-center gap-1">${UI.hearts(ceoPts)}<span class="text-[11px] font-bold text-ink/70">${A().heartLabel(hearts)}</span></div>
               </div>`}
             </div>
@@ -183,7 +183,7 @@
       const ceoPts = a.closeness.ceo || 0;
       items.push(`<div class="px-card-flat flex items-center gap-3 bg-butter p-2">
         <span class="flex h-10 w-10 items-center justify-center rounded-md border-2 border-ink bg-white text-xl">👔</span>
-        <div class="flex-1"><p class="text-sm font-extrabold">${U.esc(G.ceoFirst())} <span class="text-[11px] font-bold text-ink/60">(Giám đốc – bạn)</span></p>
+        <div class="flex-1"><p class="text-sm font-extrabold">Sếp <span class="text-[11px] font-bold text-ink/60">(là bạn)</span></p>
         <div class="flex items-center gap-1">${UI.hearts(ceoPts, true)}<span class="text-[11px] font-bold text-ink/70">${A().heartLabel(A().hearts(ceoPts))}</span></div></div>
       </div>`);
       const relRow = (o, sub) => {
@@ -273,18 +273,18 @@
         if (a.personality.some((p) => ['Hoạt bát', 'Tình cảm', 'Hài hước'].includes(p))) gain += 3;
         A().addCloseness(a, 'ceo', gain);
         a.mood = U.clamp(a.mood + 4, 0, 100);
-        A().diary(a, `Nói chuyện với ${G.ceoFirst()}, thấy vui hơn hẳn.`);
+        A().diary(a, `Nói chuyện với sếp, thấy vui hơn hẳn.`);
         setJoy();
         G.autosave();
         say(A().line(a, 'talk'));
       } else if (act === 'gift') {
-        if (a.lastGiftDay === s.day) return say(`Hôm nay ${G.ceoFirst()} tặng em quà rồi mà, để dành lần sau nha!`);
+        if (a.lastGiftDay === s.day) return say(`Hôm nay sếp tặng em quà rồi mà, để dành lần sau nha!`);
         if (!G.canAfford(D.GIFT_COST)) return UI.toast('Không đủ tiền mua quà.', 'warn');
         a.lastGiftDay = s.day;
         G.spend(D.GIFT_COST, `Quà tặng – ${A().name(a)}`);
         A().addCloseness(a, 'ceo', U.ri(15, 25));
         a.mood = U.clamp(a.mood + 8, 0, 100);
-        A().diary(a, `Được ${G.ceoFirst()} tặng quà, là ${U.pick(a.likes)} luôn!`);
+        A().diary(a, `Được sếp tặng quà, là ${U.pick(a.likes)} luôn!`);
         setJoy();
         G.autosave();
         G.Office.updateClock();

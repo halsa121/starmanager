@@ -107,10 +107,10 @@
     ],
   };
   D.AWARD_SPEECH = [
-    'Em cảm ơn {company}, cảm ơn {ceo} đã tin em ngay từ ngày đầu. Giải này là của {fandom} nữa!',
+    'Em cảm ơn {company}, cảm ơn sếp đã tin em ngay từ ngày đầu. Giải này là của {fandom} nữa!',
     'Thật sự em không nghĩ mình được gọi tên... Cảm ơn mọi người rất nhiều, em sẽ cố gắng hơn nữa.',
     'Cảm ơn đội ngũ đã thức trắng bao đêm cùng em. Và {fandom} ơi, mình làm được rồi!',
-    'Em xin gửi giải thưởng này tới gia đình và {ceo}. Năm sau em hứa sẽ trở lại với sản phẩm tốt hơn.',
+    'Em xin gửi giải thưởng này tới gia đình và sếp. Năm sau em hứa sẽ trở lại với sản phẩm tốt hơn.',
   ];
 
   /* ================= 2 & 5. GIA ĐÌNH & HÔN NHÂN ================= */
@@ -133,9 +133,9 @@
   D.FAMILY_TALK = {
     sibling: ['Hôm nay {other} lại lấy áo của em mặc mà không hỏi! Mai em lấy lại cả tủ luôn.', 'Ở nhà thì cãi nhau suốt nhưng thấy {other} được khen là em vui lắm.', 'Mẹ vừa gọi hỏi hai đứa có ăn uống đầy đủ không. Em báo cáo hộ {other} luôn rồi.'],
     parent: ['Bố/mẹ em ({other}) dặn đi làm phải lễ phép với mọi người. Em nhớ mà!', 'Người ta cứ so em với {other} hoài, em muốn được biết đến bằng tên của mình.'],
-    child: ['Con nhà em ({other}) dạo này chăm tập lắm, nhìn mà thương.', 'Làm cha mẹ trong nghề này lo lắm {ceo} ạ, mong {other} được đối xử tử tế.'],
+    child: ['Con nhà em ({other}) dạo này chăm tập lắm, nhìn mà thương.', 'Làm cha mẹ trong nghề này lo lắm sếp ạ, mong {other} được đối xử tử tế.'],
     cousin: ['Tết này em với {other} được về quê ăn Tết chung, vui ghê.', 'Hồi nhỏ em với {other} hay trốn ngủ trưa đi bắt chuồn chuồn đó.'],
-    spouse: ['Về nhà có người chờ cơm, thấy mệt mấy cũng hết {ceo} ạ.', 'Hôm nay {other} nấu canh chua, em ăn ba bát luôn.'],
+    spouse: ['Về nhà có người chờ cơm, thấy mệt mấy cũng hết sếp ạ.', 'Hôm nay {other} nấu canh chua, em ăn ba bát luôn.'],
     exspouse: ['Gặp {other} ở hậu trường hơi ngại, nhưng tụi em vẫn chào nhau đàng hoàng.', 'Chuyện cũ qua rồi, em chỉ mong {other} sống tốt.'],
   };
   D.MARRIAGE_AGE = { Nam: 20, Nữ: 18 };
@@ -143,12 +143,12 @@
   D.WEDDING_COST = 80000000; // công ty mừng cưới & lo truyền thông
   D.MARRIAGE_TEXT = {
     ask: [
-      '{ceo} ơi... em có chuyện quan trọng muốn thưa. Em với {other} quen nhau cũng lâu rồi, tụi em muốn tiến tới hôn nhân. Mong {ceo} cho phép ạ.',
-      '{ceo}, em nghĩ kỹ rồi. Em muốn cưới {other}. Em biết sẽ có nhiều ý kiến, nhưng em mong được {ceo} ủng hộ.',
-      'Em xin phép {ceo} một chuyện... Em và {other} định làm đám cưới. Em hứa công việc vẫn sẽ chu toàn như trước.',
+      'Sếp ơi... em có chuyện quan trọng muốn thưa. Em với {other} quen nhau cũng lâu rồi, tụi em muốn tiến tới hôn nhân. Mong sếp cho phép ạ.',
+      'Sếp, em nghĩ kỹ rồi. Em muốn cưới {other}. Em biết sẽ có nhiều ý kiến, nhưng em mong được sếp ủng hộ.',
+      'Em xin phép sếp một chuyện... Em và {other} định làm đám cưới. Em hứa công việc vẫn sẽ chu toàn như trước.',
     ],
-    approve: ['Em cảm ơn {ceo} nhiều lắm! Em sẽ báo tin vui cho {other} ngay!', 'Thật hả {ceo}? Em... em vui quá. Cảm ơn {ceo} đã thương tụi em.'],
-    oppose: ['Em hiểu rồi... Nhưng em vẫn buồn lắm {ceo} ạ.', '{ceo} nói vậy thì em biết làm sao bây giờ...'],
+    approve: ['Em cảm ơn sếp nhiều lắm! Em sẽ báo tin vui cho {other} ngay!', 'Thật hả sếp? Em... em vui quá. Cảm ơn sếp đã thương tụi em.'],
+    oppose: ['Em hiểu rồi... Nhưng em vẫn buồn lắm sếp ạ.', 'Sếp nói vậy thì em biết làm sao bây giờ...'],
   };
   D.MARRIAGE_NEWS = {
     wedding: [['{a} và {b} chính thức về chung một nhà', 'Đám cưới diễn ra ấm cúng với sự chúc phúc của gia đình, đồng nghiệp và {company}.'], ['Tin vui showbiz: {a} kết hôn cùng {b}', 'Cặp đôi gửi lời cảm ơn người hâm mộ đã luôn ủng hộ chặng đường của hai người.']],

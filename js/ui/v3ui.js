@@ -9,7 +9,6 @@
   const Ph = G.Phone;
   const Apps = (G.Apps = G.Apps || {});
 
-  const ceoLine = (t) => t.replace(/\{ceo\}/g, G.ceoFirst());
   const fillT = (t, o) => t.replace(/\{(\w+)\}/g, (m, k) => (o[k] !== undefined ? o[k] : m));
   const pct = (p) => `${Math.round(p * 100)}%`;
 
@@ -73,7 +72,7 @@
       if (!G.canAfford(bonus)) { UI.toast(`Cần ${U.money(bonus)} để gia hạn.`, 'warn'); G.state.eventQueue.unshift(ev); done(); return; }
       if (sat.value < 40 && !U.chance(Dr().persuadeChance(a) + 0.15)) {
         a.contract.noRenew = true;
-        resultModal('📜 Không gia hạn được', [`${U.esc(A().name(a))} từ chối ký tiếp: "${U.esc(ceoLine(U.pick(D.ARTIST_PLEA.terminate)))}"`, `Hợp đồng kết thúc ngày ${U.fmtDate(a.contract.endDay)}, sau đó bạn ấy sẽ rời công ty.`], 'bg-[#FFE6E8]', done);
+        resultModal('📜 Không gia hạn được', [`${U.esc(A().name(a))} từ chối ký tiếp: "${U.esc(U.pick(D.ARTIST_PLEA.terminate))}"`, `Hợp đồng kết thúc ngày ${U.fmtDate(a.contract.endDay)}, sau đó bạn ấy sẽ rời công ty.`], 'bg-[#FFE6E8]', done);
         return;
       }
       G.spend(bonus, `Phí gia hạn hợp đồng – ${A().name(a)}`);
@@ -164,10 +163,10 @@
       closable: false,
       finalLabel: `🙏 Thuyết phục ở lại (~${pct(chance)})`,
       finalClass: 'btn-mint',
-      extraButtons: [{ label: '👋 Để bạn ấy đi', cls: 'flex-1 btn-rose', onClick: () => { const line = ceoLine(U.pick(D.ARTIST_PLEA.leave)); Dr().release(a, 'quit'); G.Office.refresh(); resultModal('👋 Chia tay', [`${U.esc(A().name(a))}: "${U.esc(line)}"`, 'Bạn ấy đã rời công ty và có thể ký với công ty khác.'], 'bg-cream', done); } }],
+      extraButtons: [{ label: '👋 Để bạn ấy đi', cls: 'flex-1 btn-rose', onClick: () => { const line = U.pick(D.ARTIST_PLEA.leave); Dr().release(a, 'quit'); G.Office.refresh(); resultModal('👋 Chia tay', [`${U.esc(A().name(a))}: "${U.esc(line)}"`, 'Bạn ấy đã rời công ty và có thể ký với công ty khác.'], 'bg-cream', done); } }],
       steps: [
         { text: fillT(U.pick(D.NPC_TEXT.quit), { name: U.esc(A().name(a)), months: ev.months || 8 }), expr: 'normal' },
-        { text: `<b>${U.esc(A().name(a))}</b>: "${U.esc(ceoLine(U.pick(D.ARTIST_PLEA.quit)))}"`, tip: `Khả năng thuyết phục dựa trên độ thân với ${U.esc(G.ceoFirst())}, tính cách ${a.mbti} và uy tín công ty.`, expr: 'normal' },
+        { text: `<b>${U.esc(A().name(a))}</b>: "${U.esc(U.pick(D.ARTIST_PLEA.quit))}"`, tip: `Khả năng thuyết phục dựa trên độ thân với sếp, tính cách ${a.mbti} và uy tín công ty.`, expr: 'normal' },
       ],
       onDone: (ok) => {
         if (!ok) { done(); return; }
@@ -175,10 +174,10 @@
           a.promiseUntil = G.state.day + 75;
           a.mood = U.clamp(a.mood + 12, 0, 100);
           A().addCloseness(a, 'ceo', 15);
-          A().diary(a, `${G.ceoFirst()} hứa sẽ sớm cho mình ra mắt. Mình sẽ đợi thêm.`);
-          resultModal('🙏 Thuyết phục thành công', [`${U.esc(A().name(a))}: "${U.esc(ceoLine(U.pick(D.ARTIST_PLEA.stay)))}"`, 'Hãy cho bạn ấy ra mắt hoặc tham gia dự án trong khoảng 2 tháng tới.'], 'bg-mint', done);
+          A().diary(a, `Sếp hứa sẽ sớm cho mình ra mắt. Mình sẽ đợi thêm.`);
+          resultModal('🙏 Thuyết phục thành công', [`${U.esc(A().name(a))}: "${U.esc(U.pick(D.ARTIST_PLEA.stay))}"`, 'Hãy cho bạn ấy ra mắt hoặc tham gia dự án trong khoảng 2 tháng tới.'], 'bg-mint', done);
         } else {
-          const line = ceoLine(U.pick(D.ARTIST_PLEA.leave));
+          const line = U.pick(D.ARTIST_PLEA.leave);
           Dr().release(a, 'quit');
           G.Office.refresh();
           resultModal('👋 Không giữ được', [`${U.esc(A().name(a))}: "${U.esc(line)}"`, 'Bạn ấy đã rời công ty.'], 'bg-[#FFE6E8]', done);
@@ -201,7 +200,7 @@
     const leave = (ratio, title, head) => {
       const money = Math.round(comp * ratio);
       if (money) G.addIncome(money, `Bồi thường vi phạm hợp đồng – ${A().name(a)}`);
-      const line = ceoLine(U.pick(D.ARTIST_PLEA.leave));
+      const line = U.pick(D.ARTIST_PLEA.leave);
       const name = A().name(a);
       Dr().release(a, 'terminate');
       G.Office.refresh();
@@ -214,7 +213,7 @@
       extraButtons: [{ label: `💰 Đòi bồi thường (${U.moneyShort(comp)})`, cls: 'flex-1 btn-butter', onClick: () => leave(1, '📜 Chấm dứt hợp đồng', 'bg-butter') }],
       steps: [
         { text: fillT(U.pick(D.NPC_TEXT.terminate), { name: U.esc(A().name(a)), reasons }), detail, expr: 'normal' },
-        { text: `<b>${U.esc(A().name(a))}</b>: "${U.esc(ceoLine(U.pick(D.ARTIST_PLEA.terminate)))}"`, expr: 'normal' },
+        { text: `<b>${U.esc(A().name(a))}</b>: "${U.esc(U.pick(D.ARTIST_PLEA.terminate))}"`, expr: 'normal' },
       ],
       onDone: (ok) => {
         if (!ok) { done(); return; }
@@ -223,8 +222,8 @@
           a.datingBan = 0;
           a.mood = U.clamp(a.mood + 18, 0, 100);
           A().addCloseness(a, 'ceo', 20);
-          A().diary(a, `Nói chuyện thẳng thắn với ${G.ceoFirst()}. Mình sẽ ở lại.`);
-          resultModal('🤝 Giữ chân thành công', [`${U.esc(A().name(a))}: "${U.esc(ceoLine(U.pick(D.ARTIST_PLEA.stay)))}"`, 'Mức hài lòng được cải thiện. Hãy giảm tải công việc và quan tâm bạn ấy nhiều hơn.'], 'bg-mint', done);
+          A().diary(a, `Nói chuyện thẳng thắn với sếp. Mình sẽ ở lại.`);
+          resultModal('🤝 Giữ chân thành công', [`${U.esc(A().name(a))}: "${U.esc(U.pick(D.ARTIST_PLEA.stay))}"`, 'Mức hài lòng được cải thiện. Hãy giảm tải công việc và quan tâm bạn ấy nhiều hơn.'], 'bg-mint', done);
         } else leave(0.3, '💔 Thuyết phục thất bại', 'bg-[#FFE6E8]');
       },
     });
@@ -278,7 +277,7 @@
     const w = G.Works.byId(ev.workId);
     G.NPC.dialog('dept', {
       finalLabel: 'Đã hiểu',
-      steps: [{ text: `{Boss} ơi, em vừa nhận tin từ đoàn phim <b>"${U.esc(w ? w.film || w.title : '')}"</b>: vì <b>${U.esc(A().name(a))}</b> đang vướng scandal chưa giải quyết, họ quyết định không cho bạn ấy dự họp báo ra mắt để bảo vệ hình ảnh dự án.`, tip: 'Danh tiếng giảm, Hóng Biến Showbiz đang bàn tán, và lượng fan mới khi phim lên sóng sẽ giảm. Hãy xử lý scandal sớm cho những dự án sau.', expr: 'normal' }],
+      steps: [{ text: `Sếp ơi, em vừa nhận tin từ đoàn phim <b>"${U.esc(w ? w.film || w.title : '')}"</b>: vì <b>${U.esc(A().name(a))}</b> đang vướng scandal chưa giải quyết, họ quyết định không cho bạn ấy dự họp báo ra mắt để bảo vệ hình ảnh dự án.`, tip: 'Danh tiếng giảm, Hóng Biến Showbiz đang bàn tán, và lượng fan mới khi phim lên sóng sẽ giảm. Hãy xử lý scandal sớm cho những dự án sau.', expr: 'normal' }],
       onDone: () => done(),
     });
   };
@@ -533,7 +532,7 @@
       const s = G.state;
       const npc = G.NPC.get('trainee');
       const list = s.artists.filter((a) => a.status === 'trainee' && !a.contract);
-      el.innerHTML = `<div class="mx-3 mt-3 flex items-end gap-2"><div data-portrait></div><div class="speech min-w-0 flex-1 text-[12px] font-semibold">${U.esc(D.NPC_TEXT.predebut[0].replace(/\{boss\}/g, 'sếp ' + G.ceoFirst()))}</div></div>
+      el.innerHTML = `<div class="mx-3 mt-3 flex items-end gap-2"><div data-portrait></div><div class="speech min-w-0 flex-1 text-[12px] font-semibold">${U.esc(D.NPC_TEXT.predebut[0])}</div></div>
         <p class="mx-3 mt-3 text-[10px] font-bold text-ink/50">${U.esc(npc.title)} · Thực tập quá ${Math.round(D.TRAINEE_PATIENCE_DAYS / 30)} tháng chưa ra mắt dễ nản và xin nghỉ.</p>
         <div class="mx-3 mt-2 space-y-2" data-l></div>`;
       el.querySelector('[data-portrait]').replaceWith(G.NPC.portrait('trainee', 56));

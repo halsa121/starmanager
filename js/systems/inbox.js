@@ -17,47 +17,91 @@
     L.push(Object.assign({ id: U.uid('m'), day: G.state.day, minute: G.state.minute, read: false }, m));
     if (L.length > D.INBOX_KEEP) L.splice(0, L.length - D.INBOX_KEEP);
   }
+  const lc = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+  const DAY_WORK = ['job', 'record', 'mvshoot', 'perform', 'presscon', 'premiere', 'cinetour', 'reality']; // việc làm xong trong ngày
   const vars = (a) => {
     const s = G.state;
-    const w = G.Works.forArtist(a.id).filter((x) => x.start > s.day && x.start <= s.day + 3).sort((x, y) => x.start - y.start)[0];
+    const works = G.Works.forArtist(a.id);
+    const w = works.filter((x) => x.start > s.day && x.start <= s.day + 3).sort((x, y) => x.start - y.start)[0];
     const room = s.artists.find((o) => o !== a && G.Drama && G.Drama.bond(a, o) === 'dislike' && G.Company.roomOf(a) !== undefined && G.Company.roomOf(o) === G.Company.roomOf(a));
-    return { ceo: G.ceoFirst(), work: w ? (w.dealTitle || w.title).toLowerCase() : 'lịch sắp tới', home: a.hometown || 'quê', room: room ? A().name(room) : 'bạn cùng phòng', hasWork: !!w, hasRoom: !!room };
+    const friend = s.artists.filter((o) => o !== a && (a.closeness[o.id] || 0) >= 200 && !(G.Drama && G.Drama.bond(a, o))).sort((x, y) => a.closeness[y.id] - a.closeness[x.id])[0];
+    const group = a.groupId && G.Company.group(a.groupId);
+    const today = G.Schedule.on(a.id, s.day);
+    const tw = today && today.workId && G.Works.byId(today.workId);
+    return {
+      work: w ? lc(w.dealTitle || w.title) : undefined, last: tw && DAY_WORK.includes(today.activity) ? lc(tw.dealTitle || tw.title) : undefined,
+      film: tw && today.activity === 'filming' ? tw.film || tw.title : undefined,
+      room: room ? A().name(room) : undefined, friend: friend ? A().name(friend) : undefined, group: group ? group.name : undefined,
+      home: a.hometown || 'quê', like: U.pick(a.likes), dislike: U.pick(a.dislikes),
+    };
   };
-  /* Chọn chủ đề phù hợp với tình trạng nghệ sĩ */
-  function topic(a, v) {
-    const opts = [];
-    if (a.stats.stamina < 35) opts.push('tired', 'tired');
-    if (a.mood < 35) opts.push('sad', 'sad');
-    if (a.mood > 75) opts.push('happy');
-    if (v.hasWork) opts.push('work', 'work');
-    if (a.nationality !== 'Việt Nam' || U.chance(0.15)) opts.push('homesick');
-    if (v.hasRoom) opts.push('roommate', 'roommate');
-    if (a.status === 'trainee' && G.state.day - (a.joinDay || 0) > 120) opts.push('debut', 'debut');
-    if (a.fans > 5000) opts.push('fans');
-    const I = D.INBOX;
-    if (I.sick && (a.stats.stamina < 25 || U.chance(0.06))) opts.push('sick');
-    if (I.diet && U.chance(0.12)) opts.push('diet');
-    if (I.idea && a.stats.improv >= 45) opts.push('idea');
-    if (I.pet && U.chance(0.08)) opts.push('pet');
-    if (I.thanks && A().hearts(a.closeness.ceo || 0) >= 4) opts.push('thanks', 'thanks');
-    if (I.study && A().age(a) < 20) opts.push('study');
-    if (I.rumor && (G.Drama && G.Drama.active(a).length || U.chance(0.04))) opts.push('rumor', 'rumor');
-    opts.push('chat');
-    return U.pick(opts);
+  /* Chủ đề và trọng số theo tình trạng nghệ sĩ (0: không xuất hiện). Nội dung ở inboxData, v41Data, messageData */
+  const TOPICS = {
+    tired: (a) => (a.stats.stamina < 35 ? 6 : 0),
+    sad: (a) => (a.mood < 35 ? 7 : 0),
+    happy: (a) => (a.mood > 75 ? 3 : 0),
+    work: (a, v) => (v.work ? 5 : 0),
+    afterwork: (a, v) => (v.last && !v.film ? 6 : 0),
+    filming: (a, v) => (v.film ? 7 : 0),
+    homesick: (a) => (a.nationality !== 'Việt Nam' ? 3 : 0.8),
+    roommate: (a, v) => (v.room ? 5 : 0),
+    debut: (a) => (a.status === 'trainee' && !a.contract && G.state.day - (a.joinDay || 0) > 120 ? 5 : 0),
+    firstdays: (a) => (G.state.day - (a.joinDay || 0) <= 21 ? 6 : 0),
+    birthday: (a) => { const t = U.dateParts(G.state.day); return a.dob.d === t.d && a.dob.m === t.m ? 200 : 0; },
+    fans: (a) => (a.fans > 5000 ? 3 : 0),
+    famous: (a) => (a.status === 'debuted' && a.fans > 20000 ? 3 : 0),
+    bored: (a) => (a.status === 'debuted' && G.state.day - (a.lastWorkDay || a.joinDay || 0) > 21 ? 5 : 0),
+    sick: (a) => (a.stats.stamina < 25 ? 4 : 0.6),
+    diet: () => 1,
+    pet: () => 0.7,
+    idea: (a) => (a.stats.improv >= 45 ? 2 : 0),
+    thanks: (a, v, h) => (h >= 4 ? 3 : 0),
+    care: (a, v, h) => (h >= 3 ? 3 : 0),
+    dream: (a, v, h) => (h >= 2 ? 2 : 0.5),
+    study: (a) => (A().age(a) < 20 ? 3 : 0),
+    rumor: (a) => (G.Drama && G.Drama.active(a).length ? 6 : a.fans > 2000 ? 0.5 : 0),
+    friend: (a, v) => (v.friend ? 3 : 0),
+    group: (a, v) => (v.group ? 3 : 0),
+    crush: (a, v, h) => (G.Drama && G.Drama.partnerOf(a) && G.Drama.bond(a, G.Drama.partnerOf(a)) === 'dating' && !a.caughtWith && h >= 3 ? 3 : 0),
+    jealous: (a) => (G.state.artists.length > 2 && a.mood < 60 ? 2 : 0),
+    yearend: () => { const t = U.dateParts(G.state.day); return (t.m === 12 && t.d >= 10) || (t.m === 1 && t.d >= 10) ? 4 : 0; },
+    family: () => 1.5, style: () => 1.2, coach: () => 1.5, night: () => 1.5, broke: () => 0.8, late: () => 1,
+    likes: () => 1.5, dislikes: () => 1, feedback: () => 1.5, rain: () => 1.2,
+    chat: () => 4,
+  };
+  /* Bốc chủ đề và câu, tránh lặp lại chủ đề của hai tin gần nhất và những câu người này từng nhắn */
+  function compose(a, v) {
+    const asked = Ib.thread(a.id).filter((m) => m.who === 'a' && D.INBOX[m.key]);
+    const recent = asked.slice(-2).map((m) => m.key);
+    const h = A().hearts(a.closeness.ceo || 0);
+    let keys;
+    if (a.hospital) keys = [['hospital', 1]];
+    else {
+      keys = Object.keys(TOPICS).filter((k) => D.INBOX[k]).map((k) => [k, TOPICS[k](a, v, h)]).filter(([, w]) => w > 0);
+      const fresh = keys.filter(([k]) => !recent.includes(k));
+      if (fresh.length) keys = fresh;
+    }
+    let r = Math.random() * keys.reduce((t, [, w]) => t + w, 0);
+    const key = (keys.find(([, w]) => (r -= w) < 0) || keys[0])[0];
+    // chỉ dùng câu mà mọi biến trong đó đều có giá trị
+    const all = D.INBOX[key].lines.map((t, i) => i).filter((i) => (D.INBOX[key].lines[i].match(/\{(\w+)\}/g) || []).every((x) => v[x.slice(1, -1)] !== undefined));
+    const used = new Set(asked.filter((m) => m.key === key).map((m) => m.line));
+    const unused = all.filter((i) => !used.has(i));
+    return { key, line: U.pick(unused.length ? unused : all) };
   }
   Ib.daily = function () {
     const s = G.state;
     let n = 0;
     U.shuffle(s.artists.slice()).forEach((a) => {
-      if (n >= D.INBOX_DAILY_MAX || a.hospital) return;
+      if (n >= D.INBOX_DAILY_MAX) return;
       const close = A().hearts(a.closeness.ceo || 0);
-      if (!U.chance(D.INBOX_CHANCE + close * 0.01)) return;
+      const t = U.dateParts(s.day);
+      const bday = a.dob.d === t.d && a.dob.m === t.m;
+      if (!bday && !U.chance(D.INBOX_CHANCE + close * 0.01 + (a.hospital ? 0.2 : 0))) return;
       if (Ib.pending(a.id).length) return; // chưa trả lời thì không nhắn dồn
       const v = vars(a);
-      const key = topic(a, v);
-      const def = D.INBOX[key];
-      const li = U.ri(0, def.lines.length - 1);
-      push({ from: a.id, who: 'a', key, line: li, text: fill(def.lines[li], v), answered: null });
+      const { key, line } = compose(a, v);
+      push({ from: a.id, who: 'a', key, line, text: fill(D.INBOX[key].lines[line], v), names: { friend: v.friend }, answered: null });
       n++;
     });
   };
@@ -77,10 +121,11 @@
     if (r.stamina) a.stats.stamina = U.clamp(a.stats.stamina + r.stamina, 0, 100);
     if (r.close) A().addCloseness(a, 'ceo', r.close);
     if (r.loyalty && a.fandom) a.fandom.loyalty = U.clamp(a.fandom.loyalty + r.loyalty, 0, 100);
-    if (r.diary) A().diary(a, fill(r.diary, { ceo: G.ceoFirst() }));
+    const names = m.names || {};
+    if (r.diary) A().diary(a, fill(r.diary, names));
     push({ from: a.id, who: 'ceo', text: r.label.replace(/^\S+\s/, ''), read: true });
-    const back = r.close > 0 ? U.pick(['Dạ em cảm ơn {ceo} nhiều ạ 🥰', 'Vâng ạ! Em sẽ cố gắng', 'Hihi em biết rồi ạ', 'Cảm ơn {ceo}, em thấy đỡ hơn rồi']) : r.close < 0 ? U.pick(['Dạ…', 'Vâng ạ.', 'Em biết rồi ạ.']) : 'Dạ.';
-    push({ from: a.id, who: 'a', text: fill(back, { ceo: G.ceoFirst() }), read: true, key: 'ack', answered: -1 });
+    const back = r.back || (r.close > 0 ? D.INBOX_BACK.good : r.close < 0 ? D.INBOX_BACK.bad : D.INBOX_BACK.flat);
+    push({ from: a.id, who: 'a', text: fill(U.pick(back), names), read: true, key: 'ack', answered: -1 });
     G.autosave();
     return { ok: true, good: (r.close || 0) >= 0 };
   };
@@ -90,9 +135,9 @@
     const s = G.state;
     if (!Ib.canCheckin(a)) return { ok: false, msg: 'Hôm nay đã hỏi thăm rồi.' };
     a.lastCheckin = s.day;
-    push({ from: a.id, who: 'ceo', text: U.pick(['Hôm nay em thế nào?', 'Ăn uống đầy đủ chưa em?', 'Tập có mệt không em?', 'Có chuyện gì cứ nhắn mình nhé']), read: true });
+    push({ from: a.id, who: 'ceo', text: U.pick(D.INBOX_ASK), read: true });
     const k = a.mood >= 65 && a.stats.stamina >= 40 ? 'good' : a.mood >= 35 ? 'mid' : 'bad';
-    push({ from: a.id, who: 'a', text: fill(U.pick(D.INBOX_CHECKIN[k]), { ceo: G.ceoFirst() }), read: true, key: 'ack', answered: -1 });
+    push({ from: a.id, who: 'a', text: U.pick(D.INBOX_CHECKIN[k]), read: true, key: 'ack', answered: -1 });
     A().addCloseness(a, 'ceo', U.ri(2, 4));
     a.mood = U.clamp(a.mood + 2, 0, 100);
     G.autosave();

@@ -162,7 +162,7 @@
       add(4, X.season[t.m]);
       add(9, D.DIARY_FLAVOR);
     }
-    const vars = { ceo: G.ceoFirst(), company: s.ceo.companyName, like: U.pick(a.likes), dislike: U.pick(a.dislikes), friend: nameOf(friend), mate: nameOf(mate), foe: nameOf(foe), love: nameOf(love), home: a.hometown, n: n.toLocaleString('vi-VN') };
+    const vars = { company: s.ceo.companyName, like: U.pick(a.likes), dislike: U.pick(a.dislikes), friend: nameOf(friend), mate: nameOf(mate), foe: nameOf(foe), love: nameOf(love), home: a.hometown, n: n.toLocaleString('vi-VN') };
     const used = new Set(a.diary.map((e) => e.text));
     const total = pools.reduce((q, [w]) => q + w, 0);
     let text = '';
@@ -183,7 +183,6 @@
       pool = persona.length && U.chance(0.4) ? U.pick(persona) : D.MBTI_TALK[D.MBTI_GROUP(a.mbti)];
     }
     return U.pick(pool)
-      .replace(/\{ceo\}/g, G.state ? G.ceoFirst() : (G.pendingCeo && G.pendingCeo.firstName) || 'sếp')
       .replace(/\{like\}/g, U.pick(a.likes))
       .replace(/\{dislike\}/g, U.pick(a.dislikes));
   };
@@ -209,7 +208,7 @@
     const after = A.hearts(a.closeness[key]);
     if (b) b.closeness[a.id] = a.closeness[key];
     if (after > before && !a.rival) {
-      const who = key === 'ceo' ? G.ceoFirst() : A.name(b || { realName: '?' });
+      const who = key === 'ceo' ? 'sếp' : A.name(b || { realName: '?' });
       A.diary(a, `Đã thân với ${who} hơn rồi: ${after} tim (${A.heartLabel(after)}).`);
       if (key === 'ceo') G.UI && G.UI.toast(`💗 ${A.name(a)} giờ đã ${after} tim với bạn: ${A.heartLabel(after)}`);
     }
@@ -439,7 +438,6 @@
       years: opts.years,
       companyShare: opts.companyShare,
       signature: opts.signature,
-      ceoName: G.ceoFullName(),
     };
     if (opts.noBoost) {
       A.addCloseness(a, 'ceo', 20);

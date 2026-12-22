@@ -81,13 +81,13 @@
   };
 
   D.NPC_TEXT.schedRemind = [
-    '{Boss} ơi, có lịch trình sắp tới mà em chưa thấy trong Lịch. Không xếp vào là tới ngày nghệ sĩ không có mặt đâu ạ.',
-    'Em nhắc {boss} chút: mấy lịch dưới đây đã nhận rồi nhưng chưa có trong Lịch. Đối tác rất ghét chuyện vắng mặt.',
-    'Báo {boss}: sắp tới ngày làm việc rồi mà lịch còn trống. {Boss} xếp giúp em để các bạn đi đúng giờ nha.',
+    'Sếp ơi, có lịch trình sắp tới mà em chưa thấy trong Lịch. Không xếp vào là tới ngày nghệ sĩ không có mặt đâu ạ.',
+    'Em nhắc sếp chút: mấy lịch dưới đây đã nhận rồi nhưng chưa có trong Lịch. Đối tác rất ghét chuyện vắng mặt.',
+    'Báo sếp: sắp tới ngày làm việc rồi mà lịch còn trống. Sếp xếp giúp em để các bạn đi đúng giờ nha.',
   ];
   D.NPC_TEXT.absent = [
-    '{Boss} ơi có chuyện rồi! Lịch không được xếp nên hôm nay nghệ sĩ không có mặt.',
+    'Sếp ơi có chuyện rồi! Lịch không được xếp nên hôm nay nghệ sĩ không có mặt.',
     'Em vừa nhận điện thoại từ đối tác, họ rất bực vì nghệ sĩ của mình vắng mặt.',
-    'Báo cáo {boss}: hôm nay mình lỡ hẹn với đối tác vì lịch chưa được xếp.',
+    'Báo cáo sếp: hôm nay mình lỡ hẹn với đối tác vì lịch chưa được xếp.',
   ];
 })();
