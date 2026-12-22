@@ -80,7 +80,7 @@
       braces: null,   // { until }
       closeness: { ceo: U.ri(5, 40) },
       diary: [],
-      appearance: G.Sprites.randomAppearance(gender),
+      appearance: G.Style.freshen(G.Sprites.randomAppearance(gender), gender, age),
       today: { gains: {}, sessions: 0 },
       lastTalkDay: -1,
       lastGiftDay: -1,

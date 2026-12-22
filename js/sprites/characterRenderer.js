@@ -990,20 +990,82 @@
     return out;
   }
 
+  /* ---------- TÓC MỀM: chuyển màu mượt giữa các lọn, bóng sáng cong trên đỉnh đầu, viền cùng tông tóc ----------
+     mask[y][x] = true ở những ô là tóc; dy = độ lệch đầu so với tư thế đứng */
+  const rgbOf = new Map();
+  const rgb = (h) => { let v = rgbOf.get(h); if (!v) { const n = parseInt(h.slice(1, 7), 16); v = [(n >> 16) & 255, (n >> 8) & 255, n & 255]; rgbOf.set(h, v); } return v; };
+  const hexOf = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const blend = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const LIGHT = [255, 246, 232], DARK = [43, 24, 44], OUT_RGB = [43, 29, 29];
+  const at = (m, x, y) => y >= 0 && y < H && x >= 0 && x < W && m[y][x];
+  function softHair(g, mask, dy = 0, own = 2.6) { // own: càng lớn càng giữ rõ vân tóc (bím tết, xoắn)
+    // lấp răng cưa một điểm ở mép tóc
+    const add = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!g[y][x]) {
+      const n = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(([a, b]) => at(mask, a, b));
+      if (n.length >= 3) add.push([x, y, g[n[0][1]][n[0][0]]]);
+    }
+    add.forEach(([x, y, c]) => { g[y][x] = c; mask[y][x] = true; });
+    const src = g.map((r) => r.slice());
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!mask[y][x]) continue;
+      const me = rgb(src[y][x]); let sum = me.map((v) => v * own), w = own;
+      for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) {
+        if ((!i && !j) || !at(mask, x + i, y + j)) continue;
+        const c = rgb(src[y + j][x + i]), d = Math.abs(c[0] - me[0]) + Math.abs(c[1] - me[1]) + Math.abs(c[2] - me[2]);
+        const k = (i && j ? 0.5 : j ? 1.25 : 0.9) * (d < 190 ? 1 : 0.12); // màu nhuộm khác hẳn nhau thì vẫn tách bạch
+        sum = sum.map((v, q) => v + c[q] * k); w += k;
+      }
+      let c = sum.map((v) => v / w);
+      const Y = y - dy, dx = x - 14.2;
+      if (Y < 13) { const yc = 5.6 + (dx * dx) / 26, k = Math.exp(-(((Y - yc) / 1.25) ** 2)) * Math.max(0, 1 - Math.abs(dx) / 9.5) * (0.82 + 0.18 * Math.sin(x * 2.2)); c = blend(c, LIGHT, 0.34 * k); }
+      if (Y > 9) { const k = 0.085 * Math.sin(x * 2.05 + Math.sin(Y * 0.33) * 1.3); c = blend(c, k > 0 ? LIGHT : DARK, Math.abs(k)); }
+      if (!at(mask, x + 1, y) && !g[y][x + 1]) c = blend(c, DARK, 0.13); else if (!at(mask, x - 1, y) && !g[y][x - 1]) c = blend(c, LIGHT, 0.07);
+      if (!at(mask, x, y - 1)) c = blend(c, LIGHT, 0.06);
+      g[y][x] = hexOf(c);
+    }
+  }
+  /* Viền quanh tóc: cùng tông tóc thay vì nâu đen, góc gãy có điểm mờ để mép tóc tròn hơn */
+  function softEdge(o, g, mask) {
+    const edge = grid();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const inner = g[y][x] === OUT && !mask[y][x];
+      if (!o[y][x] || (g[y][x] && !inner)) continue;
+      const nb = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]], hair = nb.filter(([a, b]) => at(mask, a, b));
+      if (!hair.length) continue;
+      const other = nb.some(([a, b]) => at(g, a, b) && !at(mask, a, b) && g[b][a] !== OUT);
+      const c = hair.map(([a, b]) => rgb(g[b][a])).reduce((q, v) => q.map((t, i) => t + v[i] / hair.length), [0, 0, 0]);
+      o[y][x] = edge[y][x] = hexOf(blend(blend(c, DARK, 0.5), OUT_RGB, other || inner ? 0.45 : 0.12));
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (o[y][x]) continue;
+      const h = at(edge, x - 1, y) || at(edge, x + 1, y), v = at(edge, x, y - 1) || at(edge, x, y + 1);
+      if (h && v) { const c = rgb(h); o[y][x] = `rgba(${c[0]},${c[1]},${c[2]},0.4)`; }
+    }
+  }
+  /* Ô nào đổi sau khi vẽ tóc thì là tóc (trừ bóng da) */
+  const hairDiff = (before, after, skin) => after.map((r, y) => r.map((c, x) => (c && c !== before[y][x] && c !== skin.b && c !== skin.s && c !== skin.l && c[0] === '#' ? c : null)));
+
   function renderProcedural(ctx, ap, expr, frame, blink) {
     const Sk = SKIN[ap.skin] || SKIN[0];
     const Hc = HAIR[ap.hair] || HAIR[0];
     const oy = frame >= 2 ? 1 : 0;
     const g = grid();
     drawHairBack(g, ap, Hc, oy, frame);
+    const back = g.map((r) => r.slice());
     drawLegs(g, ap, Sk);
     drawTorso(g, ap, Sk, oy);
     drawHead(g, Sk, oy);
     drawCollar(g, ap, oy);
     drawFace(g, ap, expr, blink, oy, Sk, Hc);
+    const bare = g.map((r) => r.slice());
     drawHairFront(g, ap, Hc, oy, frame);
+    const front = hairDiff(bare, g, Sk);
     drawAccessory(g, ap, oy, expr);
+    const mask = g.map((r, y) => r.map((c, x) => !!c && (front[y][x] === c || (back[y][x] === c && bare[y][x] === c))));
+    softHair(g, mask, oy);
     const o = outline(g);
+    softEdge(o, g, mask);
     // Bóng đổ phẳng dưới chân
     S(o, 44, [[9, 22], [11, 20]], null);
     for (let x = 9; x <= 22; x++) if (!o[44][x]) o[44][x] = SHADOW;
@@ -1042,16 +1104,20 @@
     return false;
   }
 
+  /* Phần vẽ dùng chung cho js/sprites/lookRenderer.js (các món thêm vẽ theo đúng nét này) */
+  G.SpriteKit = { W, H, SKIN, HAIR, CLOTH, SHOES, EYES, EYE_DARK, SHADOW, GOLD, GOLD_S, STYLE, grid, outline, softHair, softEdge, hairDiff, drawHead, drawFace, drawHairBack, drawHairFront, drawAccessory, drawLegs, drawTorso, drawCollar };
+
   const cache = new Map();
-  function frameCanvas(ap, expr = 'normal', frame = 0, blink = false) {
-    const key = JSON.stringify(ap) + '|' + expr + '|' + frame + '|' + (blink ? 1 : 0);
+  function frameCanvas(ap, expr = 'normal', frame = 0, blink = false, pose = '') {
+    const key = JSON.stringify(ap) + '|' + expr + '|' + frame + '|' + (blink ? 1 : 0) + '|' + pose;
     let c = cache.get(key);
     if (c) return c;
     c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-    if (!renderAseprite(ctx, ap, expr, frame, blink)) renderProcedural(ctx, ap, expr, frame, blink);
+    if (G.LookSprite && G.LookSprite.wants(ap, expr, pose)) G.LookSprite.render(ctx, ap, expr, frame, blink, pose);
+    else if (!renderAseprite(ctx, ap, expr, frame, blink)) renderProcedural(ctx, ap, expr, frame, blink);
     if (cache.size > 600) cache.clear();
     cache.set(key, c);
     return c;

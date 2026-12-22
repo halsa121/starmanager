@@ -197,7 +197,7 @@
   SA.roll = roll;
 
   const entOf = (id) => A().byId(id) || G.Company.group(id);
-  const apOf = (e) => (e && e.appearance) || (e && F().members(e)[0] ? F().members(e)[0].appearance : null);
+  const apOf = (e) => { const a = e && (e.appearance ? e : F().members(e)[0]); return a ? G.Style.dressed(a, 'stage') : null; };
 
   /* ================= CÔNG BỐ THỨ HẠNG TUẦN ================= */
   UI.EVENTS.survivalRank = function (ev, done) {

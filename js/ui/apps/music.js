@@ -89,6 +89,7 @@
           ${g.status !== 'debuted' ? `<button class="btn btn-sm btn-butter col-span-2" data-debut>🎤 Ra mắt nhóm (${U.moneyShort(D.GROUP_DEBUT_COST)})</button>` : ''}
           <button class="btn btn-sm btn-sky" data-auto>✨ Phân vai tự động</button>
           <button class="btn btn-sm btn-mint" data-unit ${Co().canUnit(g) ? '' : 'disabled'}>＋ Lập unit</button>
+          <button class="btn btn-sm btn-lav col-span-2" data-photo>📸 Chụp ảnh nhóm</button>
           <button class="btn btn-sm btn-rose col-span-2" data-disband>Giải tán nhóm</button>
         </div>
         ${Co().canUnit(g) ? '' : ''}
@@ -115,6 +116,7 @@
       const deb = body.querySelector('[data-debut]');
       if (deb) deb.onclick = () => { const r = Co().debutGroup(g); UI.toast((r.ok ? '🎉 ' : '') + r.msg, r.ok ? 'ok' : 'warn'); render(); G.Office.updateClock(); };
       body.querySelector('[data-auto]').onclick = () => { Co().autoRoles(g); G.autosave(); render(); };
+      body.querySelector('[data-photo]').onclick = () => G.PhotoUI.open({ people: ms, ent: g });
       body.querySelector('[data-unit]').onclick = () => unitForm(g, render);
       body.querySelectorAll('[data-delu]').forEach((b) => (b.onclick = () => { Co().removeUnit(g, b.dataset.delu); render(); }));
       body.querySelector('[data-disband]').onclick = async () => {

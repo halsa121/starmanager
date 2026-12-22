@@ -492,3 +492,33 @@
 .award-head-melody { background: #FFD0DF; } .award-head-youth { background: #BFEBF7; } .award-head-star { background: #E0D4FF; }
 .award-head-kite { background: #FBE7A0; } .award-head-redscreen { background: #FFC4C4; } .award-head-dragon { background: #C9EBC4; }
 .award-head-lotus { background: #D5F3E3; } .award-head-bee { background: #FFD9A3; } .award-head-globe { background: #E3F2FA; } .award-head-phoenix { background: #FFC79A; }
+
+/* Phòng tạo hình và phòng chụp ảnh: xem trước giữ nguyên chỗ, danh sách mẫu cuộn bên cạnh (điện thoại: xem trước nằm trên) */
+.studio > .style-stage { position: sticky; top: -12px; z-index: 4; padding: 4px 0 6px; background: var(--cream); }
+.studio > .style-stage > [data-room] { max-width: 264px; margin-inline: auto; background: #EAF6FF; }
+.studio.is-photo > .style-stage > [data-room] { max-width: 420px; }
+.studio > .sticky { bottom: -12px !important; padding-bottom: 12px !important; margin-bottom: -12px; }
+.studio .style-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; padding: 2px 2px 8px; }
+.studio .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; padding: 2px 2px 8px; }
+.style-item { display: flex; flex-direction: column; align-items: center; gap: 2px; overflow: hidden; border: 2px solid var(--ink); border-radius: 10px; background: #fff; padding: 4px 4px 5px; font-size: 12px; font-weight: 700; line-height: 1.15; text-align: center; }
+.style-item canvas.full { width: 64px; height: 96px; }
+.style-item canvas.head { width: 56px; height: 56px; }
+.style-item canvas.feet { width: 70px; height: 40px; }
+.photo-grid .style-item canvas, .photo-grid .photo-ph { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: #EAF6FF; }
+.style-item[aria-pressed="true"] { background: var(--butter); box-shadow: inset 0 0 0 2px var(--ink); }
+.style-item:disabled { opacity: .7; }
+.style-item canvas { image-rendering: pixelated; }
+.style-hue { width: 100%; height: 30px; border: 2px solid var(--ink); border-radius: 7px; }
+.style-dot { width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 8px; }
+.style-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+@media (hover: hover) { .style-item:not(:disabled):hover { background: #FFF6DF; } .style-item[aria-pressed="true"]:hover { background: var(--butter); } }
+@media (min-width: 760px) and (min-aspect-ratio: 4/3) {
+  .game-shell .studio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-rows: repeat(4, auto) 1fr auto; column-gap: 16px; min-height: calc(var(--sh) * .92 - 96px); }
+  .game-shell .studio.is-photo { grid-template-rows: auto 1fr auto; }
+  .game-shell .studio.is-photo { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .game-shell .studio > .style-stage { grid-column: 1; grid-row: 1 / -1; align-self: start; top: 0; }
+  .game-shell .studio > .style-stage > [data-room] { max-width: min(400px, calc((var(--sh) * .92 - 190px) * 1.33)); }
+  .game-shell .studio.is-photo > .style-stage > [data-room] { max-width: min(640px, calc((var(--sh) * .92 - 150px) * 1.77)); }
+  .game-shell .studio > :not(.style-stage) { grid-column: 2; min-width: 0; }
+  .game-shell .studio > :nth-child(2) { margin-top: 0; }
+}

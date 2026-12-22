@@ -67,7 +67,7 @@
     const [envD, envC, envS] = art.env;
     const confetti = [];
     let t = 0, alive = true, burst = 0, env = 0, cup = 0;
-    const sprites = people.map((a, i) => ({ id: a.id, ap: a.appearance, x: -20 - i * 26, home: 40 + i * 24, target: 40 + i * 24 }));
+    const sprites = people.map((a, i) => ({ id: a.id, ap: G.Style.dressed(a, 'gala'), x: -20 - i * 26, home: 40 + i * 24, target: 40 + i * 24 }));
     let speaker = null;
     const frames = sprites.map((sp) => G.Sprites.frameCanvas(sp.ap, 'joy', 0, false));
     const cupY = () => 25 + Math.max(0, cup - 80) * 0.4;
@@ -155,7 +155,7 @@
         env = 0; cup = 0; speaker = null;
         if (a) {
           speaker = sprites.find((x) => x.id === a.id);
-          if (!speaker) { speaker = { id: a.id, ap: a.appearance, x: -34, home: -34 }; sprites.push(speaker); frames.push(G.Sprites.frameCanvas(a.appearance, 'joy', 0, false)); }
+          if (!speaker) { speaker = { id: a.id, ap: G.Style.dressed(a, 'gala'), x: -34, home: -34 }; sprites.push(speaker); frames.push(G.Sprites.frameCanvas(speaker.ap, 'joy', 0, false)); }
         }
         const spots = [44, 134, 20, 158, -4];
         let n = 0;

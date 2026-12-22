@@ -71,6 +71,8 @@
             : `<button class="btn btn-sm flex-col gap-0 py-1.5 btn-butter" data-act="contract"><span class="text-base">📜</span>Hợp đồng</button>`}
         </div>
         <div class="grid grid-cols-2 gap-2 border-b-[3px] border-ink bg-cream px-3 py-2">
+          <button class="btn btn-sm btn-lav" data-act="style">👗 Tạo hình</button>
+          <button class="btn btn-sm btn-sky" data-act="photo">📸 Chụp ảnh</button>
           <button class="btn btn-sm ${a.account ? 'btn-mint' : ''}" data-act="account" aria-pressed="${a.account}" title="Cho phép nghệ sĩ mở tài khoản Phở bò riêng">📱 Tài khoản riêng: ${a.account ? 'Cho phép' : 'Hạn chế'}</button>
           <button class="btn btn-sm btn-rose" data-act="fire">🚪 Cho thôi việc</button>
         </div>`;
@@ -293,6 +295,10 @@
         G.autosave();
         G.Office.updateClock();
         say(A().line(a, 'gift'));
+      } else if (act === 'style') {
+        G.StyleUI.open(a, (ok) => { if (ok) setJoy(); render(); });
+      } else if (act === 'photo') {
+        G.PhotoUI.open({ people: [a], ent: a });
       } else if (act === 'care') {
         P.openCare(a, () => render());
       } else if (act === 'debut') {

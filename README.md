@@ -35,9 +35,14 @@ js/
   core/state.js               ← trạng thái game, lưu/tải LocalStorage
   data/gameData.js            ← dữ liệu: tài năng, hoạt động, phòng, thoại
   data/awardData.js           ← 4 lễ trao giải mới, chu kỳ, điều kiện xét giải và độ khó của cả 10 lễ
+  data/lookData.js            ← danh mục tủ đồ (id lưu trong bản lưu, tên tiếng Việt, cách vẽ)
+  data/sceneData.js           ← danh mục phông nền
   data/nameData.js            ← tên và quê quán (Việt Nam, Hàn, Nhật, Thái, Trung, Mỹ)
   sprites/aseprite.js         ← nạp PNG Aseprite theo manifest
   sprites/characterRenderer.js← nhân vật chibi pixel 32×48 (dự phòng) + hoạt ảnh thở/chớp mắt
+  sprites/lookRenderer.js     ← tóc, quần áo, phụ kiện, dáng, biểu cảm trong tủ đồ (cùng nét 32×48)
+  sprites/backdropRenderer.js ← 145 phông nền chụp ảnh 224×126
+  sprites/photoRenderer.js    ← 25 đội hình và ghép ảnh chụp
   sprites/roomRenderer.js     ← 6 phòng công ty 288×192; phòng CEO, phòng nghỉ đổi theo cấp công ty, phòng tập đổi theo cấp thiết bị
   sprites/streetRenderer.js   ← con phố có xe và người qua lại, mặt tiền trụ sở 10 cấp
   sprites/buildingRenderer.js ← bản đồ công ty: tầng hầm nhìn từ trên xuống, từ cấp 3 là mặt cắt dọc

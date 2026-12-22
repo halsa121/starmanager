@@ -30,6 +30,7 @@
   const fdColor = (e) => (e.fandom ? (D.FANDOM_COLORS.find((c) => c.key === e.fandom.color) || {}).hex : null);
 
   /* ================= PHỞ BÒ ================= */
+  let phoPhoto = null;
   let phoTab = 'feed', phoAuthor = null, phoType = 'daily', phoFilter = 'all';
   const isMine = (p) => p.ref.type === 'artist' || p.ref.type === 'group';
   const ago = (p) => {
@@ -85,7 +86,7 @@
             <p class="text-[10px] font-bold text-ink/50">@${U.esc(F().name(e).toLowerCase().replace(/\s+/g, ''))} · ${ago(p)} · ${typ.icon} ${typ.name}${p.auto ? ' · tài khoản riêng' : ''}</p></div>`}
         </div>
         <p class="px-2.5 py-1.5 text-[13px] font-semibold leading-snug">${G.AwardArt.bold(p.text)}</p>
-        <div class="relative mx-2.5 flex h-[120px] items-end justify-center overflow-hidden rounded-xl border-2 border-ink" style="background:${col || '#FFE6DF'}" data-pic></div>
+        <div class="relative mx-2.5 overflow-hidden rounded-xl border-2 border-ink" style="background:${col || '#FFE6DF'}" data-pic></div>
         <div class="flex items-center gap-4 px-2.5 py-2 text-[12px] font-extrabold">
           <span>❤️ ${G.Fans.fmt(live.likes)}</span><span>🔁 ${G.Fans.fmt(live.shares)}</span><span>💬 ${G.Fans.fmt(live.comments)}</span>
           ${live.k < 1 ? '<span class="ml-auto text-[10px] font-bold text-ink/40">đang lan tỏa…</span>' : ''}
@@ -102,13 +103,10 @@
       if (e.kind === 'agency') { const st = p.star && G.Rivals.artist(p.star); shown = st && G.Rivals.isPublic(st) ? [st] : G.Rivals.publicRoster(e).slice(0, 3); }
       else if (e.kind === 'page') { const ab = p.about && F().entity(p.about); shown = ab ? F().members(ab) : []; }
       else shown = F().members(e);
-      if (!shown.length) pic.appendChild(U.el(`<span class="mb-6 text-5xl">${e.icon || '📢'}</span>`));
-      shown.slice(0, 5).forEach((mm) => {
-        const c = document.createElement('canvas');
-        c.width = 32; c.height = 48; c.style.width = '64px'; c.style.height = '96px'; c.className = 'pixelated -mx-2';
-        G.Sprites.drawTo(c, mm.appearance, p.type === 'gossip' ? 'sad' : p.type === 'thanks' || p.type === 'publicize' || p.type === 'fansite' ? 'joy' : 'happy', 0, false);
-        pic.appendChild(c);
-      });
+      shown = shown.filter(Boolean);
+      const own = p.photo && G.Photo.people(p.photo).length;
+      if (own || shown.length) pic.appendChild(G.PhotoUI.still(own ? p.photo : G.Photo.auto(p, shown)));
+      else pic.appendChild(U.el(`<span class="flex h-[110px] items-center justify-center text-5xl">${e.icon || '📢'}</span>`));
       host.appendChild(card);
     });
   }
@@ -198,13 +196,14 @@
         <button class="chip-select px-2 py-0.5 text-[11px]" data-suggest>🎲 Gợi ý</button></div>
       <textarea class="field h-20 resize-none py-1.5 text-xs" id="phoText" maxlength="240" placeholder="Ví dụ: Hôm nay ${U.esc(F().name(e))} tập tới tối muộn…"></textarea>
       
+      <div class="mt-2 flex items-center gap-2" data-photo></div>
       <p class="field-error hidden" data-err></p>
       <button class="btn btn-peach mt-2 w-full" data-post>Đăng lên Phở bò</button>`;
     host.querySelectorAll('[data-pub]').forEach((b) => (b.onclick = () => { phoAuthor = b.dataset.pub; phoType = 'publicize'; Ph.refresh(); }));
     const info = host.querySelector('[data-coinfo]');
     info.appendChild(Apps.coAvatar(28));
     info.appendChild(U.el(`<p class="min-w-0 text-[11px] font-bold leading-tight text-ink/70">Đăng trên trang chính thức <b class="text-ink">${U.esc(s.ceo.companyName)} ✔</b></p>`));
-    host.querySelector('#phoAuthor').onchange = (ev) => { phoAuthor = ev.target.value; Ph.refresh(); };
+    host.querySelector('#phoAuthor').onchange = (ev) => { phoAuthor = ev.target.value; phoPhoto = null; Ph.refresh(); };
     const types = host.querySelector('[data-types]');
     if (!G.Social.canPost(e, phoType).ok) phoType = D.POST_KEYS.find((k) => G.Social.canPost(e, k).ok) || phoType;
     D.POST_KEYS.forEach((k) => {
@@ -213,18 +212,33 @@
       b.onclick = () => { phoType = k; Ph.refresh(); };
       types.appendChild(b);
     });
+    const box = host.querySelector('[data-photo]');
+    const drawPhoto = () => {
+      box.innerHTML = phoPhoto ? '<span class="w-[128px] shrink-0 overflow-hidden rounded-lg border-2 border-ink" data-th></span><button class="btn btn-sm" data-pick>📸 Chụp lại</button><button class="btn btn-sm" data-nopic>✕ Bỏ ảnh</button>' : '<button class="btn btn-sm btn-sky w-full" data-pick>📸 Chụp ảnh cho bài này</button>';
+      if (phoPhoto) { box.querySelector('[data-th]').appendChild(G.PhotoUI.still(phoPhoto)); box.querySelector('[data-nopic]').onclick = () => { phoPhoto = null; drawPhoto(); }; }
+      box.querySelector('[data-pick]').onclick = () => G.PhotoUI.open({ people: F().members(e), ent: e, photo: phoPhoto, onUse: (x) => { phoPhoto = x; drawPhoto(); } });
+    };
+    drawPhoto();
     let sug = null;
     host.querySelector('[data-suggest]').onclick = () => { const ta = host.querySelector('#phoText'); sug = G.Social.suggestCo(e, phoType, ta.value); ta.value = sug.t; };
     host.querySelector('[data-post]').onclick = () => {
       const r = G.Social.post(e, phoType, host.querySelector('#phoText').value, sug ? { key: sug.k, keyText: sug.t, ctx: sug.ctx } : {});
       const err = host.querySelector('[data-err]');
       if (!r.ok) { err.textContent = r.msg; err.classList.remove('hidden'); return; }
+      if (phoPhoto) { r.post.photo = phoPhoto; phoPhoto = null; G.autosave(); }
       UI.toast('🍜 ' + r.msg, 'ok');
       if (r.effect) UI.toast(r.effect, 'ok');
       phoTab = 'feed';
       Ph.refresh();
     };
   }
+
+  /* Mở trang đăng bài với ảnh vừa chụp */
+  Apps.composeWith = function (e, photo) {
+    phoAuthor = e.id; phoPhoto = photo; phoTab = 'new';
+    phoType = D.POST_KEYS.find((k) => k === 'daily' && G.Social.canPost(e, k).ok) || 'publicize';
+    Ph.open('pho');
+  };
 
   Ph.register('pho', {
     label: 'Phở bò', icon: 'pho', bg: 'bg-peach', title: 'Phở bò', headBg: 'bg-[#FFB38A]', render: pho,
