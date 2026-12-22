@@ -52,6 +52,7 @@
       const card = U.el(`<div class="px-card-flat bg-white p-2">
         <div class="flex items-center gap-2"><span data-av></span>
           <div class="min-w-0 flex-1"><p class="truncate text-xs font-extrabold">${U.esc(a.realName)}</p>
+          <p class="text-[11px] font-extrabold">${G.Career.icon(a)} ${G.Career.role(a)}</p>
           <p class="text-[10px] font-bold text-ink/60">${A().age(a)} tuổi · ${a.gender} · ${U.esc(a.nationality)}</p>
           <div class="mt-0.5 flex flex-wrap gap-1">${statChips(a)}</div>
           ${a.talents.length ? `<p class="mt-0.5 text-[10px] font-bold text-[#7C5CFF]">✦ ${a.talents.map((t) => D.TALENTS[t].name).join(', ')}</p>` : ''}</div></div>
@@ -180,7 +181,8 @@
     (s.recruit.artists || []).forEach((a) => {
       const card = U.el(`<div class="px-card-flat bg-white p-2">
         <div class="flex items-center gap-2"><span data-av></span>
-          <div class="min-w-0 flex-1"><p class="truncate text-xs font-extrabold">${U.esc(a.realName)} <span class="chip bg-butter">${CAREER[a.career]}</span></p>
+          <div class="min-w-0 flex-1"><p class="truncate text-xs font-extrabold">${U.esc(a.realName)}</p>
+          <p class="text-[11px] font-extrabold">${U.esc(G.Career.line(a))}</p>
           <p class="text-[10px] font-bold text-ink/60">${A().age(a)} tuổi · ${a.gender} · ${G.Fans.fmt(a.fans)} fan · DT ${a.reputation}</p>
           <p class="text-[10px] font-bold text-ink/50">${U.esc(a.freeReason)} ${U.esc(a.prevAgency)}</p>
           <div class="mt-0.5 flex flex-wrap gap-1">${statChips(a)}</div></div></div>

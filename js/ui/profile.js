@@ -44,7 +44,7 @@
               <div class="speech mb-3 text-[13px]" aria-live="polite">${U.esc(speech)}</div>
               <p class="truncate text-lg font-extrabold leading-tight">${U.esc(A().name(a))}</p>
               ${a.stageName ? `<p class="truncate text-[11px] font-bold text-ink/60">Tên thật: ${U.esc(a.realName)}</p>` : ''}
-              <div class="mt-1 flex flex-wrap gap-1">${UI.statusBadge(a)}${preview ? '' : G.Eval.badge(a, true)}${a.lineup && a.status === 'trainee' ? '<span class="chip bg-butter">★ Đội hình dự bị</span>' : ''}${a.titles.map((t) => `<span class="chip bg-butter" title="${D.titleHow(t)}">🏆 ${D.MAX_TITLES[t]}</span>`).join('')}</div>
+              <div class="mt-1 flex flex-wrap gap-1">${UI.statusBadge(a)}${G.Career.debutText(a) === 'Chưa debut' ? '' : `<span class="chip bg-white">📅 ${G.Career.debutText(a)}</span>`}${preview ? '' : G.Eval.badge(a, true)}${a.lineup && a.status === 'trainee' ? '<span class="chip bg-butter">★ Đội hình dự bị</span>' : ''}${a.titles.map((t) => `<span class="chip bg-butter" title="${D.titleHow(t)}">🏆 ${D.MAX_TITLES[t]}</span>`).join('')}</div>
               ${preview ? '' : `<div class="mt-2">
                 <p class="text-[10px] font-extrabold uppercase text-ink/60">Thân thiết với Chủ tịch</p>
                 <div class="flex flex-wrap items-center gap-x-1">${UI.hearts(ceoPts)}<span class="whitespace-nowrap text-[11px] font-bold text-ink/70">${A().heartLabel(hearts)}</span></div>
@@ -114,6 +114,7 @@
           ${notes.length ? `<div class="mb-2 rounded-lg border-2 border-ink bg-[#FFF0F1] px-2 py-1.5 text-xs font-bold">${notes.join('<br/>')}</div>` : ''}
           ${row('Tên thật', U.esc(a.realName))}
           ${row('Nghệ danh', stageVal)}
+          ${roleRows()}
           ${row('Tuổi', `${age} tuổi · ${a.gender} · ${dob}`)}
           ${row('Quốc tịch', `${U.esc(a.nationality)} · ${U.esc(a.hometown)}`)}
           ${row('Chiều cao', `${a.height} cm · ${String(a.weight).replace('.', ',')} kg`)}
@@ -133,6 +134,14 @@
         </div>`;
     }
 
+    /* Nghề (ca sĩ, diễn viên, thành viên nhóm nào) và ngày debut: luôn nằm đầu hồ sơ */
+    function roleRows() {
+      const out = [];
+      out.push(row(G.Career.isPro(a) ? 'Nghề' : 'Hướng hoạt động', `<b>${G.Career.icon(a)} ${U.esc(G.Career.role(a).replace(/^Hướng (.)/, (m, c) => c.toUpperCase()))}</b>${A().age(a, day) < 18 ? ' · <span class="text-ink/60">Diễn viên nhí khi đóng phim</span>' : ''}`));
+      out.push(row('Ngày debut', G.Career.debutRow(a)));
+      return out.join('');
+    }
+
     /* Lịch sử đánh giá thực tập sinh, kỷ niệm debut, giải nghệ */
     function evalRow() {
       const g = a.grade, out = [];
@@ -141,7 +150,7 @@
         out.push(row('Đánh giá', `${g ? `<span class="flex flex-wrap items-center gap-1">${g.hist.map((h) => G.V5UI.classBadge(h.cls)).join('')}<span>Lớp ${g.cls}: ${D.CLASS_INFO[g.cls].name}</span></span>` : 'Chưa dự kỳ nào'}<span class="block">Trung bình 5 chỉ số: <b>${G.Eval.fmt(G.Eval.score(a))}</b></span><span class="note">Lớp tính theo trung bình cộng của thanh nhạc, vũ đạo, diễn xuất, ứng biến và ngoại hình: ${G.Eval.rule()}. ${nc ? `Bạn ấy cần thêm ${G.Eval.fmt(nc.need)} điểm trung bình để đủ lớp ${nc.cls}.` : 'Bạn ấy đã đủ điểm lớp A.'}</span>${nx ? `<span class="block text-[11px] text-ink/55">Kỳ tới: ${U.fmtDate(nx)}</span>` : ''}`));
       }
       const an = a.status === 'debuted' ? G.Anniversary.next(a) : null;
-      if (an != null) out.push(row('Ngày debut', `Kỷ niệm ${G.Anniversary.years(a, an)} năm vào ${U.fmtDate(an)}`));
+      if (an != null) out.push(row('Kỷ niệm', `Tròn ${G.Anniversary.years(a, an)} năm ra mắt vào ${U.fmtDate(an)}`));
       if (G.V5UI.canTalkRetire(a)) out.push(row('Tương lai', `<button class="chip bg-cream" data-act="retire">🎓 Bàn chuyện giải nghệ</button>`));
       return out.join('');
     }
@@ -149,8 +158,6 @@
     /* Thông tin V2: hướng hoạt động, công khai, nhóm/unit/vai trò, quản lý, ký túc xá, công việc */
     function v2Rows() {
       const out = [];
-      const CAREER = G.Apps.CAREER;
-      out.push(row('Hướng hoạt động', `${CAREER[a.career] || 'Ca sĩ'}${A().age(a, day) < 18 ? ' · <span class="text-ink/60">Diễn viên nhí khi đóng phim</span>' : ''}`));
       if (a.status !== 'debuted') out.push(row('Công khai', a.publicized ? '<span class="chip bg-mint">🌱 Đã công khai</span>' : '<span class="text-ink/50">Chưa công khai<span class="note">Đăng bài trên Phở bò để công khai thực tập sinh.</span></span>'));
       if (preview) return out.join('') + (G.V4UI ? G.V4UI.familyRow(a, row) : '');
       const g = G.Company.groupOf(a);
@@ -212,6 +219,7 @@
           <span data-avatar="${o.id}" data-size="40" class="rounded-md bg-cream"></span>
           <div class="min-w-0 flex-1"><p class="truncate text-sm font-extrabold">${U.esc(A().name(o))}${sub ? ` <span class="text-[10px] font-bold text-ink/50">${U.esc(sub)}</span>` : ''}</p>
           <div class="flex flex-wrap items-center gap-1">${UI.hearts(pts, true)}<span class="text-[11px] font-bold text-ink/70">${bond === 'married' ? 'Vợ chồng 💍' : bond === 'dating' && (a.caughtWith || o.caughtWith || a.status === 'debuted') ? 'Đang hẹn hò 💕' : bond === 'dislike' ? 'Không ưa nhau 😤' : A().heartLabel(A().hearts(pts), a, o)}</span>${G.V4UI ? G.V4UI.familyChip(a, o) : ''}</div>
+          ${o.outside ? '' : `<p class="text-[11px] font-bold text-ink/65">${U.esc(G.Career.line(o))}</p>`}
           ${o.rival && G.Acq ? `<p class="text-[10px] font-bold text-ink/55">🤝 ${U.esc(G.Acq.reason(a, o))}</p>` : ''}
           ${lang ? '' : '<p class="text-[10px] font-bold text-[#5F86BF]">🌐 Không chung ngôn ngữ<span class="note">Hai người không chung ngôn ngữ chỉ thân tới 2 tim. Cho đi học ngoại ngữ để thân hơn.</span></p>'}</div>
           ${G.Family && G.Family.tag(a, o) && !['exspouse'].includes(G.Family.tag(a, o)) ? `<button class="btn btn-sm shrink-0 px-2 text-[11px]" data-visit="${o.id}" title="Về thăm nhà cùng nhau (2 triệu, mỗi tháng một lần)">🏠 Thăm nhà</button>` : ''}

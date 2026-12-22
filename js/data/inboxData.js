@@ -55,7 +55,7 @@
       lines: ['Sếp ơi, bao giờ em mới được ra mắt ạ? 🥺', 'Em tập lâu rồi, em có làm gì chưa tốt không ạ?', 'Bạn cùng lứa với em ở công ty khác ra mắt rồi…'],
       replies: [
         { label: '🌱 Sắp rồi, công ty đang chuẩn bị kỹ cho em', mood: 8, close: 6, diary: 'Sếp nói em sắp được ra mắt rồi!' },
-        { label: '📈 Cố lên thêm phần nhảy và hát nhé', mood: 2, close: 3, diary: 'Sếp dặn em luyện thêm.' },
+        { label: '📈 Sắp tới rồi, luyện thêm một chút nữa nhé', mood: 2, close: 3, diary: 'Sếp dặn em luyện thêm.' },
         { label: '⏳ Chưa đến lúc đâu', mood: -6, close: -3, diary: 'Hỏi chuyện ra mắt mà vẫn chưa có câu trả lời.' },
       ],
     },

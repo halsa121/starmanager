@@ -63,19 +63,19 @@
   Setup.showTitle = function () {
     const has = G.hasSave();
     screen().innerHTML = `
-      <div class="flex h-full flex-col items-center justify-between overflow-y-auto bg-cream px-6 py-8">
-        <div class="w-full text-center">
+      <div class="title-screen">
+        <div class="w-full shrink-0 text-center">
           <p class="font-pixel text-[16px] tracking-widest text-ink/60">MÔ PHỎNG CÔNG TY GIẢI TRÍ</p>
-          <h1 class="font-pixel mt-2 text-[52px] leading-[0.9] text-ink" style="text-shadow:3px 3px 0 #FFD6CC">Ươm Mầm<br/>Ngôi Sao</h1>
-          <p class="mt-3 text-sm font-semibold text-ink/70" id="titleLine" style="text-wrap:balance">${U.esc(titleLine(has))}</p>
+          <h1 class="title-name font-pixel">Ươm Mầm <span>Ngôi Sao</span></h1>
+          <p class="title-line text-sm font-semibold text-ink/70" id="titleLine" style="text-wrap:balance">${U.esc(titleLine(has))}</p>
         </div>
-        <div class="title-stage relative my-6 w-full">
+        <div class="title-stage">
           <div class="px-card relative overflow-hidden bg-peach">
             <canvas id="titleRoom" class="block w-full"></canvas>
-            <div id="titleParade" class="absolute inset-x-0 bottom-[6%] flex items-end justify-center gap-1"></div>
+            <div id="titleParade" class="absolute inset-x-0 bottom-[6%] flex h-[42%] items-end justify-center gap-1"></div>
           </div>
         </div>
-        <div class="flex w-full flex-col gap-3">
+        <div class="title-actions">
           ${has ? '<button class="btn btn-mint w-full py-3 text-base" id="btnContinue">▶ Chơi tiếp</button>' : ''}
           <button class="btn ${has ? '' : 'btn-peach'} w-full py-3 text-base" id="btnNew">${has ? 'Chơi lại từ đầu' : '★ Bắt đầu'}</button>
         </div>
@@ -198,6 +198,7 @@
                 <p class="text-[11px] font-bold text-ink/70">${G.Artists.age(a, 0)} tuổi · ${a.gender}</p>
                 <p class="truncate text-[11px] font-semibold text-ink/60">${U.esc(a.hometown)}</p>
                 <p class="text-[11px] font-semibold text-ink/60">${a.mbti}</p>
+                <p class="text-[11px] font-extrabold">${G.Career.icon(a)} ${G.Career.name(a)}</p>
               </div>
             </div>
             <div class="pointer-events-none relative z-10 mt-2 flex min-h-[22px] flex-wrap gap-1">

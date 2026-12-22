@@ -62,7 +62,7 @@
       const fresh = intents.filter((i) => !out.some((c) => c.i === i));
       const i = (fresh.length ? fresh : intents)[0];
       if (!i) return false;
-      const t = U.pick(src[i].filter((x) => !used.has(x)));
+      const t = U.pick(G.Career.only(e, src[i].filter((x) => !used.has(x))));
       used.add(t);
       out.push(Cm.make(G.Social.fill(t, e, p.ctx), null, { i, k }));
       return true;
@@ -94,7 +94,7 @@
     if (n <= 0) return [];
     if (p.k && D.CO_CMT[p.k]) {
       const out = buildKeyed(e, p, n);
-      if (total > 5 && (e.anti || 0) > (e.fans || 0) * 0.08) out.push(Cm.make(G.Social.fill(U.pick(C.anti), e), null, { anti: true }));
+      if (total > 5 && (e.anti || 0) > (e.fans || 0) * 0.08) out.push(Cm.make(G.Social.fill(U.pick(G.Career.only(e, C.anti)), e), null, { anti: true }));
       Cm.threads(e, out);
       return out;
     }
@@ -102,7 +102,7 @@
     if (p.type === 'publicize') topics = topics.filter((k) => k !== 'release' && k !== 'practice');
     const pop = likes > 2000 ? C.high : likes > 80 ? C.mid : C.low;
     const texts = [];
-    const add = (pool) => { const cands = pool.filter((x) => !texts.includes(x)); if (cands.length) texts.push(U.pick(cands)); };
+    const add = (pool) => { const cands = G.Career.only(e, pool.filter((x) => !texts.includes(x))); if (cands.length) texts.push(U.pick(cands)); };
     // 1–2 bình luận đúng chủ đề nội dung, 1 bình luận theo loại bài, còn lại theo độ nổi tiếng
     if (topics.length) {
       add(topicPool(U.pick(topics.slice(0, 2))));
@@ -112,7 +112,7 @@
     while (texts.length < n) { const before = texts.length; add(pop); if (texts.length === before) break; }
     const out = U.shuffle(texts.slice(0, n)).map((t) => { const f = G.Social.fill(t, e); return Cm.make(f, null, { i: Cm.intent(f) }); });
     // Antifan chen vào khi anti đông
-    if (total > 5 && (e.anti || 0) > (e.fans || 0) * 0.08) out.push(Cm.make(G.Social.fill(U.pick(C.anti), e), null, { anti: true }));
+    if (total > 5 && (e.anti || 0) > (e.fans || 0) * 0.08) out.push(Cm.make(G.Social.fill(U.pick(G.Career.only(e, C.anti)), e), null, { anti: true }));
     Cm.threads(e, out);
     return out;
   }

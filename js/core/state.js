@@ -105,7 +105,8 @@
     if (G.Music5) G.Music5.migrate(s);
     if (G.Eval) G.Eval.regrade(s);
     if (G.Rivals && !s.rivals.length) G.Rivals.init(s);
-    if (G.Style) [s.artists, s.rivalArtists, s.exArtists, s.candidates, s.recruit.trainees, s.recruit.artists].forEach((list) => (Array.isArray(list) ? list : []).forEach((p) => { G.Style.sync(p); if (p && p.stats) G.Artists.talentTop(p, true); }));
+    if (G.Style) [s.artists, s.rivalArtists, s.exArtists, s.candidates, s.recruit.trainees, s.recruit.artists].forEach((list) => (Array.isArray(list) ? list : []).forEach((p) => { G.Style.sync(p); if (p && p.stats) { G.Career.migrate(p, s.day); G.Artists.talentTop(p, true); } }));
+    G.Career.setup(s);
     return s;
   };
   G.migrateArtist = function (a) {
@@ -117,8 +118,8 @@
     a.anti = a.anti || 0;
     a.fans = a.fanCasual + a.fanCore;
     if (a.publicized === undefined) a.publicized = a.status === 'debuted';
-    a.career = a.career || 'singer';
     a.groupId = a.groupId || null;
+    G.Career.migrate(a, G.state ? G.state.day : 0);
     a.lastWorkDay = a.lastWorkDay ?? -999;
     a.fandom = a.fandom || null;
     a.bonds = a.bonds || {};

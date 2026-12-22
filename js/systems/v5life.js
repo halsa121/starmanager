@@ -293,7 +293,7 @@
   Lg.retire = function (a, role) {
     const s = G.state;
     const name = A().name(a), score = Lg.score(a), k = score / 100;
-    const rec = { id: a.id, name, realName: a.realName, gender: a.gender, day: s.day, years: Math.max(0, Math.round(Lg.years(a) * 10) / 10), rep: a.reputation, fans: a.fans, trophies: (a.trophies || []).slice(), score, role: role || null, appearance: JSON.parse(JSON.stringify(a.appearance)) };
+    const rec = { id: a.id, name, realName: a.realName, gender: a.gender, day: s.day, career: G.Career.role(a), debutDay: G.Career.debutDay(a), years: Math.max(0, Math.round(Lg.years(a) * 10) / 10), rep: a.reputation, fans: a.fans, trophies: (a.trophies || []).slice(), score, role: role || null, appearance: JSON.parse(JSON.stringify(a.appearance)) };
     if (Lg.married(a)) rec.married = A().name(G.Drama.partnerOf(a));
     const stat = D.TRAINER_STATS.slice().sort((x, y) => a.stats[y] - a.stats[x])[0];
     G.Social.news({ title: `${name} chính thức giải nghệ${rec.years >= 1 ? ` sau ${Math.round(rec.years)} năm sự nghiệp` : ''}`, body: role ? `${name} sẽ ở lại ${s.ceo.companyName} trong vai trò ${D.LEGACY_ROLES[role].name.toLowerCase()}.` : 'Người hâm mộ gửi lời tạm biệt và cảm ơn những sân khấu đã qua.', heat: 58 + Math.min(35, a.fans / 6000), tag: 'Tin nóng', ref: F().ref(a), force: true });

@@ -75,6 +75,8 @@
     chat: () => 4,
   };
   /* Bốc chủ đề và câu, tránh lặp lại chủ đề của hai tin gần nhất và những câu người này từng nhắn */
+  /* Bỏ câu không hợp nghề (diễn viên không khoe nốt cao, album…) */
+  const fitting = (a, key, idx) => { const ok = idx.filter((i) => G.Career.fits(a, D.INBOX[key].lines[i])); return ok.length ? ok : idx; };
   function compose(a, v) {
     const asked = Ib.thread(a.id).filter((m) => m.who === 'a' && D.INBOX[m.key]);
     const recent = asked.slice(-2).map((m) => m.key);
@@ -89,7 +91,7 @@
     let r = Math.random() * keys.reduce((t, [, w]) => t + w, 0);
     const key = (keys.find(([, w]) => (r -= w) < 0) || keys[0])[0];
     // chỉ dùng câu mà mọi biến trong đó đều có giá trị
-    const all = D.INBOX[key].lines.map((t, i) => i).filter((i) => (D.INBOX[key].lines[i].match(/\{(\w+)\}/g) || []).every((x) => v[x.slice(1, -1)] !== undefined));
+    const all = fitting(a, key, D.INBOX[key].lines.map((t, i) => i).filter((i) => (D.INBOX[key].lines[i].match(/\{(\w+)\}/g) || []).every((x) => v[x.slice(1, -1)] !== undefined)));
     const used = new Set(asked.filter((m) => m.key === key).map((m) => m.line));
     const unused = all.filter((i) => !used.has(i));
     return { key, line: U.pick(unused.length ? unused : all) };
@@ -115,7 +117,7 @@
     if (!D.INBOX[key] || Ib.pending(a.id).length >= 2) return null;
     const v = Object.assign(vars(a), extra);
     const used = new Set(Ib.thread(a.id).filter((m) => m.key === key).map((m) => m.line));
-    const all = D.INBOX[key].lines.map((t, i) => i).filter((i) => (D.INBOX[key].lines[i].match(/\{(\w+)\}/g) || []).every((x) => v[x.slice(1, -1)] !== undefined));
+    const all = fitting(a, key, D.INBOX[key].lines.map((t, i) => i).filter((i) => (D.INBOX[key].lines[i].match(/\{(\w+)\}/g) || []).every((x) => v[x.slice(1, -1)] !== undefined)));
     const line = U.pick(all.filter((i) => !used.has(i)).length ? all.filter((i) => !used.has(i)) : all);
     if (line === undefined) return null;
     push({ from: a.id, who: 'a', key, line, text: fill(D.INBOX[key].lines[line], v), names: extra, answered: null });
