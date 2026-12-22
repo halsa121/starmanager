@@ -17,7 +17,7 @@ module.exports = {
         sans: ['"Playpen Sans"', 'system-ui', 'sans-serif'],
         pixel: ['VT323', '"Playpen Sans"', 'system-ui', 'sans-serif'],
         serif: ['"Playpen Sans"', 'system-ui', 'sans-serif'],
-        sign: ['"Playpen Sans"', 'system-ui', 'sans-serif'],
+        sign: ['"Meow Script"', 'cursive'],
       },
     },
   },

@@ -16,6 +16,12 @@
   size-adjust: 92%;
 }
 @font-face {
+  font-family: "Meow Script";
+  src: url("../assets/fonts/MeowScript-vi.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
   font-family: "IBM Plex Mono";
   src: url("../assets/fonts/IBMPlexMono-vi.woff2") format("woff2");
   font-weight: 100 600;
@@ -536,7 +542,7 @@
 }
 
 /* Tên người và tên công ty trong hợp đồng: nét viết tay, phóng lớn vì chữ thường của font này nhỏ */
-.contract-name { font-family: "Playpen Sans", system-ui, sans-serif; font-weight: 700; }
+.contract-name { font-family: "Meow Script", cursive; font-size: 1.6em; font-weight: 400; line-height: 1; word-spacing: .12em; -webkit-text-stroke: .35px currentColor; }
 input.contract-name { width: 9.5rem; }
 /* Nội dung app Tin nhắn */
 .msg-font { font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: -.02em; }

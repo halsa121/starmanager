@@ -19,7 +19,7 @@
   /* Chữ ký sẵn: hai chữ cuối của tên, tên dài thì nhỏ lại để luôn nằm trên một dòng */
   function sign(name, deg) {
     const t = name.split(' ').slice(-2).join(' ');
-    return `<span class="contract-name whitespace-nowrap text-[#1F3A8A]" style="font-size:${Math.min(26, Math.round(210 / t.length))}px;transform:rotate(${deg}deg)">${U.esc(t)}</span>`;
+    return `<span class="contract-name whitespace-nowrap text-[#1F3A8A]" style="font-size:${Math.min(38, Math.round(300 / t.length))}px;transform:rotate(${deg}deg)">${U.esc(t)}</span>`;
   }
   function paper(a, c, editable) {
     const s = G.state;
