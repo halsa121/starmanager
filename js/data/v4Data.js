@@ -165,6 +165,9 @@
   /* ================= 3. TRÒ CHUYỆN BẠN CÙNG PHÒNG ================= */
   /* Thân nhau nhờ ở chung phòng: tăng chậm, càng thân càng chậm. night: điểm mỗi đêm; nightClose: khi đã từ 5 tim; talk: mỗi cuộc trò chuyện tối */
   D.DORM_BOND = { night: 0.25, nightClose: 0.12, talk: [1, 3], talkHard: [1, 2] };
+  /* Đồng nghiệp thân nhau qua sinh hoạt hằng ngày. train: mỗi buổi tập cùng môn; lunch: bữa trưa; event: chuyện vui buổi tối.
+     close: hệ số khi đã từ 5 tim; love: hệ số của đôi đang yêu hoặc đã cưới */
+  D.DAILY_BOND = { train: 0.5, lunch: 1, event: [2, 5], close: 0.65, love: 2 };
   D.ROOMMATE = {
     sibling: [
       [['a', 'Ai ăn hết hộp bánh của em để trong tủ lạnh vậy?'], ['b', 'Ủa có tên em trên hộp đâu mà.'], ['a', 'Hồi nhỏ đã vậy giờ vẫn vậy!'], ['b', 'Thôi mai anh/chị mua bù, đừng méc mẹ nha.']],

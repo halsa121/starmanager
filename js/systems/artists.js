@@ -245,6 +245,13 @@
     }
   };
 
+  /* Thân nhau qua sinh hoạt hằng ngày: chậm, từ 5 tim càng chậm; đôi đang yêu thì vẫn quấn quýt như trước */
+  A.dailyBond = function (a, b, amount) {
+    const K = D.DAILY_BOND, bond = G.Drama && G.Drama.bond(a, b);
+    const k = bond === 'dating' || bond === 'married' ? K.love : (a.closeness[b.id] || 0) >= 400 ? K.close : 1;
+    A.addCloseness(a, b.id, amount * k);
+  };
+
   /* ---- Một buổi tập / nghỉ ---- */
   A.session = function (a, actKey) {
     if (!A.available(a)) return;

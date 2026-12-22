@@ -50,13 +50,13 @@
       for (let i = 0; i < artists.length; i++) for (let j = i + 1; j < artists.length; j++) {
         const a = artists[i], b = artists[j];
         if (G.Artists.available(a) && G.Artists.available(b) && G.Schedule.todayActivity(a) && G.Schedule.todayActivity(a) === G.Schedule.todayActivity(b)) {
-          G.Artists.addCloseness(a, b.id, 1);
+          G.Artists.dailyBond(a, b, D.DAILY_BOND.train);
         }
       }
     }
     if (h === 12) {
       const ok = artists.filter(G.Artists.available);
-      for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) G.Artists.addCloseness(ok[i], ok[j].id, 2);
+      for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) G.Artists.dailyBond(ok[i], ok[j], D.DAILY_BOND.lunch);
     }
     if (h === 20) {
       const ok = artists.filter(G.Artists.available);
@@ -64,7 +64,7 @@
         const [a, b] = U.pickN(ok, 2);
         const txt = U.pick(D.PAIR_EVENTS).replace(/\{a\}/g, () => G.Artists.name(a)).replace(/\{b\}/g, () => G.Artists.name(b));
         G.Artists.diary(a, txt); G.Artists.diary(b, txt);
-        G.Artists.addCloseness(a, b.id, U.ri(4, 8));
+        G.Artists.dailyBond(a, b, U.ri(...D.DAILY_BOND.event));
       }
     }
     if (!silent && G.Office) G.Office.refresh();
