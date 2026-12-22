@@ -63,7 +63,7 @@
     c.style.imageRendering = 'pixelated';
     const ctx = c.getContext('2d');
     const confetti = [];
-    let t = 0, alive = true, burst = 0;
+    let t = 0, alive = true, burst = 0, env = 0, cup = 0;
     const sprites = people.map((ap, i) => ({ ap, x: -20 - i * 26, target: 40 + i * 24 }));
     const frames = sprites.map((sp) => G.Sprites.frameCanvas(sp.ap, 'joy', 0, false));
     function draw() {
@@ -104,6 +104,34 @@
         const bob = Math.floor(t / 8 + i) % 2;
         ctx.drawImage(frames[i], Math.round(sp.x), 50 - bob, 32, 48);
       });
+      // phong bì mở ra giữa sân khấu
+      if (env > 0) {
+        env--;
+        const ex = 82, ey = 44 + Math.max(0, env - 70) * 0.6;
+        const open = env < 60;
+        ctx.fillStyle = 'rgba(255,240,180,.25)'; ctx.beginPath(); ctx.arc(96, ey + 8, 18 + (t % 20 < 10 ? 1 : 0), 0, Math.PI * 2); ctx.fill();
+        if (open) { // tấm thiệp trồi lên
+          const up = Math.min(10, (60 - env) / 3);
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(ex + 4, ey - up, 20, 12);
+          ctx.fillStyle = '#E8B93C'; ctx.fillRect(ex + 8, ey - up + 3, 12, 1); ctx.fillRect(ex + 8, ey - up + 6, 9, 1);
+        }
+        ctx.fillStyle = '#C94F6A'; ctx.fillRect(ex, ey, 28, 18);
+        ctx.fillStyle = '#E26A84'; ctx.fillRect(ex + 1, ey + 1, 26, 16);
+        ctx.fillStyle = '#C94F6A';
+        for (let i = 0; i < 14; i++) { const fy = open ? ey - Math.floor(i / 2) : ey + Math.floor(i / 2) + 1; ctx.fillRect(ex + i, fy, 1, 1); ctx.fillRect(ex + 27 - i, fy, 1, 1); }
+        ctx.fillStyle = '#FFD34D'; ctx.fillRect(ex + 12, ey + 7, 4, 4);
+      }
+      // cúp vàng bay lên khi công ty bạn thắng
+      if (cup > 0) {
+        cup--;
+        const cy = 30 + Math.max(0, cup - 80) * 0.5;
+        ctx.fillStyle = 'rgba(255,233,150,.3)'; ctx.beginPath(); ctx.arc(96, cy + 8, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#B8860B'; ctx.fillRect(88, cy, 16, 2); ctx.fillRect(89, cy + 2, 14, 7); ctx.fillRect(94, cy + 9, 4, 4); ctx.fillRect(90, cy + 13, 12, 3);
+        ctx.fillStyle = '#FFD34D'; ctx.fillRect(90, cy + 2, 12, 6); ctx.fillRect(95, cy + 9, 2, 4); ctx.fillRect(91, cy + 13, 10, 2);
+        ctx.fillStyle = '#FFF4D0'; ctx.fillRect(91, cy + 3, 2, 3);
+        ctx.fillRect(86, cy + 2, 2, 4); ctx.fillRect(104, cy + 2, 2, 4);
+        if (t % 6 < 3) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(84 + (t % 24), cy - 3, 1, 1); ctx.fillRect(108 - (t % 20), cy + 10, 1, 1); }
+      }
       // pháo giấy
       if (burst > 0) {
         burst--;
@@ -118,7 +146,7 @@
       requestAnimationFrame(draw);
     }
     requestAnimationFrame(draw);
-    return { canvas: c, celebrate: () => { burst = 40; }, stop: () => { alive = false; } };
+    return { canvas: c, celebrate: () => { burst = 40; }, envelope: () => { env = 100; cup = 0; }, trophy: () => { env = 0; cup = 140; }, stop: () => { alive = false; } };
   }
 
   /* Chọn người dự lễ (dùng ở app và trong sự kiện) */
@@ -195,13 +223,37 @@
       if (sp) { const e = G.Awards.entityOf(r.winner); sp.replaceWith(sprite(F().members(e)[0].appearance, 'joy', 52)); }
       next.textContent = opened ? (i === res.length - 1 ? 'Xem tổng kết' : 'Hạng mục tiếp theo →') : '✉️ Mở phong bì';
     };
+    /* Mở phong bì: đèn chạy qua từng đề cử, chậm dần rồi dừng ở người thắng */
+    let rolling = false;
+    const roulette = (r, end) => {
+      if (rolling) return;
+      rolling = true;
+      sc.envelope();
+      step.innerHTML = nomList(r, false);
+      next.disabled = true;
+      next.textContent = '🥁 Đang mở phong bì…';
+      const lis = [...step.querySelectorAll('li')];
+      const win = r.list.indexOf(r.winner);
+      const fast = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const total = fast ? 0 : lis.length * 3 + ((win - 0 + lis.length) % lis.length);
+      let k = 0, delay = 70;
+      const tick = () => {
+        if (!rolling || !step.isConnected) return; // đã bấm xem nhanh hoặc đóng
+        lis.forEach((li, j) => li.classList.toggle('sa-hot', j === k % lis.length));
+        if (k >= total) { setTimeout(() => { rolling = false; next.disabled = false; end(); }, fast ? 0 : 450); return; }
+        k++; delay = Math.min(320, delay * 1.09);
+        setTimeout(tick, delay);
+      };
+      setTimeout(tick, fast ? 0 : 900);
+    };
     next.onclick = () => {
+      if (rolling) return;
       if (i < 0) { i = 0; opened = false; show(); return; }
       if (i >= res.length) { m.close(); return; }
-      if (!opened) { opened = true; if (res[i].winner.mine) sc.celebrate(); show(); return; }
+      if (!opened) { roulette(res[i], () => { opened = true; if (res[i].winner.mine) { sc.celebrate(); sc.trophy(); } show(); }); return; }
       i++; opened = false; show();
     };
-    body.querySelector('[data-skip]').onclick = () => { i = res.length; show(); if (res.some((r) => r.winner.mine)) sc.celebrate(); };
+    body.querySelector('[data-skip]').onclick = () => { rolling = false; next.disabled = false; i = res.length; show(); if (res.some((r) => r.winner.mine)) sc.celebrate(); };
     show();
   };
 

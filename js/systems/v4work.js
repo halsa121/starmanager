@@ -386,12 +386,17 @@
     const cut = last && r.cut ? r.cut : 99;
     const alive = w.entrants.filter((x) => !x.out);
     const rows = [];
+    const taken = new Set();
     alive.forEach((x) => {
       const e = x.group ? G.Company.group(x.id) : A().byId(x.id);
       if (!e) { x.out = true; return; }
       const prev = x.rank;
       // Thứ hạng tính trên toàn bộ thí sinh ban đầu, rồi gói lại trong số người còn trụ lại
       x.rank = Math.min(field, rankOf(survScore(e, w.type) + (prev ? (field - prev) / field * 6 : 0), base));
+      // Mỗi thứ hạng chỉ một người: trùng thì xếp sau
+      while (taken.has(x.rank) && x.rank < field) x.rank++;
+      while (taken.has(x.rank) && x.rank > 1) x.rank--;
+      taken.add(x.rank);
       x.best = Math.min(x.best, x.rank);
       x.hist.push(x.rank);
       // Phát sóng: fan tăng theo thứ hạng
@@ -467,8 +472,11 @@
       x.final = final;
     });
     if (G.Drama) G.Drama.archive(w, lines[1] ? lines[1].replace(/^\S+\s/, '') : '');
-    if (w.type === 'trainee' && G.ProjectGroup) { const pg = G.ProjectGroup.form(w); if (pg) lines.push(`🌟 Nhóm dự án "${pg.name}" ra mắt ngày ${U.fmtDM(pg.debutDay)}, hoạt động 6 tháng`); }
-    return lines;
+    // Đêm chung kết có hình động riêng (thay cho hộp thoại kết quả thường)
+    const fev = { type: 'survivalFinal', workId: w.id, lines, critical: true };
+    s.eventQueue.push(fev);
+    if (w.type === 'trainee' && G.ProjectGroup) { const pg = G.ProjectGroup.form(w); if (pg) { fev.pgId = pg.id; lines.push(`🌟 Nhóm dự án "${pg.name}" ra mắt ngày ${U.fmtDM(pg.debutDay)}, hoạt động 6 tháng`); } }
+    return null;
   };
 
   /* ===================================================================

@@ -234,7 +234,7 @@
   PG.awardEnts = (from, to) => PG.list().filter((g) => g.debutDay < to && (g.endDay || g.until) >= from);
 
   /* ================= THÔNG BÁO NGÀY ĐẦU LỊCH TRÌNH ================= */
-  const NO_DAY1 = new Set(['award', 'projectgroup']);
+  const NO_DAY1 = new Set(['award', 'projectgroup', 'survival']); // các lịch có hình động riêng: không bật banner
   const V41 = (G.V41 = {});
   function seen(key) {
     const s = G.state;
@@ -275,19 +275,6 @@
       if (l.day !== s.day || l.done || seen('live|' + l.id)) return;
       const a = A().byId(l.artistId);
       if (a) out.push({ text: fill(D.DAY1_TEXT, { name: A().name(a), what: `Livestream ${l.hours} giờ tối nay` }), a });
-    });
-    // Show sống còn: bước sang vòng mới / bắt đầu ghi hình sân khấu (gộp người cùng show)
-    const low = (x) => x.replace(/^Đang\s+/, '');
-    G.Works.active().filter((w) => w.kind === 'survival' && s.day >= w.start).forEach((w) => {
-      const alive = w.entrants.filter((x) => !x.out).map((x) => ({ x, e: x.group ? G.Company.group(x.id) : A().byId(x.id) })).filter((o) => o.e);
-      if (!alive.length) return;
-      const st = G.Broadcast.survivalStatus(w, alive[0].x);
-      const { first } = G.Broadcast.roundAt(w.type, st.week - 1);
-      const names = alive.map((o) => F().name(o.e)).join(', ');
-      const who = F().members(alive[0].e)[0];
-      if (seen(`sv|${w.id}|${s.day}`)) return;
-      if (st.dow === 0 && first) out.push({ text: `${names} bước vào ${st.round} của "${w.show}" – ${low(st.activity)}.`, a: who });
-      else if (st.dow === 4 && w.type === 'trainee') out.push({ text: `${names} hôm nay ${low(st.activity)} (${st.round}).`, a: who });
     });
     if (G.UI && G.UI.banner && !G.Time.skipping) out.slice(0, 4).forEach((o, i) => setTimeout(() => G.UI.banner(o.text, o.a), i * 450));
     return out;
