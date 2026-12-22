@@ -170,7 +170,7 @@
     const role = `<span class="chip bg-butter">${C.icon(a)} ${U.esc(C.role(a))}</span>`;
     if (C.isPro(a)) return role + (own ? '' : gc);
     if (tm) return role + gc;
-    return `<span class="chip bg-mint">Thực tập sinh${a.publicized ? ' · 🌱 Đã công khai' : ''}</span> ${role}` + gc;
+    return `<span class="chip bg-mint">Thực tập sinh${a.publicized ? ' · 🌱 Đã công khai' : ''}</span>` + gc;
   };
 
   UI.activityLabel = function (a) {

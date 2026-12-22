@@ -246,13 +246,13 @@
           <span data-av></span>
           <span class="min-w-0 flex-1">
             <span class="block truncate text-xs font-extrabold">${U.esc(G.Artists.name(a))}</span>
-            <span class="block text-[10px] font-bold leading-tight">${U.esc(G.Career.short(a))}</span>
+            ${G.Career.short(a) ? `<span class="block text-[10px] font-bold leading-tight">${U.esc(G.Career.short(a))}</span>` : ''}
             <span class="block truncate text-[10px] font-bold text-ink/60">${U.esc(UI.activityLabel(a))}</span>
             <span class="stat-bar mt-1 block h-2.5 ${st <= 20 ? 'warn-blink' : ''}"><span style="width:${st}%;background:${st <= 20 ? '#E8505B' : '#7ED6A5'}"></span></span>
           </span>
         </button>`);
       card.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 40, G.Artists.expression(a), 'rounded-md bg-cream shrink-0'));
-      card.title = `${G.Career.role(a)} · ${G.Career.debutText(a)} · Thể lực ${st}`;
+      card.title = `${G.Career.short(a) ? `${G.Career.role(a)} · ${G.Career.debutText(a)} · ` : ''}Thể lực ${st}`;
       card.onclick = () => G.Profile.open(a);
       strip.appendChild(card);
     });

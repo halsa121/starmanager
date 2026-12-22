@@ -198,7 +198,6 @@
                 <p class="text-[11px] font-bold text-ink/70">${G.Artists.age(a, 0)} tuổi · ${a.gender}</p>
                 <p class="truncate text-[11px] font-semibold text-ink/60">${U.esc(a.hometown)}</p>
                 <p class="text-[11px] font-semibold text-ink/60">${a.mbti}</p>
-                <p class="text-[11px] font-extrabold">${G.Career.icon(a)} ${G.Career.name(a)}</p>
               </div>
             </div>
             <div class="pointer-events-none relative z-10 mt-2 flex min-h-[22px] flex-wrap gap-1">
