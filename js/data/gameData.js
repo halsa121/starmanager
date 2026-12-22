@@ -23,11 +23,6 @@
   D.LOAN_LIMIT = 300000000;
   D.MIN_TRAINEE_AGE = 13;
 
-  D.OFFICES = [
-    { level: 1, name: 'Tầng hầm chật chội', rent: 8000000, capacity: 2 },
-    { level: 2, name: 'Văn phòng tầng trệt', rent: 25000000, capacity: 5, locked: true },
-    { level: 3, name: 'Tòa nhà riêng', rent: 80000000, capacity: 12, locked: true },
-  ];
 
   D.STATS = {
     stamina: { name: 'Thể lực', short: 'Thể lực', color: '#7ED6A5' },

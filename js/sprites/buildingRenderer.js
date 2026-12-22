@@ -1,12 +1,12 @@
-/* Mặt cắt trụ sở (pixel art): 3 tầng, mỗi tầng 2 phòng, cầu thang hoặc thang máy ở giữa.
-   Vỏ nhà đổi theo cấp trụ sở; ruột mỗi ô là chính cảnh phòng đang dùng trong game. */
+/* Bản đồ trong công ty (pixel art).
+   Cấp 1: sơ đồ tầng hầm nhìn từ trên xuống. Từ cấp 2: mặt cắt dọc tòa nhà, mỗi loại phòng tập
+   có 1–3 phòng tùy cấp, phòng nghỉ chiếm trọn tầng trệt, bên dưới là con phố.
+   G.Building.layout(lvl) trả về vị trí từng phòng để giao diện đặt nút bấm. */
 (function () {
   const G = (window.G = window.G || {});
-  const S = 2; // mỗi ô vẽ của vỏ nhà = 2 điểm ảnh, phòng vẽ 288x192 vừa khít 144x96 ô
-  const W = 352, H = 380;
-  const RW = 144, RH = 96, TOP = 63, STEP = 101;
-  const XA = 14, XB = 194, SX = 161, SW = 30;
-  const FLOORS = [['ceo', 'acting'], ['vocal', 'improv'], ['dance', 'lounge']];
+  const D = G.D;
+  const S = 3; // mỗi ô vẽ = 3 điểm ảnh; phòng 96x64 ô vừa khít cảnh 288x192
+  const W = 352, GAP = 4, SW = 26;
 
   let ctx;
   const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x) * S, Math.round(y) * S, Math.round(w) * S, Math.round(h) * S); };
@@ -24,119 +24,192 @@
   function blob(cx, cy, rx, ry, c) {
     for (let y = -ry; y <= ry; y++) { const h = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + 0.5)))); r(cx - h, cy + y, h * 2 + 1, 1, c); }
   }
+  const line = (x0, y0, x1, y1, c, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) r(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, c); };
   const cloud = (x, y) => { blob(x, y, 7, 3, '#FFFFFF'); blob(x + 8, y - 2, 7, 4, '#FFFFFF'); blob(x + 17, y, 7, 3, '#FFFFFF'); };
   const bush = (x, y) => { blob(x, y, 6, 5, '#5DAE79'); blob(x - 1, y - 1, 5, 4, '#7CCB95'); r(x - 3, y - 3, 2, 1, '#B8EBC4'); };
   function star(cx, cy, c) { r(cx, cy - 5, 1, 11, c); r(cx - 5, cy - 1, 11, 2, c); r(cx - 2, cy - 3, 5, 6, c); r(cx - 3, cy + 2, 2, 3, c); r(cx + 2, cy + 2, 2, 3, c); }
 
-  const WALL = ['#C9AE96', '#F6C9B4', '#CFE0EE', '#D9D2F2', '#F4E3B4'];
-  const ROOF = ['#D98F78', '#E08A7A', '#8FA9C4', '#9A8CC8', '#D9B24A'];
+  const WALL = [null, null, '#F6D9A8', '#F6C9B4', '#CFE8D8', '#F4E3B4', '#CFE0EE', '#E3D9F7', '#FFD9E2', '#D6ECE8', '#FFF0C8'];
+  const ROOF = [null, null, '#C97B62', '#D98F78', '#6FA88A', '#D9A24A', '#6F9DC4', '#8E7CC4', '#D9748E', '#4FA39A', '#D9A42E'];
+  const clampLvl = (l) => Math.max(1, Math.min(D.OFFICE_MAX, l || 1));
 
-  function sky(night) {
+  /* ================= VỊ TRÍ PHÒNG ================= */
+  const PLAN = { H: 436, street: 378 };
+  function layout(lvl) {
+    lvl = clampLvl(lvl);
+    if (lvl === 1) {
+      const room = (key, x, y, w, h) => ({ key, no: 0, x, y, w, h });
+      return {
+        lvl, plan: true, W, H: PLAN.H, sign: { x: 88, y: 8, w: 176, h: 18 }, street: { y: PLAN.street, h: G.Street.STRIP_H },
+        rooms: [room('ceo', 14, 38, 146, 76), room('vocal', 14, 120, 146, 76), room('dance', 192, 120, 146, 76), room('acting', 14, 202, 146, 76), room('improv', 192, 202, 146, 76), room('lounge', 14, 290, 258, 82)],
+      };
+    }
+    const n = D.OFFICES[lvl - 1].sets;
+    const cols = n === 1 ? 2 : n;
+    const [w, h] = n === 1 ? [132, 88] : n === 2 ? [112, 75] : [96, 64];
+    const inner = cols * w + cols * GAP + SW;
+    const X = Math.round((W - inner) / 2), TOP = 46, STEP = h + 5;
+    const colX = (i) => X + i * (w + GAP);
+    const rows = n === 1 ? [['vocal', 'dance'], ['acting', 'improv']] : D.PRACTICE_ROOMS.map((k) => Array(n).fill(k));
+    const rooms = [{ key: 'ceo', no: 0, x: colX(cols - 1), y: TOP, w, h }];
+    rows.forEach((row, j) => row.forEach((k, i) => rooms.push({ key: k, no: n === 1 ? 0 : i, x: colX(i), y: TOP + (j + 1) * STEP, w, h })));
+    const ly = TOP + (rows.length + 1) * STEP;
+    rooms.push({ key: 'lounge', no: 0, x: X, y: ly, w: cols * w + (cols - 1) * GAP, h });
+    const ground = ly + h + 5;
+    return { lvl, plan: false, W, H: ground + G.Street.STRIP_H, X, TOP, STEP, h, w, inner, cols, floors: rows.length + 2, shaft: X + cols * (w + GAP), ground, sign: { x: 88, y: 12, w: 176, h: 19 }, street: { y: ground, h: G.Street.STRIP_H }, rooms };
+  }
+
+  /* ================= MẶT CẮT DỌC (từ cấp 2) ================= */
+  function sky(H, night) {
     const c = night ? ['#4A4672', '#5B5688', '#75699A', '#927BA5'] : ['#BFE3FF', '#CDE9FF', '#DDF1FF', '#FBE9E4'];
     c.forEach((x, i) => { const y0 = Math.round(i * H / 4); r(0, y0, W, H / 4 + 1, x); if (i) for (let k = 0; k < W; k += 4) r(k, y0 - 1, 2, 1, x); });
-    if (night) { for (let i = 0; i < 26; i++) r((i * 61 + 9) % W, (i * 23 + 4) % 56, 1, 1, '#FFF1B8'); blob(322, 17, 8, 8, '#FFF1B8'); blob(319, 15, 7, 7, '#4A4672'); }
-    else { cloud(18, 18); cloud(300, 14); cloud(262, 34); }
+    if (night) { for (let i = 0; i < 26; i++) r((i * 61 + 9) % W, (i * 23 + 4) % 90, 1, 1, '#FFF1B8'); blob(322, 17, 8, 8, '#FFF1B8'); blob(319, 15, 7, 7, '#4A4672'); }
+    else { cloud(14, 18); cloud(306, 14); cloud(278, 36); }
   }
-  function sign(x, y, w, h, c) { box(x, y, w, h, '#FFF8EA', tone(c, -0.45)); r(x + 2, y + h - 3, w - 4, 1, tone(c, 0.2)); }
-
-  /* Phần trên cùng: mái, biển tên công ty */
-  function top(lvl, night) {
-    const wall = WALL[lvl - 1], roof = ROOF[lvl - 1];
-    if (lvl === 1) {
-      // Mặt đất: căn nhà nhỏ phía trên, công ty nằm dưới lòng đất
-      r(0, 50, W, H - 50, '#A98468');
-      for (let i = 0; i < 90; i++) { const x = (i * 97) % W, y = 60 + (i * 53) % (H - 64); r(x, y, 3, 2, i % 3 ? '#977257' : '#BD987B'); }
-      r(0, 46, W, 5, '#7CCB95'); r(0, 46, W, 1, '#A9E3BA'); r(0, 51, W, 1, '#5DAE79');
-      for (let x = 2; x < W; x += 7) r(x, 51, 3, 1 + (x % 3), '#7CCB95');
-      box(60, 16, 232, 31, '#FBE3D2');
-      for (let i = 0; i < 9; i++) { r(70 - 2 * i, 7 + i, 212 + 4 * i, 1, i % 3 === 2 ? tone(roof, -0.2) : roof); }
-      box(67, 27, 14, 12, night ? '#FFE9A8' : '#D8F0FF'); box(271, 27, 14, 12, night ? '#FFE9A8' : '#D8F0FF');
-      bush(40, 43); bush(306, 43); bush(320, 44);
-      sign(88, 22, 176, 17, roof);
+  function terrace(L, night) {
+    // Sân thượng cạnh phòng CEO: lan can, bồn nước inox, chậu cây, dây phơi
+    const roof = ROOF[L.lvl], x0 = L.X - 2, x1 = L.rooms[0].x - 3, y = L.TOP + L.h;
+    r(x0, y - 11, x1 - x0, 2, roof); r(x0, y - 11, x1 - x0, 1, tone(roof, 0.4)); for (let x = x0 + 3; x < x1; x += 8) r(x, y - 9, 2, 9, tone(roof, -0.1));
+    if (L.lvl <= 4) {
+      const bx = x0 + 12; r(bx + 3, y - 18, 2, 18, '#7D8CA0'); r(bx + 27, y - 18, 2, 18, '#7D8CA0'); box(bx, y - 34, 32, 17, '#C6D3DE'); for (let k = 0; k < 4; k++) r(bx + 5 + k * 7, y - 33, 1, 15, '#A9B9C8'); r(bx + 3, y - 32, 26, 2, '#EAF2F7');
+      r(x1 - 46, y - 30, 1, 30, '#8B7A88'); r(x1 - 8, y - 30, 1, 30, '#8B7A88'); r(x1 - 46, y - 29, 38, 1, '#C9BFC6'); [['#F08A92', 0], ['#FFFFFF', 9], ['#8FB4E4', 18], ['#FFE48A', 27]].forEach(([c, q]) => { r(x1 - 43 + q, y - 28, 6, 8, tone(c, -0.12)); r(x1 - 43 + q, y - 28, 6, 7, c); });
+    } else {
+      const m = (x0 + x1) / 2; blob(m, y - 24, 22, 9, L.lvl % 2 ? '#FFD98A' : '#F7A3C2'); r(m - 22, y - 23, 45, 9, L.lvl % 2 ? '#FFD98A' : '#F7A3C2'); for (let k = 0; k < 5; k++) blob(m - 18 + k * 9, y - 14, 4, 2, k % 2 ? '#FFFFFF' : (L.lvl % 2 ? '#F0B44C' : '#E48BAA')); r(m, y - 16, 2, 16, '#8B7A88'); box(m - 14, y - 7, 9, 3, '#C98F66'); box(m + 7, y - 7, 9, 3, '#C98F66');
+      if (L.lvl >= 7) { r(x0 + 14, y - 46, 2, 46, '#7D7390'); r(x0 + 8, y - 42, 14, 1, '#7D7390'); r(x0 + 10, y - 36, 10, 1, '#7D7390'); blob(x0 + 15, y - 47, 2, 2, night ? '#FF7A88' : '#F0808C'); }
+      if (L.cols === 3) { box(x0 + 30, y - 12, 18, 12, '#D6DEE6'); r(x0 + 33, y - 9, 12, 1, '#A9B9C8'); r(x0 + 33, y - 6, 12, 1, '#A9B9C8'); }
+    }
+    bush(x0 + 6, y - 4); bush(x1 - 7, y - 4);
+  }
+  function shaft(L, i, y) {
+    const lift = L.lvl >= 5, x = L.shaft, h = L.h;
+    r(x, y, SW, h, '#F3E7DA'); r(x, y, SW, 3, '#D9C9BA'); r(x, y + h - 3, SW, 3, '#C89A72');
+    if (lift) {
+      r(x + 3, y + 3, SW - 6, h - 6, '#8C86A0'); r(x + SW / 2 - 1, y + 3, 1, h - 6, '#C9C4D6'); r(x + SW / 2 + 1, y + 3, 1, h - 6, '#6E6885');
+      if (i === 2) { const ch = Math.min(38, h - 22); box(x + 4, y + h - 4 - ch, SW - 8, ch, '#FFE9A8'); r(x + SW / 2, y + h - 2 - ch, 1, ch - 4, '#C9A24C'); }
+      r(x + SW / 2 - 2, y + 5, 4, 3, i === 2 ? '#7ED6A5' : '#FFD34D');
       return;
     }
-    r(0, H - 14, W, 14, '#7CCB95'); r(0, H - 14, W, 1, '#A9E3BA'); r(0, H - 5, W, 5, '#D8C8B6');
-    if (lvl === 2) {
-      for (let i = 0; i < 44; i++) {
-        const half = 66 + i * 2.5;
-        r(W / 2 - half, 14 + i, half * 2, 1, i % 6 === 5 ? tone(roof, -0.22) : roof);
-        if (i % 6 === 3) for (let x = W / 2 - half + 5 + (i % 12 ? 0 : 5); x < W / 2 + half - 4; x += 11) r(x, 14 + i - 3, 1, 5, tone(roof, -0.16));
-      }
-      r(W / 2 - 66, 13, 132, 2, tone(roof, 0.4));
-      box(262, 4, 15, 22, '#D9A08C'); r(260, 3, 19, 3, tone('#D9A08C', -0.3));
-      box(4, 55, W - 8, 5, tone(roof, 0.1));
-      sign(88, 31, 176, 19, roof);
-      return;
+    const half = Math.floor((h + 5) / 2);
+    for (let f = 0; f < 2; f++) for (let k = 0; k < 10; k++) {
+      const sx = f ? x + SW - 4 - k * 2 : x + 2 + k * 2, yy = y + h - 3 - f * half - (k + 1) * (half / 10) + 1;
+      r(sx, yy, 3, 2, '#C89A72'); r(sx, yy + 2, 3, 1, '#A97B58'); r(sx + 1, yy - 8, 1, 8, 'rgba(140,96,70,.4)');
     }
-    // Mái bằng có lan can
-    box(6, 52, W - 12, 8, tone(wall, -0.08));
-    for (let x = 14; x < W - 12; x += 12) r(x, 45, 2, 7, tone(roof, -0.1));
-    r(10, 44, W - 20, 2, roof); r(10, 44, W - 20, 1, tone(roof, 0.4));
-    if (lvl === 3) { box(34, 24, 30, 20, '#B7C6D6'); r(38, 44, 2, 8, '#7D8CA0'); r(58, 44, 2, 8, '#7D8CA0'); bush(300, 46); bush(286, 47); }
-    if (lvl >= 4) { r(52, 12, 2, 40, '#7D7390'); r(46, 18, 14, 1, '#7D7390'); r(48, 25, 10, 1, '#7D7390'); blob(53, 10, 2, 2, '#F0808C'); bush(286, 46); bush(300, 45); bush(314, 47); bush(80, 47); }
-    if (lvl === 5) {
-      [[80, 30, 192], [104, 20, 144], [126, 11, 100]].forEach(([x, y, w]) => box(x, y, w, 24, tone(wall, 0.15), tone(roof, -0.3)));
-      star(W / 2, 6, '#F2C230');
+    r(x + 1, y + h - 3 - half, SW - 2, 2, '#B98660');
+  }
+  function section(L, night) {
+    const wall = WALL[L.lvl], roof = ROOF[L.lvl];
+    sky(L.H, night);
+    // nhà hàng xóm mờ phía sau
+    const far = night ? ['#6F6A96', '#7C75A0'] : ['#DCE6F2', '#EADFEF'];
+    [[0, 40, 110], [L.X + L.inner + 6, 60, 150]].forEach(([x, w, h], i) => { if (x > W) return; r(x, L.ground - h, w, h, far[i]); for (let y = L.ground - h + 8; y < L.ground - 10; y += 14) for (let q = x + 5; q < x + w - 5; q += 10) r(q, y, 5, 7, tone(far[i], (q + y) % 3 ? 0.4 : -0.08)); });
+    // biển tên trên mái
+    const s = L.sign; [s.x + 14, s.x + s.w - 18].forEach((x) => r(x, s.y + s.h, 3, L.TOP + L.h - s.y - s.h - 2, tone(roof, -0.25)));
+    if (L.lvl === 10) star(W / 2, 6, '#F2C230');
+    terrace(L, night);
+    // phòng CEO trên nóc
+    const ceo = L.rooms[0], capW = L.X + L.inner - ceo.x;
+    box(ceo.x - 3, L.TOP - 6, capW + 6, L.h + 10, wall); box(ceo.x - 6, L.TOP - 9, capW + 12, 6, roof);
+    // thân nhà
+    const by = L.TOP + L.STEP - 5;
+    box(L.X - 4, by, L.inner + 8, L.ground - by + 1, wall); box(L.X - 7, by - 1, L.inner + 14, 5, roof);
+    r(L.X - 4, L.ground - 3, L.inner + 8, 3, tone(wall, -0.3));
+    box(s.x, s.y, s.w, s.h, '#FFF8EA', tone(roof, -0.45)); r(s.x + 2, s.y + s.h - 3, s.w - 4, 1, tone(roof, 0.2));
+    for (let x = s.x + 4; x < s.x + s.w - 2; x += 9) r(x, s.y - 2, 2, 2, night ? '#FFE48A' : '#FFD34D');
+    const tmp = document.createElement('canvas');
+    ctx.imageSmoothingEnabled = L.w * S !== 288; ctx.imageSmoothingQuality = 'high';
+    L.rooms.forEach((q) => {
+      r(q.x - 1, q.y - 1, q.w + 2, q.h + 2, tone(wall, -0.5));
+      G.Rooms.draw(tmp, q.key, L.lvl, null, q.key === 'lounge' ? Math.round(q.w / q.h * 192) : 0);
+      ctx.drawImage(tmp, q.x * S, q.y * S, q.w * S, q.h * S);
+    });
+    ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < L.floors; i++) {
+      const y = L.TOP + i * L.STEP;
+      r(L.shaft - 1, y - 1, SW + 2, L.h + 2, tone(wall, -0.5));
+      shaft(L, i, y);
+      // cửa thông giữa các phòng và cầu thang
+      const dh = Math.min(30, Math.round(L.h * 0.42));
+      L.rooms.filter((q) => q.y === y).forEach((q) => { const x = q.x + q.w; r(x, y + L.h - dh, GAP, dh, '#8A5F48'); r(x + 1, y + L.h - dh + 1, GAP - 2, dh - 1, '#FFE9A8'); });
     }
-    box(94, 22, 4, 30, tone(roof, -0.2)); box(254, 22, 4, 30, tone(roof, -0.2));
-    sign(88, 22, 176, 20, roof);
-    for (let x = 92; x < 262; x += 9) r(x, 20, 2, 2, night ? '#FFE48A' : '#FFD34D');
   }
 
-  function shaft(y, i, lvl) {
-    const wall = lvl === 1 ? '#D9C3AE' : '#F3E7DA';
-    r(SX, y, SW, RH, wall); r(SX, y, SW, 3, tone(wall, -0.2)); r(SX, y + RH - 3, SW, 3, '#C89A72');
-    if (lvl >= 3) {
-      // Thang máy
-      r(SX + 3, y + 3, SW - 6, RH - 6, '#8C86A0'); r(SX + SW / 2 - 1, y + 3, 1, RH - 6, '#C9C4D6'); r(SX + SW / 2 + 1, y + 3, 1, RH - 6, '#6E6885');
-      if (i === 1) { box(SX + 4, y + 50, SW - 8, 42, '#FFE9A8'); r(SX + SW / 2, y + 52, 1, 38, '#C9A24C'); r(SX + 7, y + 55, 5, 1, '#FFFFFF'); }
-      r(SX + SW / 2 - 2, y + 6, 4, 3, i === 1 ? '#7ED6A5' : '#FFD34D');
-      return;
-    }
-    // Cầu thang hai nhịp
-    for (let f = 0; f < 2; f++) {
-      const base = y + RH - 3 - f * 47;
-      for (let k = 0; k < 12; k++) {
-        const x = f ? SX + SW - 4 - k * 2 : SX + 2 + k * 2;
-        const yy = base - (k + 1) * 4 + (f ? 0 : 1);
-        r(x, yy, 3, 2, '#C89A72'); r(x, yy + 2, 3, 2, '#A97B58'); r(x + 1, yy - 9, 1, 9, 'rgba(140,96,70,.45)');
-      }
-    }
-    r(SX + 1, y + RH - 51, SW - 2, 3, '#B98660');
-    blob(SX + SW / 2, y + 7, 3, 2, '#FFE48A');
+  /* ================= TẦNG HẦM NHÌN TỪ TRÊN XUỐNG (cấp 1) ================= */
+  const CON = '#A79F9D'; // nền xi măng
+  /* Một phòng: tường dày, mặt tường phía bắc thấy được một chút, nền loang lổ */
+  function cell(q, floor, face, door) {
+    r(q.x - 4, q.y - 4, q.w + 8, q.h + 8, '#6F6260'); r(q.x - 3, q.y - 3, q.w + 6, q.h + 6, '#8D7F7B');
+    r(q.x, q.y, q.w, q.h, floor); r(q.x, q.y, q.w, 13, face); r(q.x, q.y + 12, q.w, 1, tone(face, -0.35)); r(q.x, q.y + 13, q.w, 3, 'rgba(50,34,50,.2)'); r(q.x, q.y + 13, 2, q.h - 13, 'rgba(50,34,50,.12)');
+    for (let k = 0; k < 6; k++) blob(q.x + 12 + (k * 47) % (q.w - 24), q.y + 24 + (k * 29) % (q.h - 32), 5 + (k * 5) % 9, 1 + k % 2, tone(floor, k % 2 ? -0.07 : 0.07));
+    for (let x = q.x + 34; x < q.x + q.w - 4; x += 40) r(x, q.y + 14, 1, q.h - 14, tone(floor, -0.1));
+    r(q.x, q.y + 44, q.w, 1, tone(floor, -0.1));
+    [[18, 5], [q.w - 30, 7]].forEach(([dx, k]) => { blob(q.x + dx, q.y + 5, k, 3, tone(face, -0.15)); r(q.x + dx - 1, q.y + 6, 1, 6, tone(face, -0.2)); });
+    if (door) { const [dx, dy, side] = door; r(dx, dy, side ? 4 : 18, side ? 18 : 4, '#C89A72'); r(dx + (side ? 1 : 1), dy + 1, side ? 2 : 16, side ? 16 : 2, '#E3B188'); }
+  }
+  const shade = (x, y, w, h) => r(x + 1, y + 2, w, h, 'rgba(50,34,50,.2)');
+  const top = (x, y, w, h, c, front = 3) => { shade(x, y, w, h); box(x, y, w, h, c); r(x + 1, y + h - front, w - 2, front - 1, tone(c, -0.25)); };
+  const crate = (x, y) => { top(x, y, 13, 13, '#C99A72', 4); r(x + 2, y + 2, 9, 1, '#A8744E'); r(x + 2, y + 5, 9, 1, '#A8744E'); };
+  const puddle = (x, y, k = 1) => { blob(x, y, 11 * k, 4 * k, '#8D9AA6'); blob(x, y, 9 * k, 3 * k, '#A9BCCB'); r(x - 4, y - 1, 5, 1, '#DCEBF4'); };
+  const plantTop = (x, y) => { shade(x - 5, y - 4, 10, 10); blob(x, y + 1, 5, 5, '#B98068'); blob(x, y, 7, 6, '#5DAE79'); blob(x - 1, y - 1, 5, 4, '#7CCB95'); r(x - 3, y - 3, 2, 1, '#B8EBC4'); r(x + 2, y, 2, 1, '#B8EBC4'); };
+  function plan(L, night) {
+    const R = Object.fromEntries(L.rooms.map((q) => [q.key, q]));
+    const lv = (k) => G.Facility.level(k);
+    // đất đá bao quanh
+    r(0, 0, W, L.H, '#9C7A62');
+    for (let i = 0; i < 230; i++) { const x = (i * 97) % W, y = (i * 53) % L.H; r(x, y, 3, 2, i % 3 ? '#8A6A54' : '#B08C72'); if (i % 9 === 0) { blob(x, y, 4, 3, '#8D8480'); r(x - 2, y - 2, 3, 1, '#ABA29D'); } }
+    r(4, 28, W - 8, L.street.y - 28, '#5E5250'); r(6, 30, W - 12, L.street.y - 32, '#857875');
+    // hành lang dọc và ngang, sảnh cầu thang
+    r(163, 34, 26, 250, '#958C89'); r(12, 281, 328, 5, '#958C89'); r(276, 281, 64, 92, '#958C89');
+    for (let y = 40; y < 280; y += 16) r(163, y, 26, 1, '#877D7A'); r(163, 34, 2, 250, 'rgba(50,34,50,.18)');
+    line(170, 60, 178, 74, '#6F6563'); line(178, 74, 174, 90, '#6F6563');
+    // kho đồ góc trên bên phải
+    const st = { x: 192, y: 38, w: 146, h: 76 };
+    cell(st, '#9A9290', '#A79C95', [188, 84, true]);
+    cell(R.ceo, '#B9A28C', '#D8C4A0', [160, 84, true]); cell(R.vocal, '#B3A3A2', '#D3B7B2', [160, 160, true]); cell(R.dance, '#B1A894', '#D8C89C', [188, 160, true]);
+    cell(R.acting, '#A9A1B3', '#C4B8D8', [160, 242, true]); cell(R.improv, '#A2A8B3', '#B6CAD8', [188, 242, true]); cell(R.lounge, '#A5AAA0', '#B9CDBD', [140, 284, false]);
+    // --- Phòng CEO: kệ sách, bàn, ghế, thảm, cây
+    let q = R.ceo; blob(q.x + 76, q.y + 52, 40, 18, '#D9A3A6'); blob(q.x + 76, q.y + 52, 33, 13, '#EBC4C2');
+    top(q.x + 6, q.y + 4, 40, 14, '#A8744E', 4); ['#F08A92', '#8FB4E4', '#FFD98A', '#96D2AE', '#C5B2F2', '#FFBFA8', '#8FB4E4', '#F08A92'].forEach((c, i) => r(q.x + 9 + i * 4, q.y + 6, 3, 6, c));
+    box(q.x + 69, q.y + 24, 15, 11, '#A993D8'); top(q.x + 50, q.y + 34, 54, 21, '#C98F66', 6); box(q.x + 69, q.y + 37, 16, 9, '#8B849C'); r(q.x + 71, q.y + 39, 12, 5, '#D6ECFF'); box(q.x + 92, q.y + 38, 7, 7, '#FFFFFF'); r(q.x + 54, q.y + 38, 9, 7, '#FFFDF8'); plantTop(q.x + 134, q.y + 24); puddle(q.x + 22, q.y + 64);
+    // --- Thanh nhạc
+    q = R.vocal; if (lv('vocal') >= 2) { top(q.x + 14, q.y + 26, 48, 15, '#7D7390', 4); r(q.x + 17, q.y + 29, 42, 6, '#FFFFFF'); for (let k = 0; k < 13; k++) r(q.x + 19 + k * 3, q.y + 29, 1, 4, '#5C5270'); box(q.x + 31, q.y + 45, 13, 8, '#C98F66'); } else { crate(q.x + 16, q.y + 24); crate(q.x + 32, q.y + 30); }
+    shade(q.x + 94, q.y + 38, 14, 12); line(q.x + 101, q.y + 42, q.x + 93, q.y + 50, '#8F6248', 2); line(q.x + 101, q.y + 42, q.x + 110, q.y + 50, '#8F6248', 2); line(q.x + 101, q.y + 42, q.x + 101, q.y + 33, '#8F6248', 2); blob(q.x + 101, q.y + 41, 5, 5, '#6E687E'); blob(q.x + 100, q.y + 40, 3, 3, '#A9A4B8'); r(q.x + 97, q.y + 46, 9, 2, '#EDE3B8'); puddle(q.x + 128, q.y + 62, 0.8);
+    // --- Vũ đạo
+    q = R.dance; if (lv('dance') >= 2) [[34, 34], [72, 30]].forEach(([dx, w]) => { box(q.x + dx, q.y + 3, w, 11, '#B98962'); r(q.x + dx + 2, q.y + 5, w - 4, 6, '#D5E8F2'); r(q.x + dx + 5, q.y + 5, 3, 6, '#F4FBFF'); });
+    [[40, 34], [72, 50], [104, 34], [40, 62], [104, 62]].forEach(([dx, dy]) => { line(q.x + dx - 4, q.y + dy - 3, q.x + dx + 4, q.y + dy + 3, '#F2D36A', 2); line(q.x + dx + 4, q.y + dy - 3, q.x + dx - 4, q.y + dy + 3, '#F2D36A', 2); });
+    top(q.x + 120, q.y + 22, 22, 12, '#F08A92', 4); blob(q.x + 125, q.y + 27, 3, 3, '#6B5E78'); blob(q.x + 136, q.y + 27, 3, 3, '#6B5E78'); puddle(q.x + 20, q.y + 48);
+    // --- Diễn xuất
+    q = R.acting; r(q.x + 44, q.y + 2, 60, 11, '#E6DEEE'); for (let k = 0; k < 8; k++) r(q.x + 47 + k * 7, q.y + 2, 1, 11, '#CFC4DA'); [0, 1, 2].forEach((k) => { top(q.x + 38 + k * 24, q.y + 22, 24, 18, ['#B98962', '#C99A72', '#AE7E58'][k], 4); r(q.x + 38 + k * 24 + 3, q.y + 28, 18, 1, '#8F6248'); });
+    if (lv('acting') >= 2) { shade(q.x + 12, q.y + 44, 18, 15); box(q.x + 12, q.y + 44, 18, 13, '#8FB4E4'); r(q.x + 12, q.y + 43, 18, 4, '#5F86BF'); r(q.x + 10, q.y + 46, 2, 10, '#C98F66'); r(q.x + 30, q.y + 46, 2, 10, '#C98F66'); } else crate(q.x + 12, q.y + 42); puddle(q.x + 124, q.y + 58, 0.8);
+    // --- Ứng biến
+    q = R.improv; if (lv('improv') >= 2) { box(q.x + 40, q.y + 2, 62, 12, '#FFFFFF', '#A9A0BC'); line(q.x + 46, q.y + 9, q.x + 62, q.y + 5, '#F08A92'); r(q.x + 68, q.y + 6, 22, 1, '#8FB4E4'); r(q.x + 68, q.y + 9, 14, 1, '#8FB4E4'); } else { box(q.x + 48, q.y + 2, 44, 12, '#D9B088'); r(q.x + 54, q.y + 5, 28, 1, '#6F5242'); r(q.x + 54, q.y + 8, 20, 1, '#C94A5C'); }
+    crate(q.x + 14, q.y + 30); crate(q.x + 118, q.y + 28); crate(q.x + 124, q.y + 52); crate(q.x + 18, q.y + 54); puddle(q.x + 84, q.y + 62);
+    // --- Phòng nghỉ: rộng nhất
+    q = R.lounge; blob(q.x + 118, q.y + 50, 66, 22, '#C9B99C'); blob(q.x + 118, q.y + 50, 57, 17, '#DDD3BD'); blob(q.x + 118, q.y + 50, 40, 11, '#CFC2A8');
+    top(q.x + 10, q.y + 18, 66, 24, '#F5A9C2', 5); r(q.x + 15, q.y + 26, 27, 10, '#F9BBD0'); r(q.x + 44, q.y + 26, 27, 10, '#F9BBD0'); r(q.x + 42, q.y + 26, 1, 10, '#E48BAA'); box(q.x + 16, q.y + 23, 10, 9, '#FFE48A'); box(q.x + 60, q.y + 23, 10, 9, '#A9D6FF'); r(q.x + 10, q.y + 20, 5, 19, '#EC97B4'); r(q.x + 71, q.y + 20, 5, 19, '#EC97B4');
+    top(q.x + 96, q.y + 4, 44, 14, '#D9A47A', 4); box(q.x + 102, q.y + 1, 32, 9, '#7D7390'); r(q.x + 104, q.y + 3, 28, 5, '#A9CFF6'); top(q.x + 154, q.y + 2, 18, 20, '#F4FAFF', 6); r(q.x + 168, q.y + 6, 1, 8, '#94A6BE');
+    top(q.x + 192, q.y + 32, 42, 22, '#E3B188', 5); box(q.x + 198, q.y + 36, 8, 7, '#FFFFFF'); box(q.x + 212, q.y + 35, 13, 9, '#FFE9A8'); blob(q.x + 216, q.y + 38, 2, 2, '#F08A92'); blob(q.x + 221, q.y + 39, 2, 2, '#9ADBB2'); [[198, 24], [218, 24], [198, 58], [218, 58]].forEach(([dx, dy]) => { shade(q.x + dx, q.y + dy, 9, 8); box(q.x + dx, q.y + dy, 9, 8, '#A9E0C0'); }); puddle(q.x + 24, q.y + 66); puddle(q.x + 176, q.y + 70, 0.8);
+    // --- Kho: thùng, máy bơm, chổi, xô
+    q = st; crate(q.x + 8, q.y + 20); crate(q.x + 22, q.y + 18); crate(q.x + 14, q.y + 34); top(q.x + 96, q.y + 20, 34, 20, '#8FA9B8', 5); blob(q.x + 106, q.y + 28, 6, 6, '#5F7686'); blob(q.x + 106, q.y + 28, 3, 3, '#C9D6DE'); r(q.x + 112, q.y + 26, 26, 4, '#B9ABA3'); r(q.x + 134, q.y + 2, 4, 28, '#B9ABA3'); r(q.x + 134, q.y + 2, 1, 28, '#D6CAC2'); line(q.x + 56, q.y + 20, q.x + 66, q.y + 48, '#C98F66', 2); r(q.x + 62, q.y + 48, 10, 6, '#F6CE7C'); puddle(q.x + 104, q.y + 52, 1.3); puddle(q.x + 46, q.y + 64, 0.8);
+    // --- Hành lang: ống nước chạy dọc, xô hứng dột, vũng nước, bóng đèn
+    r(165, 34, 3, 248, '#B9ABA3'); r(165, 34, 1, 248, '#D6CAC2'); [70, 150, 232].forEach((y) => box(163, y, 7, 5, '#A8968C')); puddle(180, 108, 0.7); shade(173, 176, 9, 9); blob(178, 180, 5, 5, '#6F93B8'); blob(178, 180, 3, 3, '#A9D6FF'); puddle(178, 262, 0.7);
+    // --- Cầu thang lên phố
+    r(276, 288, 64, 84, '#8D8481'); for (let k = 0; k < 9; k++) { const y = 306 + k * 8; r(286, y, 44, 7, tone('#B9AFAA', -0.24 + k * 0.05)); r(286, y, 44, 1, tone('#DDD5D0', -0.2 + k * 0.03)); } r(283, 302, 3, 76, '#8A5F48'); r(330, 302, 3, 76, '#8A5F48'); r(286, 374, 44, 5, '#E6DBCD');
+    r(303, 291, 10, 3, '#5FB878'); r(307, 294, 2, 3, '#5FB878'); r(305, 296, 6, 2, '#5FB878');
+    // quầng đèn vàng và góc tối
+    [[87, 80], [87, 162], [265, 162], [87, 244], [265, 244], [143, 336], [176, 130], [308, 330]].forEach(([x, y]) => { [40, 28, 16].forEach((k) => blob(x, y, k, Math.round(k * 0.7), 'rgba(255,236,170,.055)')); });
+    L.rooms.concat(st).forEach((z) => { r(z.x, z.y + z.h - 3, z.w, 3, 'rgba(50,34,50,.1)'); r(z.x + z.w - 3, z.y, 3, z.h, 'rgba(50,34,50,.1)'); });
+    const s = L.sign; box(s.x, s.y, s.w, s.h, '#FFF8EA', '#7A5A48'); r(s.x + 2, s.y + s.h - 3, s.w - 4, 1, '#D9A87C'); if (night) r(0, 0, W, L.street.y, 'rgba(40,32,80,.12)');
   }
 
   function draw(canvas, lvl) {
-    lvl = Math.max(1, Math.min(5, lvl || G.Rooms.level()));
-    canvas.width = W * S; canvas.height = H * S;
-    const m = G.state ? G.state.minute : 600;
-    const night = m >= 1110 || m < 330;
+    const L = layout(lvl);
+    canvas.width = W * S; canvas.height = L.H * S;
     ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-    sky(night);
-    top(lvl, night);
-    const wall = WALL[lvl - 1];
-    // Thân nhà và sàn các tầng
-    box(9, TOP - 6, W - 18, STEP * 3 + 7, wall);
-    const tmp = document.createElement('canvas');
-    FLOORS.forEach((keys, i) => {
-      const y = TOP + i * STEP;
-      keys.forEach((k, j) => {
-        const x = j ? XB : XA;
-        r(x - 1, y - 1, RW + 2, RH + 2, tone(wall, -0.5));
-        G.Rooms.draw(tmp, k, lvl);
-        ctx.drawImage(tmp, x * S, y * S, RW * S, RH * S);
-      });
-      r(SX - 1, y - 1, SW + 2, RH + 2, tone(wall, -0.5));
-      shaft(y, i, lvl);
-      // Cửa thông từ thang vào hai phòng
-      [SX - 3, SX + SW].forEach((x) => { r(x, y + RH - 34, 3, 32, '#8A5F48'); r(x + 1, y + RH - 33, 1, 31, '#FFE9A8'); });
-    });
+    (L.plan ? plan : section)(L, G.Street.isNight());
+    return L;
   }
-
-  const pct = (v, t) => (v / t) * 100;
-  const ROOMS = {};
-  FLOORS.forEach((keys, i) => keys.forEach((k, j) => { ROOMS[k] = { left: pct(j ? XB : XA, W), top: pct(TOP + i * STEP, H), width: pct(RW, W), height: pct(RH, H) }; }));
-  const signAt = (lvl) => { const [x, y, w, h] = lvl === 1 ? [88, 22, 176, 17] : lvl === 2 ? [88, 31, 176, 19] : [88, 22, 176, 20]; return { left: pct(x, W), top: pct(y, H), width: pct(w, W), height: pct(h, H) }; };
-  G.Building = { W, H, FLOORS, ROOMS, signAt, draw };
+  /* Đổi vị trí ô vẽ sang % để đặt nút lên ảnh */
+  const pct = (L, o) => `left:${(o.x / L.W) * 100}%;top:${(o.y / L.H) * 100}%;width:${(o.w / L.W) * 100}%;height:${(o.h / L.H) * 100}%`;
+  G.Building = { W, layout, draw, pct };
 })();

@@ -224,6 +224,8 @@
       a.mood = U.clamp(a.mood + (U.chance(0.4) ? 1 : 0), 0, 100);
       return;
     }
+    // Phòng tập đã đủ 5 người (chỉ gặp ở bản lưu cũ hoặc sau khi về trụ sở nhỏ hơn): ngồi chờ
+    if (act.room && G.Facility.isPractice(act.room) && !G.Facility.hasSpot(a)) { a.stats.stamina = U.clamp(a.stats.stamina + 2, 0, 100); return; }
     a.today.sessions++;
     a.today.activity = actKey;
     if (act.work) { // Đi làm: hao thể lực, không mất phí đào tạo, vẫn có chút kinh nghiệm
@@ -253,7 +255,7 @@
     }
     if (a.skipTrainDay === G.state.day && !act.work) { a.stats.stamina = U.clamp(a.stats.stamina + 2, 0, 100); return; } // được nghỉ tập hôm nay
     if (act.restore) {
-      a.stats.stamina = U.clamp(a.stats.stamina + act.restore + (iron ? 2 : 0), 0, 100);
+      a.stats.stamina = U.clamp(a.stats.stamina + (G.Facility.restsAtHome(a) ? D.REST_HOME : act.restore) + (iron ? 2 : 0), 0, 100);
       a.mood = U.clamp(a.mood + 3, 0, 100);
       return;
     }
@@ -269,7 +271,7 @@
       if (a.stats.stamina < 30) p *= 0.5;
       if (a.mood < 30) p *= 0.7;
       const coach = G.Company && G.Company.trainerBoost(key);
-      if (coach) p = Math.min(0.85, p * (1 + coach.boost));
+      p = Math.min(0.85, p * (1 + (coach ? coach.boost : 0) + G.Facility.bonus(act.room))); // thiết bị chỉ hỗ trợ thêm một chút
       if (U.chance(p)) {
         const talent = a.talents.some((t) => D.TALENTS[t].stats.includes(key));
         const gain = talent && U.chance(0.3) ? 2 : 1; // tối đa +1, có tài năng phù hợp đôi khi +2
@@ -418,7 +420,9 @@
   A.canDebut = function (a, day = G.state.day) {
     if (a.contract) return { ok: true, left: 0 };
     const left = Math.max(0, D.MIN_TRAINING_DAYS - A.trainingDays(a, day));
-    return { ok: left === 0, left };
+    const full = !!G.state && !G.Company.hasRoom('artist'); // trụ sở đã đủ số nghệ sĩ
+    const why = left ? `Cần thực tập đủ ${D.MIN_TRAINING_DAYS} ngày (còn ${left} ngày) mới được ra mắt.` : full ? `Trụ sở cấp ${G.state.officeLevel} chỉ đủ chỗ cho ${G.Company.capacity('artist')} nghệ sĩ. Lên cấp công ty để ra mắt thêm người.` : '';
+    return { ok: !left && !full, left, full, why };
   };
 
   A.debut = function (a, opts) {

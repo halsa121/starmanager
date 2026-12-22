@@ -14,7 +14,7 @@
     { key: 'gMusic', label: 'Âm nhạc', icon: 'group', bg: 'bg-lav', tabs: [['group', 'Nhóm nhạc'], ['studio', 'Thu âm'], ['stage', 'Sân khấu']] },
     { key: 'gShow', label: 'Phim & Show', icon: 'broadcast', bg: 'bg-sky2', tabs: [['acting', 'Diễn xuất'], ['broadcast', 'Truyền hình'], ['awards', 'Giải thưởng']] },
     { key: 'gSocial', label: 'Phở bò', icon: 'pho', bg: 'bg-peach', tabs: [['pho', 'Mạng xã hội'], ['fandom', 'Fandom'], ['press', 'Báo tháng']] },
-    { key: 'gHouse', label: 'Nhà đất', icon: 'estate', bg: 'bg-mint', tabs: [['estate', 'Trụ sở'], ['dorm', 'Ký túc xá']] },
+    { key: 'gHouse', label: 'Nhà đất', icon: 'estate', bg: 'bg-mint', tabs: [['estate', 'Trụ sở'], ['gear', 'Phòng tập'], ['dorm', 'Ký túc xá']] },
     { key: 'gMsg', label: 'Tin nhắn', icon: 'message', bg: 'bg-mint', tabs: [['message', 'Tin nhắn']] },
     { key: 'gShop', label: 'Cửa hàng', icon: 'shop', bg: 'bg-butter', tabs: [['shop', 'Cửa hàng']] },
     { key: 'gCorp', label: 'Công ty', icon: 'company', bg: 'bg-butter', dock: true, tabs: [['company', 'Thành viên'], ['recruit', 'Tuyển dụng'], ['trainee', 'Thực tập'], ['rivals', 'Đối thủ']] },
@@ -402,15 +402,15 @@
     const s = G.state;
     const office = G.office();
     const el = appShell(s.ceo.companyName, 'bg-butter');
-    const trainees = s.artists.filter((a) => a.status === 'trainee').length;
+    const nArt = G.Company.headcount('artist'), trainees = G.Company.headcount('trainee');
     const totalFans = s.artists.reduce((t, a) => t + a.fans, 0) + s.groups.reduce((t, g) => t + g.fans, 0);
     el.innerHTML = `
       <div class="mx-3 mt-3 px-card bg-white p-3">
         <p class="text-[11px] font-bold text-ink/60">Trụ sở hiện tại</p>
         <p class="text-sm font-extrabold">Cấp ${office.level} · ${office.name}</p>
         <div class="mt-2 grid grid-cols-3 gap-2 text-center">
-          <div class="rounded-lg border-2 border-ink bg-mint p-1"><p class="text-base font-extrabold">${s.artists.length}/${office.capacity}</p><p class="text-[9px] font-bold">Thành viên</p></div>
-          <div class="rounded-lg border-2 border-ink bg-peach p-1"><p class="text-base font-extrabold">${trainees}</p><p class="text-[9px] font-bold">Thực tập sinh</p></div>
+          <div class="rounded-lg border-2 border-ink bg-mint p-1"><p class="text-base font-extrabold">${nArt}/${office.capacity}</p><p class="text-[9px] font-bold">Nghệ sĩ</p></div>
+          <div class="rounded-lg border-2 border-ink bg-peach p-1"><p class="text-base font-extrabold">${trainees}/${office.trainees}</p><p class="text-[9px] font-bold">Thực tập sinh</p></div>
           <div class="rounded-lg border-2 border-ink bg-lav p-1"><p class="text-base font-extrabold">${G.Fans.fmt(totalFans)}</p><p class="text-[9px] font-bold">Tổng fan</p></div>
         </div>
       </div>

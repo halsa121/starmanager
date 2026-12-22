@@ -117,7 +117,6 @@
   D.RIVAL_SUFFIX = ['Entertainment', 'Media', 'Music', 'Agency', 'Studio', 'Records', 'Star'];
   D.RIVAL_COLORS = ['#FFB38A', '#8FD3FF', '#B79CF0', '#7ED6A5', '#FFC93D', '#FF9DB0', '#A9D6FF', '#F59AB8', '#9C86E0', '#5FB878', '#E5505A', '#3E4A78'];
   D.RIVAL_MAX = 10;
-  D.RIVAL_CAP = [2, 5, 8, 11, 15]; // sức chứa nghệ sĩ theo cấp
 
   /* Bài đăng của tài khoản công ty đối thủ: {agency} {artist} */
   D.AGENCY_POSTS = [

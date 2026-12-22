@@ -105,10 +105,12 @@
     .modal.modal-wide { max-width: 720px; }
     /* Mặt cắt trụ sở bên trái, các con phố xếp dọc bên phải; vừa khung, không phải cuộn */
     .sheet.map-sheet { width: auto; max-width: 96%; max-height: 96%; }
-    .game-shell .map-wrap { display: flex; gap: 16px; align-items: flex-start; }
-    .game-shell .map-house { width: min(560px, calc((min(100dvh, 56.25vw) * .96 - 96px) * .926)); }
-    .game-shell .map-out { width: clamp(108px, calc((min(100dvh, 56.25vw) * .96 - 290px) / 2), 180px); margin-top: 0; }
-    .game-shell .map-streets { grid-template-columns: 1fr; gap: 12px; }
+    .game-shell .map-house { width: min(620px, max(380px, calc((min(100dvh, 56.25vw) * .96 - 116px) * var(--ar, .8)))); }
+    .game-shell .map-home { width: min(620px, calc((min(100dvh, 56.25vw) * .96 - 180px) * 1.7)); }
+    .game-shell .map-streets { grid-template-columns: repeat(3, 200px); gap: 14px; }
+    .game-shell .map-street { display: flex; flex-direction: column; }
+    .game-shell .map-street canvas { width: 100%; }
+    .game-shell .sprite-small { width: clamp(44px, 4.9vw, 74px) !important; height: clamp(66px, 7.35vw, 111px) !important; }
     .sheet { max-width: 600px; border-bottom-width: 3px; border-radius: 1rem; }
     .phone-frame {
       height: min(720px, 88dvh, 49.5vw);
@@ -192,6 +194,7 @@
   }
   .modal-head { @apply flex items-center justify-between gap-2 border-b-[3px] border-ink px-4 py-3; }
   .modal-head h2 { @apply font-pixel text-[23px] leading-none; }
+  .modal-head h2 .px-emoji { vertical-align: middle; }
   .modal-body { @apply flex-1 overflow-y-auto px-4 py-3; }
   .icon-btn {
     @apply inline-flex h-9 w-9 items-center justify-center rounded-lg border-[3px] border-ink bg-white text-base font-black;
@@ -316,8 +319,8 @@
   .map-stage { transition: transform .28s ease-in, opacity .28s ease-in; }
   .map-enter { transform: scale(2.2); opacity: .15; pointer-events: none; }
   .map-sign { @apply text-ink; font: 400 clamp(13px, 1.2em, 17px)/1 'VT323', monospace; }
-  .map-sign-sm { font-size: 12px; }
-  .map-house { width: min(100%, max(270px, calc((88dvh - 250px) * .926))); margin-inline: auto; }
+  .map-sign-sm { font-size: 13px; }
+  .map-house { width: min(100%, max(300px, calc((88dvh - 118px) * var(--ar, .8)))); margin-inline: auto; }
   .map-room { @apply absolute block cursor-pointer; container-type: inline-size; }
   .map-room::after { content: ''; @apply pointer-events-none absolute inset-0; transition: box-shadow var(--dur-fast, .12s), background-color .12s; }
   .map-room:hover::after { background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 3px #FFFFFF; }
@@ -327,9 +330,46 @@
   .map-tag { @apply absolute left-1 top-1 z-[1] rounded border-2 border-ink px-1 text-[10px] font-extrabold leading-[14px] whitespace-nowrap; }
   .map-count { @apply absolute right-1 top-1 z-[1] rounded border-2 border-ink bg-white px-1 text-[10px] font-extrabold leading-[14px]; }
   .map-person { @apply pointer-events-none absolute; width: 17%; transform: translate(-50%, -100%); }
-  .map-out { margin-top: 14px; }
-  .map-streets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .map-tag-sm { @apply left-0.5 top-0.5 px-0.5 text-[9px] leading-3; }
+  .map-count-sm { @apply right-0.5 top-0.5 px-0.5 text-[9px] leading-3; }
+  .map-room-plan .map-tag { @apply -top-2; }
+  .map-room-plan .map-count { @apply -top-2; }
+  .map-note { @apply mx-auto mt-2 text-center text-[11px] font-bold text-ink/65; }
+  .map-choices { @apply mt-3 grid grid-cols-2 gap-3; }
+  .map-choice { @apply flex cursor-pointer items-center gap-2 rounded-[12px] border-[3px] border-ink p-2.5 text-left; box-shadow: 0 4px 0 var(--ink); min-height: 68px; }
+  .map-choice:hover { filter: brightness(1.04); }
+  .map-choice:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .map-choice:focus-visible { outline: 3px solid #7C5CFF; outline-offset: 2px; }
+  .map-choice-icon { @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-ink bg-white text-[26px]; }
+  .map-sign-front { @apply flex items-center justify-center rounded-[3px] border-2 border-ink bg-[#FFF8EA] px-1; }
+  .map-streets { @apply grid gap-3; }
+  .map-street { @apply flex w-full cursor-pointer items-stretch; }
+  .map-street canvas { width: 40%; aspect-ratio: 3 / 2; object-fit: cover; }
+  .map-street-text { @apply flex min-w-0 flex-1 flex-col justify-center p-2.5; }
+  .map-street:hover { filter: brightness(1.03); }
+  .map-street:focus-visible { outline: 3px solid #7C5CFF; outline-offset: 2px; }
+  /* Danh bạ nhãn hàng: tên và số sao */
+  .shop-grid { @apply grid grid-cols-2 gap-2; }
+  .shop-card { @apply block cursor-pointer rounded-lg border-2 border-l-8 border-ink bg-white px-2 py-2 text-left; box-shadow: 0 2px 0 var(--ink); }
+  .shop-card:hover { background: #FFFBEF; }
+  .shop-card:focus-visible { outline: 3px solid #7C5CFF; outline-offset: 1px; }
+  .shop-stars { @apply block leading-tight text-[#B98A1A]; font-size: 11px; letter-spacing: .5px; }
+  /* Thiết bị phòng tập */
+  .gear-pips { @apply inline-flex gap-[3px]; }
+  .gear-pips i { @apply h-2.5 w-2.5 rounded-[2px] border-2 border-ink bg-white; }
+  .gear-pips i.on { background: var(--butter, #FFE48A); }
+  .gear-list { @apply grid grid-cols-1 gap-1 sm:grid-cols-2; }
+  .gear-list li { @apply flex items-center gap-1.5 rounded-md border-2 border-dashed border-ink/30 px-1.5 py-1 text-[11px] font-bold text-ink/50; }
+  .gear-list li.on { @apply border-solid border-ink bg-white text-ink; }
+  .gear-list li span { @apply w-4 shrink-0 text-center font-pixel text-[16px] leading-none; }
+  .gear-list li em { @apply ml-auto shrink-0 rounded border-2 border-ink bg-butter px-1 text-[9px] not-italic leading-3 text-ink; }
+  .need-row { @apply flex items-center gap-1.5 rounded-md border-2 border-ink/25 bg-white px-1.5 py-1 text-[11px] font-bold; }
+  .need-row.ok { @apply border-ink bg-mint; }
   .street-tab { @apply inline-flex h-8 items-center justify-center rounded-md border-2 border-ink text-[11px] font-extrabold; box-shadow: 0 2px 0 var(--ink); }
+  #roomSprites { isolation: isolate; }
+  .sprite-small { width: 46px !important; height: 69px !important; }
+  .crowd .sprite-emote:not(.text-rose) { display: none; }
+  .crowd .sprite-tag { @apply px-1 text-[9px] leading-3; }
   .sprite-slot { @apply absolute flex cursor-pointer flex-col items-center; transform: translateX(-50%); }
   .sprite-tag { @apply mt-[-6px] rounded-md border-2 border-ink bg-white px-1.5 text-[10px] font-bold leading-4 whitespace-nowrap; }
   .sprite-emote {

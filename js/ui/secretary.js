@@ -114,7 +114,7 @@
         { text: `Chào sếp! Em là ${U.esc(sec.name)}, thư ký của ${U.esc(ceo.companyName)}. Từ hôm nay em sẽ phụ sếp lo giấy tờ, lịch trình và sổ sách nha.`, expr: 'joy' },
         { text: `Công ty mình mới thành lập nên đang thuê tạm ${U.esc(office.name.toLowerCase())}, tiền thuê ${U.moneyShort(office.rent)} mỗi tháng. Chỗ hơi chật, chỉ đủ cho ${office.capacity} thực tập sinh thôi ạ.`, expr: 'normal' },
         { text: `Vốn ban đầu là ${U.money(D.START_MONEY)}. Tiền thuê, trợ cấp và phí đào tạo đều trừ vào đây, nên mình chi tiêu khéo một chút nha sếp.`, expr: 'normal' },
-        { text: `Việc đầu tiên là tuyển người! Em đã lọc được 6 hồ sơ. Sếp xem kỹ chỉ số, tài năng rồi chọn tối đa ${office.capacity} bạn nha.`, tip: 'Bấm vào thẻ ứng viên để xem hồ sơ chi tiết. Không ưng thì bấm "Đổi lượt khác".', expr: 'happy' },
+        { text: `Việc đầu tiên là tuyển người! Em đã lọc được 6 hồ sơ. Sếp xem kỹ chỉ số, tài năng rồi chọn tối đa ${D.START_PICKS} bạn nha.`, tip: 'Bấm vào thẻ ứng viên để xem hồ sơ chi tiết. Không ưng thì bấm "Đổi lượt khác".', expr: 'happy' },
       ],
       onDone: () => onDone && onDone(),
     });
@@ -142,16 +142,21 @@
     const tired = s.artists.filter((a) => !a.hospital && a.stats.stamina <= 30);
     const idle = s.artists.filter((a) => G.Artists.available(a) && !G.Schedule.forArtist(a.id).some((e) => e.end >= s.day));
     const ready = s.artists.filter((a) => a.status === 'trainee' && !a.contract && G.Artists.canDebut(a).ok);
+    const names = (l) => U.esc(l.slice(0, 4).map((a) => G.Artists.name(a)).join(', ')) + (l.length > 4 ? ` và ${l.length - 4} bạn nữa` : '');
     const tips = [];
     if (s.money < 0) tips.push('Sếp ơi, tài khoản đang âm rồi! Mình nên vay ngân hàng hoặc bớt lịch tập lại ạ.');
-    if (tired.length) tips.push(`${U.esc(tired.map((a) => G.Artists.name(a)).join(', '))} đang đuối sức lắm, sếp cho nghỉ ngơi vài buổi nha.`);
-    if (idle.length) tips.push(`${U.esc(idle.map((a) => G.Artists.name(a)).join(', '))} chưa có lịch tập. Sếp bấm "Lên lịch nghệ sĩ" để xếp nha.`);
-    if (ready.length) tips.push(`${U.esc(ready.map((a) => G.Artists.name(a)).join(', '))} đã thực tập đủ ${D.MIN_TRAINING_DAYS} ngày, có thể cho ra mắt rồi đó sếp!`);
+    if (tired.length) tips.push(`${names(tired)} đang đuối sức lắm, sếp cho nghỉ ngơi vài buổi nha.`);
+    if (idle.length) tips.push(`${names(idle)} chưa có lịch tập. Sếp bấm "Lên lịch nghệ sĩ" để xếp nha.`);
+    if (ready.length) tips.push(`${names(ready)} đã thực tập đủ ${D.MIN_TRAINING_DAYS} ngày, có thể cho ra mắt rồi đó sếp!`);
     const hidden = s.artists.filter((a) => a.status !== 'debuted' && !a.publicized);
-    if (hidden.length) tips.push(`${U.esc(hidden.map((a) => G.Artists.name(a)).join(', '))} chưa được công khai nên chưa có fan. Sếp mở app Phở bò đăng bài công khai nha.`);
+    if (hidden.length) tips.push(`${names(hidden)} chưa được công khai nên chưa có fan. Sếp mở app Phở bò đăng bài công khai nha.`);
     const fd = [...s.artists, ...s.groups].find((e) => G.Fans.canFandom(e));
     if (fd) tips.push(`${U.esc(G.Fans.name(fd))} đủ fan để lập fandom rồi! Vào mục Fandom trong app Phở bò để đặt tên và chọn lightstick nha sếp.`);
-    if (!G.Company.hasRoom() && s.officeLevel < 5) tips.push('Văn phòng kín chỗ rồi sếp. Muốn tuyển thêm thì mở app Nhà đất chuyển tới nơi rộng hơn nha.');
+    const next = s.officeLevel < D.OFFICE_MAX ? s.officeLevel + 1 : 0;
+    if (next && G.Facility.canMove(next).ok) tips.push(`Công ty đủ điều kiện lên <b>cấp ${next}</b> rồi! Sếp mở app Nhà đất để chuyển trụ sở nha.`);
+    else if (next && (!G.Company.hasRoom('artist') || !G.Company.hasRoom('trainee'))) tips.push(`Trụ sở kín chỗ cho ${G.Company.hasRoom('trainee') ? 'nghệ sĩ' : 'thực tập sinh'} rồi sếp. Sếp xem điều kiện lên cấp trong app Nhà đất nha.`);
+    const up = D.PRACTICE_ROOMS.find((k) => G.Facility.canUpgrade(k).ok && D.ROOM_COST[G.Facility.level(k) + 1] < s.money / 4);
+    if (up) tips.push(`${D.ROOMS[up].name} còn thô sơ quá. Sếp vào phòng bấm <b>Nâng cấp</b> để sắm thêm đồ cho các bạn tập nha.`);
     // Lúc rảnh thì nói chuyện phiếm; có việc cần báo thì thỉnh thoảng mới tán gẫu trước
     const chat = !tips.length || U.chance(0.25) ? U.pick(D.SEC_CHAT) : null;
     Sec.dialog({

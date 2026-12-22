@@ -132,7 +132,7 @@
     const renew = !!a.contract;
     const can = free ? { ok: true } : A().canDebut(a);
     if (!can.ok) {
-      UI.toast(`${A().name(a)} mới thực tập ${A().trainingDays(a)} ngày. Cần thực tập đủ ${D.MIN_TRAINING_DAYS} ngày (còn ${can.left} ngày) mới được ra mắt.`, 'warn');
+      UI.toast(can.left ? `${A().name(a)} mới thực tập ${A().trainingDays(a)} ngày. ${can.why}` : can.why, 'warn');
       return;
     }
     const draft = { no: s.contractNo + 1, startDay: s.day, years: free ? 2 : 1, companyShare: free ? 0.6 : 0.7, renew, freeAgent: free, fee: a.signFee, career: a.career };

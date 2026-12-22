@@ -45,10 +45,25 @@
     }
     if (D.ACTIVITIES[activity].work) return { ok: false, msg: 'Lịch công việc được xếp từ ứng dụng tương ứng.' };
     if (D.ACTIVITIES[activity].minor && G.Artists.age(a) >= 18) return { ok: false, msg: `${G.Artists.name(a)} đã đủ 18 tuổi, không còn áp dụng kế hoạch tăng chiều cao.` };
-    clearRange(artistId, start, end);
-    s.schedules.push({ id: U.uid('s'), artistId, activity, start, end });
+    // Mỗi phòng tập chỉ đủ 5 người: ngày nào kín chỗ thì bỏ qua ngày đó
+    const room = D.ACTIVITIES[activity].room;
+    const parts = [];
+    let full = 0;
+    if (room && G.Facility.isPractice(room)) {
+      for (let d = start; d <= end; d++) {
+        if (G.Facility.freeOn(room, d, artistId) <= 0) { full++; continue; }
+        const p = parts[parts.length - 1];
+        if (p && p[1] === d - 1) p[1] = d; else parts.push([d, d]);
+      }
+      if (!parts.length) return { ok: false, full: true, msg: `${D.ROOMS[room].name} đã đủ ${G.Facility.cap(room)} người ${start === end ? `ngày ${U.fmtDM(start)}` : `từ ${U.fmtDM(start)} đến ${U.fmtDM(end)}`}. Đổi ngày hoặc chọn phòng khác nhé.` };
+    } else parts.push([start, end]);
+    parts.forEach(([x, y]) => {
+      clearRange(artistId, x, y);
+      s.schedules.push({ id: U.uid('s'), artistId, activity, start: x, end: y });
+    });
     const busy = Sc.workDays(artistId, start, end);
     G.autosave();
+    if (full) return { ok: true, partial: full, msg: `Đã xếp ${D.ACTIVITIES[activity].name.toLowerCase()} cho ${G.Artists.name(a)}, trừ ${full} ngày phòng đã kín chỗ.` };
     if (busy) return { ok: true, msg: `Đã xếp ${D.ACTIVITIES[activity].name.toLowerCase()} cho ${G.Artists.name(a)} (${busy} ngày bận công việc sẽ đi làm thay vì tập).` };
     return { ok: true, msg: `Đã xếp ${D.ACTIVITIES[activity].name.toLowerCase()} cho ${G.Artists.name(a)}.` };
   };
@@ -136,22 +151,16 @@
     s.schedules = s.schedules.filter((e) => e.end >= s.day - 60);
   };
 
-  /* Phòng nghệ sĩ đang ở theo giờ */
+  /* Phòng nghệ sĩ đang ở theo giờ ('dorm' = ở ký túc xá vì phòng nghỉ đã kín) */
   Sc.roomOf = function (a) {
-    const s = G.state;
-    if (a.hospital) return null;
-    const h = Math.floor(s.minute / 60);
-    if (a.recovery) return 'lounge';
-    const act = Sc.todayActivity(a);
-    if (act && h >= D.WORK_START && h < D.WORK_END && !(h === 12)) {
-      const room = D.ACTIVITIES[act].room;
-      if (room) return room;
-      // Đang làm việc bên ngoài: nếu là việc của đối tác thì đứng ở khu phố đó
-      const e = Sc.on(a.id, s.day);
-      const w = e && e.workId && G.Works && G.Works.byId(e.workId);
-      if (w && w.kind === 'job') { const p = D.PARTNERS.find((x) => x.id === w.partnerId); if (p) return 'out_' + p.district; }
-      return 'outside';
-    }
-    return 'lounge';
+    const p = a.hospital ? null : G.Facility.placeOf(a);
+    return p ? p.room : null;
+  };
+  /* Đang làm việc bên ngoài: nếu là việc của đối tác thì đứng ở khu phố đó */
+  Sc.outsideOf = function (a) {
+    const e = Sc.on(a.id, G.state.day);
+    const w = e && e.workId && G.Works && G.Works.byId(e.workId);
+    if (w && w.kind === 'job') { const p = D.PARTNERS.find((x) => x.id === w.partnerId); if (p) return 'out_' + p.district; }
+    return 'outside';
   };
 })();

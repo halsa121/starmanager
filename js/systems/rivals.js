@@ -1,5 +1,5 @@
 /* Công ty đối thủ: bắt đầu 1–2 công ty, dần dần thêm tới tối đa 10.
-   Mỗi công ty có cấp 1–5 (sức chứa 2/5/8/11/15), số nghệ sĩ khác nhau, tài khoản Phở bò riêng.
+   Mỗi công ty có cấp 1–10 như công ty mình, số nghệ sĩ khác nhau, tài khoản Phở bò riêng.
    Nghệ sĩ đối thủ dùng chung cấu trúc nghệ sĩ, lưu ở s.rivalArtists (rival: true, agencyId). */
 (function () {
   const G = (window.G = window.G || {});
@@ -16,7 +16,8 @@
   /* Thực tập sinh của công ty khác không công khai: người ngoài chỉ thấy nghệ sĩ đã ra mắt */
   Rv.isPublic = (a) => !!a && a.status === 'debuted';
   Rv.publicRoster = (ag) => Rv.roster(ag).filter(Rv.isPublic);
-  Rv.cap = (ag) => D.RIVAL_CAP[ag.level - 1];
+  Rv.cap = (ag) => D.OFFICES[ag.level - 1].capacity;
+  Rv.tier = (ag) => G.Facility.tier(ag.level); // quy về thang 1–5 cho các công thức
   Rv.fans = (ag) => Rv.publicRoster(ag).reduce((t, a) => t + a.fans, 0);
   Rv.of = (a) => (a && a.agencyId ? Rv.byId(a.agencyId) : null);
 
@@ -35,11 +36,11 @@
   Rv.makeArtist = function (ag, debuted) {
     const s = G.state;
     const a = A().generate(s.day);
-    const lv = ag.level;
+    const lv = Rv.tier(ag);
     const age = U.ri(16, 27);
     a.dob.y = U.dateParts(s.day).y - age;
-    ['vocal', 'dance', 'improv', 'acting'].forEach((k) => { a.stats[k] = U.clamp(a.stats[k] + U.ri(5, 14) * lv, 0, 96); });
-    a.stats.visual = U.clamp(a.stats.visual + U.ri(3, 9) * lv, 0, 97);
+    ['vocal', 'dance', 'improv', 'acting'].forEach((k) => { a.stats[k] = U.clamp(a.stats[k] + Math.round(U.ri(5, 14) * lv), 0, 96); });
+    a.stats.visual = U.clamp(a.stats.visual + Math.round(U.ri(3, 9) * lv), 0, 97);
     a.rival = true;
     a.agencyId = ag.id;
     a.account = U.chance(0.55);
@@ -48,7 +49,7 @@
     a.closeness = {};
     if (debuted == null) debuted = U.chance(0.72);
     a.status = debuted ? 'debuted' : 'trainee';
-    a.reputation = debuted ? U.ri(5, 15) * lv : U.ri(0, 6);
+    a.reputation = debuted ? Math.round(U.ri(5, 15) * lv) : U.ri(0, 6);
     const fans = debuted ? Math.round(U.rf(400, 2500) * lv * lv * (0.6 + Math.random())) : U.ri(0, 120);
     a.fanCore = Math.round(fans * U.rf(0.08, 0.18));
     a.fanCasual = fans - a.fanCore;
@@ -60,7 +61,7 @@
   Rv.create = function (level, quiet) {
     const s = G.state;
     const ag = {
-      id: U.uid('rv'), kind: 'agency', name: newName(), level: U.clamp(level || 1, 1, 5), founded: s.day,
+      id: U.uid('rv'), kind: 'agency', name: newName(), level: U.clamp(level || 1, 1, D.OFFICE_MAX), founded: s.day,
       color: D.RIVAL_COLORS[s.rivals.length % D.RIVAL_COLORS.length], target: U.rf(0.35, 1),
       reputation: U.ri(10, 30), followers: U.ri(200, 1500), mood: 0,
     };
@@ -68,7 +69,7 @@
     const n = Math.max(1, Math.round(Rv.cap(ag) * ag.target));
     for (let i = 0; i < n; i++) s.rivalArtists.push(Rv.makeArtist(ag));
     if (!quiet) {
-      G.Social.news({ title: `Công ty giải trí mới "${ag.name}" chính thức gia nhập thị trường`, body: `Ra mắt với ${n} nghệ sĩ, mục tiêu trở thành "ông lớn" trong vài năm tới.`, heat: 30 + ag.level * 4, tag: 'Thị trường' });
+      G.Social.news({ title: `Công ty giải trí mới "${ag.name}" chính thức gia nhập thị trường`, body: `Ra mắt với ${n} nghệ sĩ, mục tiêu trở thành "ông lớn" trong vài năm tới.`, heat: 30 + Rv.tier(ag) * 4, tag: 'Thị trường' });
       Rv.agencyPost(ag, `📢 Xin chào! ${ag.name} chính thức ra mắt cùng ${n} nghệ sĩ. Mong mọi người ủng hộ 💛`);
     }
     return ag;
@@ -83,7 +84,7 @@
     G.state = s;
     const n = U.pick([1, 2, 2]);
     D.RIVAL_START.slice(0, n).forEach((name, i) => {
-      const ag = Rv.create(i === 0 ? 2 : 1, true);
+      const ag = Rv.create(i === 0 ? 3 : 1, true);
       ag.name = name;
     });
     G.state = prev || s;
@@ -142,7 +143,7 @@
     s.rivalArtists.forEach((a) => {
       if (a.status !== 'debuted') { if (U.chance(0.2)) F().add(a, U.ri(0, 3), 0, 0); return; }
       const ag = Rv.byId(a.agencyId);
-      const lv = ag ? ag.level : 1;
+      const lv = ag ? Rv.tier(ag) : 1;
       const base = (1 + a.reputation * 0.3 + a.stats.visual * 0.04) * (a.account ? 1.25 : 1) * (0.7 + lv * 0.15) * D.FAN_RATE;
       const casual = Math.round(base * U.rf(0.4, 1.3) + a.fanCasual * 0.0008 * D.FAN_RATE);
       const conv = Math.round(a.fanCasual * 0.0006);
@@ -180,7 +181,7 @@
     const s = G.state;
     const months = Math.floor(s.day / 30);
     // Công ty mới xuất hiện (tối đa 10)
-    if (s.rivals.length < D.RIVAL_MAX && U.chance(0.22 + Math.min(0.25, months * 0.01))) Rv.create(U.pick([1, 1, 1, 2]));
+    if (s.rivals.length < D.RIVAL_MAX && U.chance(0.22 + Math.min(0.25, months * 0.01))) Rv.create(U.pick([1, 1, 2, 3]));
 
     s.rivals.forEach((ag) => {
       const roster = Rv.roster(ag);
@@ -191,8 +192,9 @@
       // Lên / xuống cấp theo thành tích
       const perSlot = fans / Math.max(1, cap);
       const before = ag.level;
-      if (ag.level < 5 && roster.length >= cap * 0.7 && perSlot > 3500 * ag.level * ag.level && U.chance(0.5)) ag.level++;
-      else if (ag.level > 1 && (perSlot < 300 * ag.level * ag.level || roster.length <= 1) && U.chance(0.35)) ag.level--;
+      const lv = Rv.tier(ag);
+      if (ag.level < D.OFFICE_MAX && roster.length >= cap * 0.7 && perSlot > 3500 * lv * lv && U.chance(0.6)) ag.level++;
+      else if (ag.level > 1 && (perSlot < 300 * lv * lv || roster.length <= 1) && U.chance(0.35)) ag.level--;
       if (ag.level !== before) {
         const up = ag.level > before;
         G.Social.news({ title: up ? `${ag.name} chuyển trụ sở lớn hơn, lên cấp ${ag.level}` : `${ag.name} thu hẹp hoạt động, chuyển về văn phòng nhỏ`, body: up ? 'Công ty liên tục có sản phẩm ăn khách.' : 'Doanh thu sụt giảm khiến công ty phải cắt giảm chi phí.', heat: up ? 28 : 24, tag: 'Thị trường' });
@@ -216,9 +218,9 @@
       Rv.roster(ag).filter((a) => a.status === 'trainee').forEach((a) => {
         if (U.chance(0.18)) {
           a.status = 'debuted';
-          F().gain(a, U.ri(300, 1500) * ag.level, 0.1);
+          F().gain(a, U.ri(300, 1500) * Rv.tier(ag), 0.1);
           a.reputation = U.clamp(a.reputation + 8, 0, 100);
-          G.Social.newsT('rivalDebut', null, { name: A().name(a), agency: ag.name, age: A().age(a), hometown: a.hometown || 'tỉnh nhà' }, { heat: 18 + ag.level * 4, tag: 'Tân binh' });
+          G.Social.newsT('rivalDebut', null, { name: A().name(a), agency: ag.name, age: A().age(a), hometown: a.hometown || 'tỉnh nhà' }, { heat: 18 + Rv.tier(ag) * 4, tag: 'Tân binh' });
         }
       });
     });
@@ -250,7 +252,7 @@
     if (!G.Drama || !s.rivals.length) return;
     const targets = s.artists.filter((a) => a.status === 'debuted' && a.fans > 2500);
     if (!targets.length) return;
-    const strong = s.rivals.filter((ag) => ag.level >= Math.max(1, s.officeLevel - 1));
+    const strong = s.rivals.filter((ag) => ag.level >= Math.max(1, s.officeLevel - 2));
     if (!strong.length || !U.chance(0.12 + Math.min(0.1, targets.length * 0.02))) return;
     const ag = U.pick(strong);
     const a = targets.slice().sort((x, y) => y.fans - x.fans)[U.ri(0, Math.min(2, targets.length - 1))];
@@ -262,7 +264,7 @@
     const s = G.state;
     const mine = s.artists.reduce((t, a) => t + a.fans, 0) + s.groups.reduce((t, g) => t + g.fans, 0);
     const rows = s.rivals.map((ag) => ({ id: ag.id, name: ag.name, fans: Rv.fans(ag), level: ag.level, count: Rv.publicRoster(ag).length, cap: Rv.cap(ag), color: ag.color }));
-    rows.push({ id: 'me', name: s.ceo.companyName, fans: mine, level: s.officeLevel, count: s.artists.length, cap: G.office().capacity, mine: true, color: '#FFE48A' });
+    rows.push({ id: 'me', name: s.ceo.companyName, fans: mine, level: s.officeLevel, count: s.artists.filter((a) => a.status === 'debuted').length, cap: G.office().capacity, mine: true, color: '#FFE48A' });
     return rows.sort((x, y) => y.fans - x.fans);
   };
 })();

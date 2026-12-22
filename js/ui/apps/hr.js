@@ -19,21 +19,22 @@
   function recruit(el) {
     const s = G.state;
     Co().refreshPool();
-    const cap = Co().capacity();
+    const left = (k) => Math.max(0, Co().capacity(k) - Co().headcount(k));
+    const part = (k, l) => `${Co().headcount(k)}/${Co().capacity(k)} ${l}`;
     const next = 7 - (s.day - s.recruit.day);
     el.innerHTML = `
       <div class="mx-3 mt-3 flex items-end gap-2">
         <span data-npc></span>
-        <div class="speech min-w-0 flex-1 text-[12px]">${tab === 'trainee' ? `Em đã lọc ${s.recruit.trainees.length} hồ sơ mới. Công ty còn ${Math.max(0, cap - s.artists.length)} chỗ trống nha sếp.`
+        <div class="speech min-w-0 flex-1 text-[12px]">${tab === 'trainee' ? `Em đã lọc ${s.recruit.trainees.length} hồ sơ mới. Công ty còn nhận được ${left('trainee')} thực tập sinh nha sếp.`
           : tab === 'staff' ? 'Huấn luyện viên giúp tập hiệu quả hơn. Quản lý thì lo sức khỏe và lịch trình cho nghệ sĩ.'
-            : 'Mấy nghệ sĩ này đã có kinh nghiệm và fan riêng, ký xong là hoạt động được ngay.'}</div>
+            : 'Mấy nghệ sĩ này đã có kinh nghiệm và fan riêng, ký xong là hoạt động được ngay. Trụ sở còn ' + left('artist') + ' chỗ cho nghệ sĩ.'}</div>
       </div>
       <div class="sticky top-0 z-10 mt-2 grid grid-cols-3 gap-1 bg-cream px-3 py-2">
         <button class="chip-select px-1 text-[11px]" data-t="trainee" aria-pressed="${tab === 'trainee'}">Thực tập sinh</button>
         <button class="chip-select px-1 text-[11px]" data-t="staff" aria-pressed="${tab === 'staff'}">Nhân viên</button>
         <button class="chip-select px-1 text-[11px]" data-t="artist" aria-pressed="${tab === 'artist'}">Nghệ sĩ</button>
       </div>
-      <p class="mx-3 text-[10px] font-bold text-ink/50">Nhân sự: ${s.artists.length}/${cap} nghệ sĩ · ${s.staff.length} nhân viên · Danh sách mới sau ${Math.max(1, next)} ngày</p>
+      <p class="mx-3 text-[10px] font-bold text-ink/50">${part('artist', 'nghệ sĩ')} · ${part('trainee', 'thực tập sinh')} · ${s.staff.length} nhân viên · Danh sách mới sau ${Math.max(1, next)} ngày</p>
       <div class="space-y-2 px-3 pt-2" data-body></div>`;
     const npc = G.NPC.get('hr');
     el.querySelector('[data-npc]').replaceWith(G.NPC.portrait('hr', 48));
@@ -45,8 +46,8 @@
 
   function trainee(host) {
     const s = G.state;
-    const full = !Co().hasRoom();
-    if (full) host.appendChild(U.el(`<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1.5 text-[11px] font-bold text-rose">Văn phòng đã kín chỗ. Mở app Nhà đất để chuyển tới nơi rộng hơn.</p>`));
+    const full = !Co().hasRoom('trainee');
+    if (full) host.appendChild(U.el(`<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1.5 text-[11px] font-bold text-rose">Đã đủ ${Co().capacity('trainee')} thực tập sinh. Lên cấp công ty trong app Nhà đất để nhận thêm.</p>`));
     s.recruit.trainees.forEach((a) => {
       const card = U.el(`<div class="px-card-flat bg-white p-2">
         <div class="flex items-center gap-2"><span data-av></span>
@@ -168,8 +169,8 @@
 
   function artist(host) {
     const s = G.state;
-    const full = !Co().hasRoom();
-    if (full) host.appendChild(U.el(`<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1.5 text-[11px] font-bold text-rose">Văn phòng đã kín chỗ.</p>`));
+    const full = !Co().hasRoom('artist');
+    if (full) host.appendChild(U.el(`<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1.5 text-[11px] font-bold text-rose">Đã đủ ${Co().capacity('artist')} nghệ sĩ. Lên cấp công ty trong app Nhà đất để ký thêm.</p>`));
     (s.recruit.artists || []).forEach((a) => {
       const card = U.el(`<div class="px-card-flat bg-white p-2">
         <div class="flex items-center gap-2"><span data-av></span>

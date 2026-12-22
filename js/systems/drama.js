@@ -286,11 +286,11 @@
     const wd = a.workDays || 0;
     if (wd > 24 || a.stats.stamina < 25) { v -= 20; reasons.push('overwork'); }
     if (a.status === 'debuted' && wd === 0) { v -= 10; reasons.push('idle'); }
-    if (s.officeLevel >= D.MANAGER_MIN_LEVEL && !G.Company.managerOf(a)) { v -= 12; reasons.push('nomanager'); }
+    if (s.officeLevel >= D.MANAGER_MIN_LEVEL && G.Facility.isArtist(a) && !G.Company.managerOf(a)) { v -= 12; reasons.push('nomanager'); }
     if (a.datingBan > s.day) { v -= 18; reasons.push('dating'); }
     if (a.contract && a.contract.companyShare > 0.7) { v -= 8; reasons.push('pay'); }
     v += (A().hearts(a.closeness.ceo) - 1) * 5;
-    v += s.officeLevel * 2 + (G.Company.owns(s.officeLevel) ? 8 : 0);
+    v += Math.round(G.Facility.tier() * 2) + (G.Company.owns(s.officeLevel) ? 8 : 0);
     if (a.calmUntil > s.day) v += 20;
     return { value: Math.round(U.clamp(v, 0, 100)), reasons };
   };
@@ -313,7 +313,7 @@
     const s = G.state;
     const grp = D.MBTI_GROUP(a.mbti);
     const mb = { NF: 0.1, SJ: 0.06, SP: 0, NT: -0.05 }[grp];
-    return U.clamp(0.15 + A().hearts(a.closeness.ceo) * 0.07 + s.officeLevel * 0.03 + (G.Company.owns(s.officeLevel) ? 0.1 : 0) + mb + (a.mood - 50) / 400, 0.05, 0.9);
+    return U.clamp(0.15 + A().hearts(a.closeness.ceo) * 0.07 + G.Facility.tier() * 0.03 + (G.Company.owns(s.officeLevel) ? 0.1 : 0) + mb + (a.mood - 50) / 400, 0.05, 0.9);
   };
   Dr.compensation = function (a) {
     const s = G.state;

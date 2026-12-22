@@ -15,7 +15,7 @@
       day: 0,
       minute: D.DAY_START,
       speed: 1,
-      officeLevel: 1,
+      officeLevel: 1, officeScale: 10, // thang 10 cấp
       staff: [], // V1 chưa tuyển nhân viên; giữ chỗ cho lương nhân viên
       artists: [],
       schedules: [],
@@ -37,6 +37,19 @@
   G.migrate = function (s) {
     s.staff = s.staff || [];
     s.ownedLevels = s.ownedLevels || [];
+    if (!s.officeScale) {
+      // Bản lưu cũ có 5 cấp trụ sở: quy sang thang 10 cấp (cấp 5 cũ = cấp 10), phòng tập giữ đồ đạc tương xứng
+      const map = (l) => D.OFFICE_FROM_OLD[l] || 1;
+      s.officeScale = D.OFFICE_MAX;
+      s.officeLevel = map(s.officeLevel);
+      s.ownedLevels = s.ownedLevels.map(map);
+      (s.rivals || []).forEach((ag) => { ag.level = map(ag.level); });
+      s.roomLevels = Object.fromEntries(D.PRACTICE_ROOMS.map((k) => [k, s.officeLevel]));
+    }
+    s.peakLevel = Math.max(s.peakLevel || 1, s.officeLevel);
+    s.roomLevels = s.roomLevels || {};
+    D.PRACTICE_ROOMS.forEach((k) => { s.roomLevels[k] = s.roomLevels[k] || 1; });
+    s.roomNo = s.roomNo || 0;
     s.dorm = s.dorm || { level: 1, assign: {} };
     s.dorm.assign = s.dorm.assign || {};
     s.groups = s.groups || [];

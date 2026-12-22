@@ -15,7 +15,7 @@
       },
       {
         title: 'Lên lịch tập', expr: 'normal',
-        text: 'Bấm <b>Lên lịch nghệ sĩ</b>, chọn người, môn tập và số ngày. Mỗi ngày có 4 buổi (9h, 11h, 14h, 16h). Mỗi buổi tăng tối đa <b>+1</b> chỉ số, <b>+2</b> nếu hợp tài năng.',
+        text: 'Bấm <b>Lên lịch nghệ sĩ</b>, chọn người, môn tập và số ngày. Mỗi phòng tập đủ chỗ cho <b>5 người</b>. Mỗi ngày có 4 buổi (9h, 11h, 14h, 16h). Mỗi buổi tăng tối đa <b>+1</b> chỉ số, <b>+2</b> nếu hợp tài năng.',
         tip: `Mỗi buổi tập tốn phí đào tạo ${fee} (điện nước, phòng, dụng cụ), kể cả khi mình chưa có huấn luyện viên. Nghỉ ngơi thì miễn phí.`,
       },
       {
@@ -42,7 +42,7 @@
       },
       {
         title: 'Ra ngoài kiếm việc', expr: 'normal',
-        text: 'Nút <b>Di chuyển</b> mở mặt cắt trụ sở: bấm phòng nào là vào phòng đó. Bên dưới là đường <b>ra ngoài</b> tới Phố Báo Chí, Đại lộ Thời Trang, Khu Thương Mại để đàm phán với nhãn hàng. Nhãn hàng lớn chỉ hợp tác qua <b>lời mời</b>, khi đó Trưởng phòng Quản lý nghệ sĩ sẽ báo cáo.',
+        text: 'Nút <b>Di chuyển</b> cho sếp chọn <b>Công ty</b> (bấm phòng nào là vào phòng đó) hoặc <b>Ra ngoài</b> tới Phố Báo Chí, Đại lộ Thời Trang, Khu Thương Mại để gặp nhãn hàng. Càng nhiều <b>sao</b> thì yêu cầu càng cao. Nhãn hàng lớn sẽ tự gửi thư mời, khi đó Trưởng phòng Quản lý nghệ sĩ báo cáo cho sếp.',
         tip: 'Ngày 1 mỗi tháng có Báo tháng tổng hợp tin nóng của tháng trước. Bấm 📰 để đọc lại.',
       },
       {

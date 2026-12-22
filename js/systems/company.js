@@ -176,12 +176,14 @@
     return { ok: true, msg: 'Đã có lượt hồ sơ mới.' };
   };
 
-  Co.capacity = () => G.office().capacity;
-  Co.hasRoom = () => G.state.artists.length < Co.capacity();
+  /* Nghệ sĩ và thực tập sinh có giới hạn riêng */
+  Co.capacity = (kind) => (kind === 'artist' ? G.office().capacity : G.office().trainees);
+  Co.headcount = (kind) => (kind === 'artist' ? G.Facility.artists() : G.Facility.trainees()).length;
+  Co.hasRoom = (kind = 'trainee') => Co.headcount(kind) < Co.capacity(kind);
 
   Co.hireTrainee = function (a) {
     const s = G.state;
-    if (!Co.hasRoom()) return { ok: false, msg: `Văn phòng chỉ đủ ${Co.capacity()} người. Hãy nâng cấp ở app Nhà đất.` };
+    if (!Co.hasRoom('trainee')) return { ok: false, msg: `Trụ sở chỉ nhận tối đa ${Co.capacity('trainee')} thực tập sinh. Hãy lên cấp công ty ở app Nhà đất.` };
     if (!G.canAfford(D.TRAINEE_HIRE_FEE)) return { ok: false, msg: 'Không đủ tiền làm thủ tục.' };
     G.spend(D.TRAINEE_HIRE_FEE, `Thủ tục tuyển ${a.realName}`);
     s.recruit.trainees = s.recruit.trainees.filter((x) => x.id !== a.id);
@@ -192,7 +194,7 @@
   /* Ký nghệ sĩ tự do: bỏ qua thời gian thực tập (đã có kinh nghiệm) */
   Co.signFreeAgent = function (a, opts) {
     const s = G.state;
-    if (!Co.hasRoom()) return { ok: false, msg: `Văn phòng chỉ đủ ${Co.capacity()} người.` };
+    if (!Co.hasRoom('artist')) return { ok: false, msg: `Trụ sở chỉ đủ chỗ cho ${Co.capacity('artist')} nghệ sĩ. Hãy lên cấp công ty ở app Nhà đất.` };
     if (!G.canAfford(a.signFee)) return { ok: false, msg: `Cần ${U.money(a.signFee)} phí ký hợp đồng.` };
     G.spend(a.signFee, `Phí ký hợp đồng – ${a.realName}`);
     s.recruit.artists = s.recruit.artists.filter((x) => x.id !== a.id);
@@ -259,7 +261,6 @@
     return { ok: true, msg: 'Đã phân công.' };
   };
 
-  const TRAIN_BY_STAT = { vocal: 'vocal', dance: 'dance', acting: 'acting', improv: 'improv', visual: 'posing' };
   Co.managerMorning = function () {
     const s = G.state;
     const logs = [];
@@ -273,9 +274,8 @@
           G.Schedule.add(a.id, 'rest', s.day, s.day);
           logs.push(`${m.name} cho ${A().name(a)} nghỉ hôm nay để giữ sức.`);
         } else if (!e) {
-          const weakest = D.TRAINER_STATS.slice().sort((x, y) => a.stats[x] - a.stats[y])[0];
-          G.Schedule.add(a.id, TRAIN_BY_STAT[weakest], s.day, s.day + 6);
-          logs.push(`${m.name} xếp ${D.ACTIVITIES[TRAIN_BY_STAT[weakest]].name.toLowerCase()} 7 ngày cho ${A().name(a)}.`);
+          const act = G.Facility.trainWeakest(a, s.day, s.day + 6);
+          if (act) logs.push(`${m.name} xếp ${D.ACTIVITIES[act].name.toLowerCase()} 7 ngày cho ${A().name(a)}.`);
         }
       });
     });
@@ -356,8 +356,8 @@
   Co.move = function (level, mode) {
     const s = G.state;
     const o = D.OFFICES.find((x) => x.level === level);
-    if (!o) return { ok: false, msg: 'Không có bất động sản này.' };
-    if (s.artists.length > o.capacity) return { ok: false, msg: `Nơi này chỉ đủ ${o.capacity} nghệ sĩ, công ty đang có ${s.artists.length}.` };
+    const chk = G.Facility.canMove(level);
+    if (!chk.ok) return chk;
     if (mode === 'buy') {
       if (Co.owns(level)) return { ok: false, msg: 'Đã sở hữu nơi này.' };
       if (!G.canAfford(o.price)) return { ok: false, msg: `Cần ${U.money(o.price)} để mua đứt.` };
@@ -373,6 +373,8 @@
     }
     const up = level > s.officeLevel;
     s.officeLevel = level;
+    s.peakLevel = Math.max(s.peakLevel || 1, level);
+    s.roomNo = 0;
     if (up) G.Social.news({ title: `${s.ceo.companyName} chuyển trụ sở tới ${o.name.toLowerCase()}`, body: mode === 'buy' ? 'Công ty mua đứt tòa nhà, khẳng định tiềm lực tài chính.' : 'Công ty đang mở rộng quy mô nhanh chóng.', heat: 20 + level * 6, tag: 'Doanh nghiệp' });
     G.autosave();
     return { ok: true, msg: mode === 'buy' ? `Đã mua đứt ${o.buyName.toLowerCase()}. Không còn phải trả tiền thuê!` : `Đã chuyển tới ${o.name.toLowerCase()}.` };

@@ -120,7 +120,7 @@
         </div>
         <div class="px-card-flat mt-4 bg-butter p-3 text-xs font-semibold leading-relaxed">
           💼 Vốn khởi nghiệp: <b>${U.money(D.START_MONEY)}</b><br/>
-          🏚️ Trụ sở: <b>Tầng hầm chật chội</b> – thuê ${U.money(8000000)}/tháng, tối đa 2 nghệ sĩ<br/>
+          🏚️ Trụ sở: <b>${D.OFFICES[0].name}</b> – thuê ${U.money(D.OFFICES[0].rent)}/tháng, chứa ${D.OFFICES[0].capacity} nghệ sĩ và ${D.OFFICES[0].trainees} thực tập sinh<br/>
           📅 Bắt đầu lúc <b>07:00 ngày 01/01/2026</b>
         </div>
         <div class="mt-auto flex gap-3 pt-6">
@@ -162,7 +162,7 @@
   Setup.showRoster = function (ceo) {
     let candidates = G.Artists.generateMany(6, 0, { vnOnly: true });
     const selected = new Set();
-    const MAX = D.OFFICES[0].capacity;
+    const MAX = D.START_PICKS;
 
     const render = () => {
       screen().innerHTML = `
@@ -173,7 +173,7 @@
               <h2 class="text-xl font-extrabold leading-tight">Chọn thực tập sinh</h2>
               <span class="chip bg-white" id="pickCount">Đã chọn ${selected.size}/${MAX}</span>
             </div>
-            <p class="text-xs font-semibold text-ink/70">Tầng hầm chỉ đủ chỗ cho ${MAX} người. Bấm vào thẻ để xem hồ sơ chi tiết.</p>
+            <p class="text-xs font-semibold text-ink/70">Vốn còn mỏng, đợt đầu nhận tối đa ${MAX} bạn. Bấm vào thẻ để xem hồ sơ chi tiết.</p>
           </div>
           <div class="flex-1 overflow-y-auto px-3 py-3">
             <div class="grid grid-cols-2 gap-3" id="candGrid"></div>
@@ -210,7 +210,7 @@
         card.querySelector('[data-pick]').onclick = (e) => {
           e.stopPropagation();
           if (selected.has(a.id)) selected.delete(a.id);
-          else if (selected.size >= MAX) { UI.toast(`Tầng hầm chỉ chứa tối đa ${MAX} người.`, 'warn'); return; }
+          else if (selected.size >= MAX) { UI.toast(`Đợt đầu chỉ nhận tối đa ${MAX} bạn.`, 'warn'); return; }
           else selected.add(a.id);
           render();
         };

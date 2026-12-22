@@ -64,8 +64,8 @@
           ${isTrainee
             ? (() => {
               const can = A().canDebut(a, day);
-              const label = a.contract ? 'Ký lại' : can.ok ? 'Ra mắt' : `Còn ${can.left} ngày`;
-              return `<button class="btn btn-sm flex-col gap-0 py-1.5 ${can.ok ? 'btn-butter' : 'opacity-60'}" data-act="debut" ${a.hospital ? 'disabled' : ''} aria-label="${can.ok ? label : `Ra mắt: cần thực tập thêm ${can.left} ngày`}"><span class="text-base">🎤</span>${label}</button>`;
+              const label = a.contract ? 'Ký lại' : can.ok ? 'Ra mắt' : can.left ? `Còn ${can.left} ngày` : 'Hết chỗ';
+              return `<button class="btn btn-sm flex-col gap-0 py-1.5 ${can.ok ? 'btn-butter' : 'opacity-60'}" data-act="debut" ${a.hospital ? 'disabled' : ''} aria-label="${can.ok ? label : `Ra mắt: ${can.why}`}"><span class="text-base">🎤</span>${label}</button>`;
             })()
             : `<button class="btn btn-sm flex-col gap-0 py-1.5 btn-butter" data-act="contract"><span class="text-base">📜</span>Hợp đồng</button>`}
         </div>
@@ -92,7 +92,7 @@
           const can = A().canDebut(a, day);
           const note = a.contract || preview ? '' : can.ok
             ? ' <span class="chip bg-mint">Đủ điều kiện ra mắt</span>'
-            : ` <span class="text-ink/50">(cần thêm ${can.left} ngày để ra mắt)</span>`;
+            : ` <span class="text-ink/50">(${can.left ? `cần thêm ${can.left} ngày để ra mắt` : 'đủ ngày, nhưng trụ sở đã đủ số nghệ sĩ'})</span>`;
           return (day - a.joinDay > 0 ? U.duration(day - a.joinDay) : 'Mới vào hôm nay') + note;
         })());
       const stageVal = editingName

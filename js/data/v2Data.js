@@ -1,26 +1,9 @@
-/* Dữ liệu phiên bản 2: văn phòng 5 cấp, đối tác bên ngoài, nhân sự, ký túc xá,
+/* Dữ liệu phiên bản 2: đối tác bên ngoài, nhân sự,
    âm nhạc, biểu diễn, diễn xuất, fandom, báo chí. */
 (function () {
   const D = window.G.D;
 
-  /* ---- Bất động sản: 5 cấp, thuê hoặc mua đứt ---- */
-  D.OFFICES = [
-    { level: 1, name: 'Tầng hầm chật chội', rent: 8000000, capacity: 2, buyName: 'Mua lại tầng hầm', price: 900000000, desc: 'Ẩm thấp nhưng ấm cúng, đủ chỗ cho 2 thực tập sinh.' },
-    { level: 2, name: 'Văn phòng tầng trệt', rent: 22000000, capacity: 5, buyName: 'Nhà phố 4 tầng', price: 3200000000, desc: 'Mặt tiền sáng sủa, phòng tập rộng gấp đôi.' },
-    { level: 3, name: 'Tòa văn phòng nhỏ', rent: 45000000, capacity: 8, buyName: 'Tòa nhà 6 tầng', price: 6500000000, desc: 'Có phòng thu riêng và sảnh đón khách.' },
-    { level: 4, name: 'Trụ sở 9 tầng', rent: 85000000, capacity: 11, buyName: 'Trụ sở 9 tầng sở hữu riêng', price: 12000000000, desc: 'Phòng tập chuẩn quốc tế, studio quay MV.' },
-    { level: 5, name: 'Tháp giải trí', rent: 140000000, capacity: 15, buyName: 'Tháp giải trí sở hữu riêng', price: 22000000000, desc: 'Biểu tượng của làng giải trí, sức chứa tối đa.' },
-  ];
-  D.MOVE_FEE_MONTHS = 1; // chuyển tới nơi thuê mới: đặt cọc 1 tháng tiền thuê
-  D.MANAGER_MIN_LEVEL = 3;
-
-  /* ---- Ký túc xá ---- */
-  D.DORMS = [
-    { level: 1, name: 'Phòng trọ tập thể', rooms: 2, beds: 4, bonus: 0, upkeep: 3000000, cost: 0, desc: 'Hai phòng chật, nằm sát nhau.' },
-    { level: 2, name: 'Ký túc xá tiêu chuẩn', rooms: 4, beds: 3, bonus: 5, upkeep: 8000000, cost: 150000000, desc: 'Giường tầng mới, có máy lạnh.' },
-    { level: 3, name: 'Căn hộ dịch vụ', rooms: 8, beds: 2, bonus: 10, upkeep: 18000000, cost: 450000000, desc: 'Phòng đôi, có người dọn dẹp mỗi ngày.' },
-    { level: 4, name: 'Biệt thự nghệ sĩ', rooms: 16, beds: 1, bonus: 15, upkeep: 35000000, cost: 1200000000, desc: 'Phòng riêng, phòng gym và bếp dinh dưỡng.' },
-  ];
+  /* Trụ sở 10 cấp, ký túc xá, phòng tập: xem facilityData.js */
   D.NO_DORM_PENALTY = 5; // ở ngoài: hồi thể lực ít hơn
 
   /* ---- Nhân sự ---- */

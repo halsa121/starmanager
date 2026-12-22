@@ -1,4 +1,4 @@
-/* Ứng dụng Bất động sản (5 cấp, thuê hoặc mua đứt) và Ký túc xá (xếp phòng) */
+/* Ứng dụng Bất động sản (10 cấp có điều kiện, thuê hoặc mua đứt) và Ký túc xá (xếp phòng) */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D, UI = G.UI;
@@ -6,66 +6,74 @@
   const Co = () => G.Company;
   const Ph = G.Phone;
 
-  /* Hình tòa nhà pixel theo cấp */
-  function drawBuilding(canvas, level) {
-    const W = 40, H = 40;
-    canvas.width = W; canvas.height = H;
-    const c = canvas.getContext('2d');
-    const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
-    r(0, 0, W, H, '#D4ECFF'); r(0, 34, W, 6, '#9A8B80');
-    const floors = [1, 2, 4, 6, 9][level - 1];
-    const fh = Math.min(5, Math.floor(30 / floors));
-    const bw = 14 + level * 4, bx = Math.floor((W - bw) / 2);
-    const top = 34 - floors * fh;
-    if (level === 1) { r(6, 28, 28, 6, '#8C7F7A'); r(8, 30, 6, 3, '#FFE48A'); r(26, 30, 6, 3, '#FFE48A'); r(17, 29, 6, 5, '#6B5A52'); return; }
-    r(bx - 1, top - 1, bw + 2, 35 - top + 1, '#3B2B2B');
-    r(bx, top, bw, 34 - top, ['#FFF1E0', '#F2E6D0', '#E3D9FF', '#CFE7F7', '#FFE0EA'][level - 1]);
-    for (let f = 0; f < floors; f++) for (let x = bx + 2; x < bx + bw - 2; x += 4) r(x, top + f * fh + 1, 2, Math.max(1, fh - 2), (f + x) % 3 ? '#8FD3FF' : '#FFE48A');
-    r(bx + bw / 2 - 2, 30, 4, 4, '#6B5A52');
-    if (level === 5) { r(bx + bw / 2 - 1, top - 6, 2, 6, '#3B2B2B'); r(bx + bw / 2 - 2, top - 7, 4, 2, '#E5505A'); }
+  const seats = (o) => `${o.capacity} nghệ sĩ · ${o.trainees} thực tập sinh`;
+  const roomsOf = (o) => (o.sets > 1 ? `mỗi loại ${o.sets} phòng tập` : 'mỗi loại 1 phòng tập');
+  const thumb = (cls) => `<canvas class="pixelated shrink-0 rounded-md border-2 border-ink ${cls}" aria-hidden="true"></canvas>`;
+
+  async function moveTo(o, mode) {
+    const owned = Co().owns(o.level);
+    const chk = G.Facility.canMove(o.level);
+    if (!chk.ok) return UI.toast(chk.msg, 'warn');
+    const cost = o.rent * D.MOVE_FEE_MONTHS;
+    const ok = await UI.confirm({ title: mode === 'buy' ? `${o.buyName}?` : `Chuyển tới ${o.name}?`, message: mode === 'buy' ? `Thanh toán <b>${U.money(o.price)}</b> một lần. Từ nay không phải trả tiền thuê ở đây.` : owned ? 'Nơi này đã thuộc sở hữu của công ty, chuyển về miễn phí.' : `Đặt cọc <b>${U.money(cost)}</b>, sau đó trả <b>${U.money(o.rent)}</b> cuối mỗi tháng.`, confirm: mode === 'buy' ? 'Mua đứt' : 'Chuyển tới' });
+    if (!ok) return;
+    const r = Co().move(o.level, mode);
+    UI.toast((r.ok ? '🏢 ' : '') + r.msg, r.ok ? 'ok' : 'warn');
+    G.Office.refresh(); Ph.refresh();
+  }
+  /* Nút thuê / mua / chuyển về của một trụ sở */
+  function actions(host, o, short) {
+    const here = o.level === G.state.officeLevel, owned = Co().owns(o.level);
+    const ok = here || G.Facility.canMove(o.level).ok;
+    const add = (label, cls, mode) => { const b = U.el(`<button class="btn btn-sm flex-1 ${ok ? cls : ''}" ${ok ? '' : 'aria-disabled="true"'}>${label}</button>`); b.onclick = () => moveTo(o, mode); host.appendChild(b); };
+    if (!here) add(owned ? 'Chuyển về' : short ? 'Thuê' : `Thuê · cọc ${U.moneyShort(o.rent * D.MOVE_FEE_MONTHS)}`, 'btn-sky', 'rent');
+    if (!owned) add(short ? 'Mua đứt' : `Mua đứt · ${U.moneyShort(o.price)}`, 'btn-butter', 'buy');
   }
 
   Ph.register('estate', {
     label: 'Bất động sản', icon: 'estate', bg: 'bg-mint', title: 'Bất động sản', render(el) {
-      const s = G.state;
+      const s = G.state, Fc = G.Facility;
       const cur = G.office();
+      const next = D.OFFICES.find((o) => o.level === Math.max(s.peakLevel || 1, cur.level) + 1);
       el.innerHTML = `
         <div class="mx-3 mt-3 px-card bg-white p-3">
-          <p class="text-[11px] font-bold text-ink/60">Trụ sở hiện tại</p>
-          <p class="text-sm font-extrabold">Cấp ${cur.level} · ${U.esc(cur.name)}</p>
-          <p class="text-[11px] font-bold">${Co().owns(cur.level) ? '🏠 Đã sở hữu · Không mất tiền thuê' : `Tiền thuê ${U.moneyShort(cur.rent)}/tháng`} · Sức chứa ${s.artists.length}/${cur.capacity} nghệ sĩ</p>
+          <div class="flex gap-3">${thumb('h-[88px] w-[100px]')}
+            <div class="min-w-0"><p class="text-[11px] font-bold text-ink/60">Trụ sở hiện tại · Cấp ${cur.level}/${D.OFFICE_MAX}</p>
+              <p class="text-[15px] font-extrabold leading-tight">${U.esc(cur.name)}</p>
+              <p class="mt-1 text-[11px] font-bold">🎤 Nghệ sĩ ${Fc.artists().length}/${cur.capacity}</p>
+              <p class="text-[11px] font-bold">🌱 Thực tập sinh ${Fc.trainees().length}/${cur.trainees}</p>
+              <p class="text-[11px] font-bold">${Co().owns(cur.level) ? '🏠 Đã sở hữu, không mất tiền thuê' : `💰 Thuê ${U.moneyShort(cur.rent)}/tháng`}</p></div></div>
+          <div class="mt-2 flex gap-1.5" data-here></div>
         </div>
-        <p class="mx-3 mt-2 text-[10px] font-bold text-ink/50">Thuê: đặt cọc ${D.MOVE_FEE_MONTHS} tháng, sau đó trả tiền thuê cuối mỗi tháng. Mua đứt: trả một lần, sở hữu vĩnh viễn, không còn tiền thuê. Quản lý nghệ sĩ mở từ cấp ${D.MANAGER_MIN_LEVEL}.</p>
-        <div class="space-y-2 p-3" data-list></div>`;
+        ${next ? `<div class="mx-3 mt-3 px-card bg-butter p-3" data-next="${next.level}">
+          <div class="flex gap-3">${thumb('h-[88px] w-[100px]')}
+            <div class="min-w-0"><p class="text-[11px] font-bold text-ink/60">Cấp tiếp theo · Cấp ${next.level}</p>
+              <p class="text-[15px] font-extrabold leading-tight">${U.esc(next.name)}</p>
+              <p class="mt-1 text-[11px] font-bold">Đủ chỗ cho ${seats(next)}, ${roomsOf(next)}.</p></div></div>
+          <h4 class="mt-2 text-[12px] font-extrabold">Điều kiện lên cấp</h4>
+          <ul class="mt-1 space-y-1">${Fc.needs(next.level).map((n) => `<li class="need-row ${n.ok ? 'ok' : ''}"><span>${n.ok ? '✅' : n.icon}</span><span class="min-w-0 flex-1">${n.label}</span><b>${Math.min(n.have, 1e9).toLocaleString('vi-VN')}/${n.need.toLocaleString('vi-VN')}</b></li>`).join('')}</ul>
+          <div class="mt-2 flex gap-1.5" data-go></div></div>` : ''}
+        <h4 class="section-title mx-3 mt-4">Tất cả các cấp</h4>
+        <div class="space-y-1.5 p-3 pt-2" data-list></div>
+        <p class="mx-3 mb-3 text-[11px] font-semibold text-ink/55">Thuê: đặt cọc ${D.MOVE_FEE_MONTHS} tháng rồi trả tiền thuê cuối mỗi tháng. Mua đứt: trả một lần, ở mãi mãi. Quản lý nghệ sĩ tuyển được từ cấp ${D.MANAGER_MIN_LEVEL}.</p>`;
+      const cvs = el.querySelectorAll('canvas');
+      G.Street.thumb(cvs[0], cur.level);
+      if (!Co().owns(cur.level)) actions(el.querySelector('[data-here]'), cur);
+      if (next) { G.Street.thumb(cvs[1], next.level); actions(el.querySelector('[data-go]'), next); }
       const list = el.querySelector('[data-list]');
       D.OFFICES.forEach((o) => {
-        const here = o.level === s.officeLevel;
-        const owned = Co().owns(o.level);
-        const tooSmall = s.artists.length > o.capacity;
-        const card = U.el(`<div class="px-card-flat flex gap-2 p-2 ${here ? 'bg-butter' : 'bg-white'}">
-          <canvas class="pixelated h-[60px] w-[60px] shrink-0 rounded-md border-2 border-ink"></canvas>
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-extrabold">Cấp ${o.level} · ${U.esc(o.name)} ${here ? '<span class="chip bg-white">Đang ở</span>' : ''} ${owned ? '<span class="chip bg-mint">Sở hữu</span>' : ''}</p>
-            <p class="text-[10px] font-bold text-ink/60">${U.esc(o.desc)}</p>
-            <p class="text-[10px] font-bold">👥 ${o.capacity} nghệ sĩ · Thuê ${U.moneyShort(o.rent)}/tháng · Mua ${U.moneyShort(o.price)}</p>
-            ${o.level >= D.MANAGER_MIN_LEVEL ? '<p class="text-[10px] font-bold text-[#7C5CFF]">✦ Tuyển được Quản lý nghệ sĩ</p>' : ''}
-            <div class="mt-1.5 flex gap-1.5" data-acts></div>
-          </div></div>`);
-        drawBuilding(card.querySelector('canvas'), o.level);
-        const acts = card.querySelector('[data-acts]');
-        const btn = (label, cls, fn, dis) => { const b = U.el(`<button class="btn btn-sm flex-1 ${cls}" ${dis ? 'disabled' : ''}>${label}</button>`); b.onclick = fn; acts.appendChild(b); };
-        const go = async (mode) => {
-          const cost = mode === 'buy' ? o.price : owned ? 0 : o.rent * D.MOVE_FEE_MONTHS;
-          const ok = await UI.confirm({ title: mode === 'buy' ? `Mua đứt ${o.buyName}?` : `Chuyển tới ${o.name}?`, message: mode === 'buy' ? `Thanh toán <b>${U.money(o.price)}</b> một lần. Từ nay không phải trả tiền thuê ở đây.` : owned ? 'Nơi này đã thuộc sở hữu của công ty, chuyển về miễn phí.' : `Đặt cọc <b>${U.money(cost)}</b>, sau đó trả <b>${U.money(o.rent)}</b> cuối mỗi tháng.`, confirm: mode === 'buy' ? 'Mua đứt' : 'Chuyển tới' });
-          if (!ok) return;
-          const r = Co().move(o.level, mode);
-          UI.toast((r.ok ? '🏢 ' : '') + r.msg, r.ok ? 'ok' : 'warn');
-          G.Office.refresh(); Ph.refresh();
-        };
-        if (!here) btn(owned ? 'Chuyển về' : 'Thuê', 'btn-sky', () => go('rent'), tooSmall);
-        if (!owned) btn('Mua đứt', 'btn-butter', () => go('buy'), tooSmall);
-        if (tooSmall) acts.appendChild(U.el('<span class="text-[10px] font-bold text-rose">Không đủ chỗ</span>'));
-        list.appendChild(card);
+        const here = o.level === cur.level, open = Fc.reached(o.level);
+        const row = U.el(`<details class="px-card-flat ${here ? 'bg-butter' : 'bg-white'} px-2 py-1.5" data-lv="${o.level}">
+          <summary class="flex cursor-pointer items-center gap-2 text-[12px] font-extrabold"><span class="w-6 shrink-0 text-center font-pixel text-[19px] leading-none">${o.level}</span><span class="min-w-0 flex-1">${U.esc(o.name)}</span>${here ? '<span class="chip bg-white">Đang ở</span>' : Co().owns(o.level) ? '<span class="chip bg-mint">Sở hữu</span>' : open ? '' : '🔒'}</summary>
+          <div class="mt-1.5 flex gap-2" data-more></div></details>`);
+        row.addEventListener('toggle', () => {
+          const more = row.querySelector('[data-more]');
+          if (!row.open || more.firstChild) return;
+          more.innerHTML = `${thumb('h-[70px] w-[80px]')}<div class="min-w-0 flex-1 text-[11px] font-bold"><p class="text-ink/60">${U.esc(o.desc)}</p><p>${seats(o)}, ${roomsOf(o)}</p><p>Thuê ${U.moneyShort(o.rent)}/tháng · Mua ${U.moneyShort(o.price)}</p>${!open ? `<p class="mt-0.5 text-ink/60">Điều kiện: ${Fc.needs(o.level).map((n) => `${n.label.charAt(0).toLowerCase() + n.label.slice(1)} ${n.need.toLocaleString('vi-VN')}`).join(', ')}</p>` : ''}<div class="mt-1 flex gap-1.5" data-acts></div></div>`;
+          G.Street.thumb(more.querySelector('canvas'), o.level);
+          if (open && !here) actions(more.querySelector('[data-acts]'), o, true);
+        });
+        list.appendChild(row);
       });
     },
   });

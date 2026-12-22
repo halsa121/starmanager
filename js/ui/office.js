@@ -55,8 +55,11 @@
 
         <section class="o-roster">
           <div class="mb-1.5 flex items-center justify-between px-1">
-            <h3 class="section-title">Nghệ sĩ của bạn</h3>
-            <span class="text-[11px] font-bold text-ink/50" id="rosterCount"></span>
+            <h3 class="sr-only">Người của công ty</h3>
+            <div class="flex w-full gap-1.5" role="group" aria-label="Danh sách người của công ty">
+              <button class="chip-select flex-1 whitespace-nowrap px-1 py-1 text-[12px]" data-roster="artist" aria-pressed="true">Nghệ sĩ <span class="text-ink/60" data-n></span></button>
+              <button class="chip-select flex-1 whitespace-nowrap px-1 py-1 text-[12px]" data-roster="trainee" aria-pressed="false">Thực tập sinh <span class="text-ink/60" data-n></span></button>
+            </div>
           </div>
           <div id="rosterStrip" class="flex gap-2 overflow-x-auto pb-2 no-scrollbar"></div>
         </section>
@@ -79,6 +82,7 @@
     document.getElementById('btnGuide').onclick = () => G.Guide.open('start');
     document.getElementById('btnRoomChat').onclick = () => G.RoomTalk.openLog();
     lastRoomKey = null;
+    O.rosterTab = null; O.rosterPicked = false;
     O.refresh();
   };
 
@@ -106,13 +110,17 @@
     if (!D.ROOMS[s.currentRoom] && !O.districtOf(s.currentRoom)) s.currentRoom = 'ceo';
     const key = s.currentRoom;
     const district = O.districtOf(key);
-    const look = `${key}|${office.level}`; // đổi cấp trụ sở thì trần, cửa sổ cũng đổi
+    const Fc = G.Facility;
+    const nRooms = district ? 1 : Fc.count(key);
+    if (!(s.roomNo < nRooms)) s.roomNo = 0;
+    const no = district ? 0 : s.roomNo;
+    const look = `${key}|${office.level}|${district ? 0 : Fc.level(key)}`; // đổi cấp trụ sở hoặc sắm thêm thiết bị thì vẽ lại
     if (lastRoomKey !== look) {
       if (district) G.Rooms.drawDistrict(document.getElementById('roomCanvas'), district);
       else G.Rooms.draw(document.getElementById('roomCanvas'), key);
       lastRoomKey = look;
     }
-    document.getElementById('roomName').textContent = district ? `📍 ${D.DISTRICTS[district].name}` : D.ROOMS[key].name;
+    document.getElementById('roomName').textContent = district ? `📍 ${D.DISTRICTS[district].name}` : Fc.roomName(key, no);
     const sprites = document.getElementById('roomSprites');
     sprites.innerHTML = '';
     if (district) {
@@ -121,7 +129,7 @@
         const st = G.Rooms.STORES[i];
         const cd = G.Works.cooldown(p);
         const b = U.el(`<button class="absolute flex flex-col items-center justify-start" style="left:${st.left}%;width:${st.width}%;top:6%;height:68%" aria-label="Vào ${U.esc(p.name)}">
-          <span class="mt-[26%] max-w-full truncate rounded border-2 border-ink ${p.invitedOnly ? 'bg-butter' : 'bg-white'} px-1 text-[9px] font-extrabold leading-3 shadow-[0_2px_0_#3B2B2B]">${p.invitedOnly ? '★ ' : ''}${U.esc(p.short || p.name)}</span>
+          <span class="mt-[22%] max-w-full rounded border-2 border-ink bg-white px-1 text-center shadow-[0_2px_0_#3B2B2B]"><span class="block truncate text-[9px] font-extrabold leading-3">${U.esc(p.short || p.name)}</span><span class="shop-stars" aria-label="${p.tier} sao">${'★'.repeat(p.tier)}</span></span>
           ${cd ? `<span class="mt-0.5 rounded bg-ink px-1 text-[8px] font-bold text-white">⏳ ${cd} ngày</span>` : ''}
         </button>`);
         b.onclick = () => G.Outside.openPartner(p);
@@ -147,14 +155,20 @@
         sprites.appendChild(nav);
       }
     }
-    const here = s.artists.filter((a) => G.Schedule.roomOf(a) === key);
+    const here = district ? s.artists.filter((a) => G.Schedule.roomOf(a) === key) : Fc.inRoom(key, no);
+    const crowd = key === 'lounge';
+    const coach = district ? [] : Fc.trainersIn(key, no).slice(0, 2);
+    // Có huấn luyện viên thì học trò đứng dồn lại, chừa chỗ bên phải (và bên trái nếu có hai người)
+    const squeeze = (q) => (coach.length ? { x: (coach.length > 1 ? 15 : 3) + q.x * (coach.length > 1 ? 0.68 : 0.82), y: q.y } : q);
+    sprites.classList.toggle('crowd', crowd);
     here.forEach((a, i) => {
-      const slot = district ? { x: 18 + ((i * 23) % 70), y: 83 } : G.Rooms.SLOTS[i % G.Rooms.SLOTS.length];
+      const slot = district ? { x: 18 + ((i * 23) % 70), y: 83 } : crowd ? G.Rooms.LOUNGE_SLOTS[i % 15] : squeeze(G.Rooms.SLOTS[i % G.Rooms.SLOTS.length]);
       const el = U.el(`<button class="sprite-slot" data-aid="${a.id}" style="left:${slot.x}%;top:${slot.y}%;transform:translate(-50%,-100%)" aria-label="Hồ sơ ${U.esc(G.Artists.name(a))}"></button>`);
       const c = document.createElement('canvas');
       c.width = 32; c.height = 48;
-      if (!district) c.className = 'sprite-big';
+      if (!district) c.className = crowd ? 'sprite-small' : 'sprite-big';
       c.style.width = '64px'; c.style.height = '96px';
+      if (crowd) el.style.zIndex = Math.round(slot.y);
       G.Anim.register(c, () => ({ ap: a.appearance, expr: G.Artists.expression(a) }));
       el.appendChild(c);
       const act = G.Schedule.todayActivity(a);
@@ -163,10 +177,37 @@
       if (a.stats.stamina <= 20) el.appendChild(U.el(`<span class="sprite-emote bg-[#FFD9DC] text-rose">!</span>`));
       else if (working) el.appendChild(U.el(`<span class="sprite-emote">${D.ACTIVITIES[act].icon}</span>`));
       if (district) { el.querySelector('canvas').style.width = '48px'; el.querySelector('canvas').style.height = '72px'; }
-      el.appendChild(U.el(`<span class="sprite-tag">${U.esc(G.Artists.name(a))}</span>`));
+      const full = G.Artists.name(a);
+      el.appendChild(U.el(`<span class="sprite-tag">${U.esc((crowd && here.length > 5) || (coach.length && here.length > 3) ? full.split(' ').pop() : full)}</span>`));
       el.onclick = () => G.Profile.open(a);
       sprites.appendChild(el);
     });
+    if (!district) {
+      // Huấn luyện viên đứng lớp
+      coach.forEach((t, i) => {
+        const slot = [{ x: 90, y: 88 }, { x: 10, y: 88 }][i];
+        const el = U.el(`<button class="sprite-slot" style="left:${slot.x}%;top:${slot.y}%;transform:translate(-50%,-100%)" aria-label="Huấn luyện viên ${U.esc(t.name)}"></button>`);
+        const c = document.createElement('canvas');
+        c.width = 32; c.height = 48; c.className = 'sprite-big'; c.style.width = '64px'; c.style.height = '96px';
+        G.Anim.register(c, () => ({ ap: t.appearance, expr: 'happy' }));
+        el.appendChild(c);
+        el.appendChild(U.el('<span class="sprite-emote">📣</span>'));
+        el.appendChild(U.el(`<span class="sprite-tag bg-sky2">HLV ${U.esc(t.name.split(' ').pop())}</span>`));
+        el.onclick = () => G.FacilityUI.trainer(t);
+        sprites.appendChild(el);
+      });
+      // Nâng cấp thiết bị, đổi sang phòng cùng loại
+      if (Fc.isPractice(key)) {
+        const b = U.el(`<button class="street-tab absolute right-2 top-12 z-20 bg-mint px-2" id="btnGear" aria-label="Nâng cấp ${D.ROOMS[key].name}, đang ở cấp ${Fc.level(key)}">🔧 Cấp ${Fc.level(key)}${Fc.canUpgrade(key).ok ? ' ⬆' : ''}</button>`);
+        b.onclick = () => G.FacilityUI.room(key);
+        sprites.appendChild(b);
+      }
+      if (nRooms > 1) {
+        const nav = U.el(`<div class="absolute left-2 top-12 z-20 flex items-center gap-1" role="group" aria-label="Đổi phòng cùng loại">${Array.from({ length: nRooms }, (_, i) => `<button class="street-tab w-7 ${i === no ? 'bg-butter' : 'bg-white'}" data-no="${i}" aria-pressed="${i === no}" aria-label="${Fc.roomName(key, i)}">${i + 1}</button>`).join('')}</div>`);
+        nav.querySelectorAll('[data-no]').forEach((x) => (x.onclick = () => { O.goTo(key, Number(x.dataset.no)); const again = document.querySelector(`#roomSprites [data-no="${x.dataset.no}"]`); if (again) again.focus({ preventScroll: true }); }));
+        sprites.appendChild(nav);
+      }
+    }
     // Thư ký luôn ngồi ở Phòng CEO
     if (key === 'ceo') {
       const sec = G.Secretary.get();
@@ -186,10 +227,19 @@
     empty.classList.toggle('hidden', here.length > 0 || key === 'ceo' || !!district);
     empty.textContent = key === 'ceo' ? 'Phòng làm việc của bạn. Mọi quyết định lớn bắt đầu từ đây.' : 'Hiện không có ai ở phòng này.';
 
-    // Danh sách nghệ sĩ
+    // Danh sách: nghệ sĩ và thực tập sinh có giới hạn riêng nên xem riêng
+    const lists = { artist: Fc.artists(), trainee: Fc.trainees() };
+    if (!O.rosterTab || (!lists[O.rosterTab].length && !O.rosterPicked)) O.rosterTab = lists.artist.length ? 'artist' : 'trainee';
+    document.querySelectorAll('[data-roster]').forEach((b) => {
+      const k = b.dataset.roster;
+      b.setAttribute('aria-pressed', String(k === O.rosterTab));
+      b.querySelector('[data-n]').textContent = `${lists[k].length}/${G.Company.capacity(k)}`;
+      b.onclick = () => { O.rosterTab = k; O.rosterPicked = true; O.refresh(); };
+    });
     const strip = document.getElementById('rosterStrip');
+    const keep = [strip.scrollLeft, strip.scrollTop];
     strip.innerHTML = '';
-    s.artists.forEach((a) => {
+    lists[O.rosterTab].forEach((a) => {
       const st = a.stats.stamina;
       const card = U.el(`
         <button class="px-card flex w-[148px] shrink-0 items-center gap-2 p-2 text-left ${a.hospital ? 'bg-[#FFE6E8]' : 'bg-white'}">
@@ -205,89 +255,17 @@
       card.onclick = () => G.Profile.open(a);
       strip.appendChild(card);
     });
-    const cap = office.capacity;
-    for (let i = s.artists.length; i < cap; i++) {
-      strip.appendChild(U.el(`<div class="flex w-[148px] shrink-0 items-center justify-center rounded-[10px] border-[3px] border-dashed border-ink/30 p-2 text-center text-[11px] font-bold text-ink/40">Chỗ trống</div>`));
-    }
-    document.getElementById('rosterCount').textContent = `${s.artists.length}/${cap} người`;
+    const free = G.Company.capacity(O.rosterTab) - lists[O.rosterTab].length;
+    if (free > 0) strip.appendChild(U.el(`<div class="flex w-[148px] shrink-0 items-center justify-center rounded-[10px] border-[3px] border-dashed border-ink/30 p-2 text-center text-[11px] font-bold text-ink/40">Còn ${free} chỗ trống</div>`));
+    [strip.scrollLeft, strip.scrollTop] = keep;
     if (G.RoomTalk) G.RoomTalk.render();
   };
 
   /* ---------- Bản đồ di chuyển ---------- */
   O.districtOf = (key) => (typeof key === 'string' && key.startsWith('out_') && D.DISTRICTS[key.slice(4)] ? key.slice(4) : null);
-  O.goTo = function (key) { G.state.currentRoom = key; G.autosave(); O.refresh(); };
+  O.goTo = function (key, no = 0) { G.state.currentRoom = key; G.state.roomNo = no; G.autosave(); O.refresh(); };
 
-  O.openMap = function () {
-    const s = G.state;
-    const office = G.office();
-    const B = G.Building;
-    const at = (o) => `left:${o.left}%;top:${o.top}%;width:${o.width}%;height:${o.height}%`;
-    const body = U.el(`<div class="map-wrap">
-      <div class="map-house px-card overflow-hidden p-0">
-        <div class="map-stage relative w-full" style="aspect-ratio:${B.W}/${B.H}">
-          <canvas class="absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
-          <p class="map-sign absolute flex items-center justify-center px-1 ${s.ceo.companyName.length > 24 ? 'map-sign-sm' : ''}" style="${at(B.signAt(office.level))}"><span class="truncate">${U.esc(s.ceo.companyName)}</span></p>
-        </div>
-      </div>
-      <div class="map-out">
-        <h4 class="section-title mb-1.5">Ra ngoài</h4>
-        <div class="map-streets"></div>
-      </div>
-    </div>`);
-    const stage = body.querySelector('.map-stage');
-    B.draw(stage.querySelector('canvas'), office.level);
-    let leaving = false;
-    // Phóng vào đúng phòng vừa bấm rồi mới chuyển cảnh
-    const enter = (k) => {
-      if (leaving) return;
-      leaving = true;
-      const o = B.ROOMS[k];
-      stage.style.transformOrigin = `${o.left + o.width / 2}% ${o.top + o.height / 2}%`;
-      stage.classList.add('map-enter');
-      const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      setTimeout(() => { if (m.closed) return; m.close(); O.goTo(k); }, calm ? 0 : 280);
-    };
-    B.FLOORS.flat().forEach((k) => {
-      const here = s.artists.filter((a) => G.Schedule.roomOf(a) === k);
-      const cur = s.currentRoom === k;
-      const b = U.el(`<button class="map-room" style="${at(B.ROOMS[k])}" data-room="${k}" ${cur ? 'aria-current="location"' : ''} title="${U.esc(D.ROOMS[k].desc)}"
-        aria-label="Vào ${D.ROOMS[k].name}${cur ? ' (đang ở đây)' : ''}${here.length ? `, có ${here.map((a) => U.esc(G.Artists.name(a))).join(', ')}` : ', không có ai'}">
-        <span class="map-tag" style="background:${D.ROOMS[k].color}">${cur ? '📍 ' : ''}${k === 'lounge' ? D.ROOMS[k].name : D.ROOMS[k].name.replace('Phòng ', '')}</span></button>`);
-      const show = here.slice(0, 5).map((a) => ({ ap: a.appearance, expr: () => G.Artists.expression(a) }));
-      if (k === 'ceo') show.unshift({ ap: G.Secretary.get().appearance, expr: () => 'happy' });
-      show.slice(0, 5).forEach((x, i) => {
-        const c = document.createElement('canvas');
-        c.width = 32; c.height = 48;
-        const slot = k === 'ceo' && i === 0 ? { x: 82, y: 97 } : G.Rooms.SLOTS[i];
-        c.className = 'map-person pixelated';
-        c.style.left = slot.x + '%'; c.style.top = slot.y + '%';
-        G.Anim.register(c, () => ({ ap: x.ap, expr: x.expr() }));
-        b.appendChild(c);
-      });
-      if (here.length) b.appendChild(U.el(`<span class="map-count">👤 ${here.length}</span>`));
-      b.onclick = () => enter(k);
-      stage.appendChild(b);
-    });
-    const out = body.querySelector('.map-streets');
-    D.STREETS.forEach((st) => {
-      const cur = st.blocks.includes(O.districtOf(s.currentRoom));
-      const at2 = (k) => s.artists.filter((a) => G.Schedule.roomOf(a) === 'out_' + k).length;
-      const count = st.blocks.reduce((t, k) => t + at2(k), 0);
-      const n = D.PARTNERS.filter((p) => st.blocks.includes(p.district)).length;
-      const b = U.el(`<button class="map-street px-card overflow-hidden p-0 text-left ${cur ? 'ring-4 ring-[#7C5CFF]' : ''}" ${cur ? 'aria-current="location"' : ''}>
-        <canvas class="block w-full border-b-[3px] border-ink"></canvas>
-        <span class="block px-1.5 py-1" style="background:${st.color}">
-          <span class="block text-[11px] font-extrabold leading-tight">${st.name}</span>
-          <span class="block text-[10px] font-bold text-ink/70">${count ? `👤 ${count} đang làm việc` : `${n} đối tác`}</span>
-        </span>
-      </button>`);
-      G.Rooms.drawDistrict(b.querySelector('canvas'), st.blocks[0]);
-      // Có nghệ sĩ đang làm việc ở dãy nào thì tới thẳng dãy đó
-      b.onclick = () => { m.close(); O.goTo('out_' + (st.blocks.find(at2) || st.blocks[0])); };
-      out.appendChild(b);
-    });
-    const m = UI.modal({ title: '🗺️ Di chuyển', body, sheet: true, className: 'map-sheet' });
-  };
+  /* O.openMap: xem mapUI.js */
 
   /* ---------- Cài đặt ---------- */
   O.openSettings = function () {

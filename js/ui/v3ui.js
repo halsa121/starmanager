@@ -332,7 +332,7 @@
     if (!s || !document.getElementById('roomSprites') || G.UI.isBlocked() || s.speed === 0 || s.dayEnded) return;
     const room = s.currentRoom;
     if (!TALK_ROOMS.includes(room) || !U.chance(0.55)) return;
-    const here = s.artists.filter((a) => G.Schedule.roomOf(a) === room && A().available(a));
+    const here = G.Facility.inRoom(room, s.roomNo || 0).filter((a) => A().available(a));
     if (here.length < 2) return;
     const [a, b] = U.pickN(here, 2);
     const ex = RT.exchange(a, b, room);
@@ -549,7 +549,7 @@
         const card = U.el(`<div class="px-card-flat bg-white p-2">
           <div class="flex items-center gap-2"><span data-av></span><div class="min-w-0 flex-1">
             <p class="truncate text-xs font-extrabold">${U.esc(A().name(a))} ${a.publicized ? '<span class="chip bg-mint">Đã công khai</span>' : ''} ${partner && a.caughtWith ? '<span class="chip bg-[#FFE6EE]">💕 Đang hẹn hò</span>' : ''}</p>
-            <p class="text-[10px] font-bold text-ink/60">Thực tập ${days > 0 ? U.duration(days) : 'mới vào'} · Tiến bộ kỳ này ${growth >= 0 ? '+' : ''}${growth} điểm · ${A().canDebut(a).ok ? 'Đủ điều kiện ra mắt' : `Còn ${A().canDebut(a).left} ngày mới được ra mắt`}</p>
+            <p class="text-[10px] font-bold text-ink/60">Thực tập ${days > 0 ? U.duration(days) : 'mới vào'} · Tiến bộ kỳ này ${growth >= 0 ? '+' : ''}${growth} điểm · ${A().canDebut(a).ok ? 'Đủ điều kiện ra mắt' : A().canDebut(a).left ? `Còn ${A().canDebut(a).left} ngày mới được ra mắt` : 'Chờ trụ sở có chỗ để ra mắt'}</p>
             <div class="mt-1 flex items-center gap-1 text-[10px] font-bold"><span>Kiên nhẫn</span><span class="stat-bar h-2 flex-1"><span style="width:${Math.round(patience * 100)}%;background:${patience < 0.35 ? '#E8505B' : '#7ED6A5'}"></span></span></div>
           </div></div>
           <div class="mt-1.5 grid grid-cols-2 gap-1.5"><button class="btn btn-sm" data-p>Hồ sơ</button><button class="btn btn-sm ${chk.ok ? 'btn-mint' : ''}" data-x ${chk.ok ? '' : 'aria-disabled="true"'}>${busy ? '⏳ ' + U.esc(busy.title) : '🌱 Dự án tiền ra mắt'}</button></div>

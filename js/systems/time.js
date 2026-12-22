@@ -78,6 +78,7 @@
     s.dayEnded = true;
     s.artists.forEach((a) => G.Artists.evening(a));
     G.Works.evening();
+    G.Facility.tally();
     s.groups.forEach((g) => {
       G.Fans.daily(g);
       if (g.fandom) G.Fans.fandomDaily(g);
@@ -147,6 +148,7 @@
     G.Company.refreshPool();
     G.Works.morning();
     G.Company.managerMorning();
+    G.Facility.tally();
     if (G.Drama) G.Drama.morning();
     if (G.V4) G.V4.morning();
     // Báo tháng: phát hành sáng ngày 1 mỗi tháng, tổng hợp tin nóng của tháng trước
