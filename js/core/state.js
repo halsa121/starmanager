@@ -140,6 +140,7 @@
       if (!s || s.version !== 1 || !s.ceo) return null;
       // Bổ sung trường còn thiếu cho bản lưu cũ
       s.eventQueue = s.eventQueue || [];
+      if (s.openEvent) { s.eventQueue.unshift(s.openEvent); delete s.openEvent; }
       s.warnedToday = s.warnedToday || {};
       s.ledger = s.ledger || { income: [], expense: [] };
       s.bank.history = s.bank.history || [];

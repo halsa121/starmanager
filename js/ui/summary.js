@@ -70,12 +70,18 @@
     const a = ev.artistId ? A().byId(ev.artistId) : null;
     if (!handler || (ev.artistId && !a)) { UI.flushEvents(); return; }
     eventOpen = true;
-    const done = () => { eventOpen = false; G.save(); G.Office.refresh(); setTimeout(UI.flushEvents, 60); };
+    s.openEvent = ev; // tải lại trang khi hộp thoại còn mở thì sự kiện hiện lại (xem G.load)
+    const done = () => { eventOpen = false; delete s.openEvent; G.save(); G.Office.refresh(); setTimeout(UI.flushEvents, 60); };
     handler(ev, done, a);
   };
   UI.eventOpen = () => eventOpen;
   /* Đóng hết hộp thoại thì coi như không còn sự kiện nào đang mở, tránh kẹt hàng đợi */
-  UI.resetEvents = () => { eventOpen = false; summaryOpen = false; };
+  UI.resetEvents = () => { eventOpen = false; summaryOpen = false; if (G.state) delete G.state.openEvent; };
+  /* Đã bấm chọn trong hộp thoại thì sự kiện coi như đang xử lý, không hiện lại lần hai (lễ trao giải tự biết đã trao chưa) */
+  document.addEventListener('click', (e) => {
+    const s = G.state;
+    if (s && s.openEvent && s.openEvent.type !== 'awardShow' && e.target.closest && e.target.closest('.overlay button')) delete s.openEvent;
+  }, true);
 
   UI.EVENTS.weight = function (ev, done, a) {
     const body = U.el(`<div>

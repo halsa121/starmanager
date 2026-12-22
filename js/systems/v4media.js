@@ -380,7 +380,10 @@
   Aw.nomDay = (y) => U.dateToDay(y, D.AWARD_NOM_DAY.m, D.AWARD_NOM_DAY.d);
   Aw.state = () => G.state.awards || null;
   Aw.active = function () { const aw = Aw.state(); return aw && aw.year === U.dateParts(G.state.day).y ? aw : null; };
-  const winStart = (y, n) => U.dateToDay(y - n, 12, 1);
+  /* Kỳ xét giải nối liền nhau: từ ngày công bố đề cử kỳ trước tới ngày công bố kỳ này */
+  const winStart = (y, n) => Aw.nomDay(y - n);
+  /* Mùa giải mà hôm nay thuộc về: sau ngày công bố đề cử thì tính cho năm sau */
+  const seasonYear = () => { const y = U.dateParts(G.state.day).y; return G.state.day >= Aw.nomDay(y) ? y + 1 : y; };
 
   /* ---------- Chu kỳ ---------- */
   Aw.isYear = (d, y) => y >= d.from && (y - d.from) % d.every === 0;
@@ -395,9 +398,9 @@
   /* Các lễ của mùa giải đang mở (bản lưu cũ có thể khác lịch mới) */
   Aw.season = () => { const aw = Aw.state(); return aw ? D.AWARDS.filter((d) => aw.noms[d.key]).sort((a, b) => a.day - b.day) : []; };
 
-  /* ---------- Số liệu theo năm của từng nghệ sĩ/nhóm: { y, viral, show, tour, concert, intl, tv, tvGood, live } ---------- */
+  /* ---------- Số liệu theo mùa giải của từng nghệ sĩ/nhóm: { y, viral, show, tour, concert, intl, tv, tvGood, live } ---------- */
   Aw.stat = function (e) {
-    const y = U.dateParts(G.state.day).y;
+    const y = seasonYear();
     if (!e.yearStats || e.yearStats.y !== y) {
       if (e.yearStats) e.statLog = (e.statLog || []).concat(e.yearStats).filter((x) => x.y > y - 5);
       e.yearStats = { y, viral: 0, show: 0, tour: 0 };
@@ -417,7 +420,7 @@
       if (w.kind === 'survival' && w.status === 'done') return { ...base, show: w.show, entrants: w.entrants.map((x) => ({ id: x.id, group: x.group, best: x.best })) };
       return null;
     }).filter(Boolean);
-    s.awardLog = (s.awardLog || []).concat(out).filter((w) => w.end > s.day - 4 * 366).slice(-500);
+    s.awardLog = (s.awardLog || []).concat(out).filter((w) => Math.max(w.end, w.releasedDay || 0) > s.day - 5 * 366).slice(-500);
   };
 
   /* ---------- Bối cảnh xét giải: kỳ n năm kết thúc ở mùa giải năm y ---------- */
@@ -462,7 +465,7 @@
 
   /* Tập ứng viên trong kỳ cho từng tiêu chí */
   function pools(c) {
-    const { y, n: span, from, albums, acts, survs, ents, sum, antiRate, films, inYear, yx } = c;
+    const { n: span, from, albums, acts, survs, ents, sum, antiRate, films, inYear, yx } = c;
     const s = G.state;
     const mine = (e, work, score) => ({ kind: F().isGroup(e) ? 'group' : 'artist', id: e.id, name: F().name(e), work: work || '', score, mine: true });
     const rivalPool = (s.rivalArtists || []).filter((r) => G.Rivals.isPublic(r) && !r.veteran || r.veteran && U.chance(0.5));
@@ -537,7 +540,7 @@
     P.wit = music((o) => ents.forEach((e) => { const n = sum(e, 'tvGood'); if (n) o.push(mine(e, `${n} tập được khen`, avg(e, 'improv') + Math.min(n / span, 20))); }), (r) => U.chance(0.4) ? R(r, '', bar('wit', 0.78, 1)) : null);
     P.liveBest = music((o) => ents.forEach((e) => { const n = sum(e, 'live'); if (n) o.push(mine(e, `${n} buổi livestream`, Math.min(n / span, 30) + (e.fandom ? e.fandom.loyalty : 20) * 0.4 + lg(e.fanCore) * 7)); }), (r) => U.chance(0.35) ? R(r, '', bar('liveBest', 0.78, 1)) : null);
     P.survivor = [];
-    survs.forEach((w) => w.entrants.forEach((x) => { const e = x.group ? G.Company.group(x.id) : A().byId(x.id); if (e) P.survivor.push(mine(e, `Hạng ${x.best} "${w.show}"`, 100 - Math.min(x.best || 99, 50) * 2 + e.reputation * 0.1)); }));
+    survs.forEach((w) => w.entrants.forEach((x) => { const e = x.group ? G.Company.group(x.id) : A().byId(x.id); if (e && ents.includes(e)) P.survivor.push(mine(e, `Hạng ${x.best} "${w.show}"`, 100 - Math.min(x.best || 99, 50) * 2 + e.reputation * 0.1)); }));
     // Quả Cầu Pha Lê
     P.intlAlbum = music((o) => albums.forEach((w) => { const e = F().entity(w.ref); if (e) o.push(mine(e, w.name || w.title, w.quality * 0.6 + lg(w.sales.streams) * 7)); }), (r) => r.reputation >= 60 && U.chance(0.4) ? R(r, rAlbum(), bar('intlAlbum', 0.8, 1)) : null);
     P.intlTour = music((o) => ents.forEach((e) => { const n = sum(e, 'intl'); if (n) o.push(mine(e, `${n} đêm diễn nước ngoài`, Math.min(n, 20) * 1.5 + lg(e.fans) * 9 + (e.fandom ? e.fandom.loyalty : 20) * 0.2)); }), (r) => r.reputation >= 60 && U.chance(0.35) ? R(r, '', bar('intlTour', 0.8, 1)) : null);
@@ -716,7 +719,8 @@
     const aw = Aw.state();
     if (!aw || aw.year !== t.y || t.m !== 12) return;
     Aw.season().forEach((d) => {
-      if (d.day === t.d && !aw.done[d.key]) s.eventQueue.push({ type: 'awardShow', key: d.key, critical: true });
+      // lễ chưa diễn ra (kể cả lễ bị lỡ vì tải lại trang) thì mở lại
+      if (d.day <= t.d && !aw.done[d.key] && !s.eventQueue.some((x) => x.type === 'awardShow' && x.key === d.key)) s.eventQueue.push({ type: 'awardShow', key: d.key, critical: true });
       // Góc Nhìn dự đoán trước một ngày
       if (d.day - 1 === t.d) {
         const c = U.pick(aw.noms[d.key]);

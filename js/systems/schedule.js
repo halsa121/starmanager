@@ -9,9 +9,11 @@
   /* Lịch trong ngày: lịch công việc được ưu tiên hơn lịch tập; quay phim nhường cho việc khác;
      ngày dự lễ trao giải thì lễ được ưu tiên nhất */
   const rank = (e) => (!e.workId ? 0 : e.activity === 'filming' || e.activity === 'cinetour' ? 1 : e.activity === 'award' ? 3 : 2);
+  /* Hai việc ngang hàng trùng ngày: việc ngắn hơn được ưu tiên (đúng như lời nhắc lúc xếp lịch) */
+  const beats = (e, b) => rank(e) > rank(b) || (rank(e) === rank(b) && e.workId && e.end - e.start < b.end - b.start);
   Sc.on = (id, day) => {
     let best = null;
-    G.state.schedules.forEach((e) => { if (e.artistId === id && e.start <= day && e.end >= day && (!best || rank(e) > rank(best))) best = e; });
+    G.state.schedules.forEach((e) => { if (e.artistId === id && e.start <= day && e.end >= day && (!best || beats(e, best))) best = e; });
     return best;
   };
   Sc.isWork = (e) => !!(e && e.workId);
