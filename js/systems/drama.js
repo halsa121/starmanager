@@ -105,6 +105,7 @@
     sc.loss = { casual: leave, core: coreLeave, anti: toAnti, rep: repLoss };
     F().members(e).forEach((m) => { m.mood = U.clamp(m.mood - 8 * sev, 0, 100); A().diary(m, U.pick(D.SCANDAL_DIARY[T.cat]).replace('{title}', () => sc.title)); });
     s.scandals.unshift(sc);
+    G.Cases.after(sc, e); // vụ vi phạm: hẹn ngày có kết luận; chuyện phản bội: rạn nứt tình cảm
     if (G.Memo) G.Memo.add(e, 'scandal', { what: 'ồn ào vừa qua', title: sc.title });
     if (s.scandals.length > 40) s.scandals.length = 40;
     // Tin nóng nhất báo sáng + trang Hóng Biến
@@ -174,7 +175,10 @@
     const own = album && g && album.ref.id === g.id && g.status === 'debuted' ? g : a; // album của nhóm thì cả nhóm bị réo tên
     // Tình cảm: chỉ người đủ 18 tuổi
     if (lover) {
-      const seen = s.scandals.some((x) => x.type === 'dating' && x.ref.id === a.id), o = { other: nm(lover) };
+      const seen = s.scandals.some((x) => x.type === 'dating' && x.ref.id === a.id), o = { other: G.Outsiders.alias(lover, a) };
+      const third = one(pub.filter((r) => r !== lover && A().age(r) >= 20)), three = Object.assign({ third: nm(third) }, o);
+      add(wed && third, 'affair', 1.2, three);
+      add(!wed && seen && third, 'cheat', 1, three);
       add(wed, 'spouse', 2, o);
       add(!wed && seen, 'breakup', 2, o);
       add(!wed && seen, 'hidelove', 1.5, o);
@@ -187,6 +191,22 @@
     add(crush.length && a.fans > 10000, 'thirdwheel', 0.8, { other: crush[0] });
     add(crush.length > 1 && a.fans > 10000, 'triangle', 0.8, { other: crush[0], third: crush[1] });
     add(age >= 20 && !wed, 'exlover', 0.9);
+    add(age >= 22 && !lover && a.fans > 10000, 'marriedlover', 0.6);
+    add(age >= 23 && !a.kid && a.fans > 8000, 'secretchild', 0.6);
+    add(age >= 20 && a.kid && s.day - a.kid.day > 30, 'support', 0.8);
+    // Vi phạm pháp luật: hiếm, chỉ người đủ 18 tuổi, mỗi lúc một vụ
+    if (age >= 18 && !G.Cases.open(a)) {
+      add(true, 'drunk', has('Hoạt bát', 'Nóng tính', 'Tinh nghịch') || a.stress > 60 ? 1.6 : 0.9);
+      add(age >= 20, 'harass', 0.7);
+      add(a.fans > 20000, 'tax', 1);
+      add(true, 'gamble', 0.7);
+      add(true, 'assault', has('Nóng tính') ? 2 : 0.6);
+      add(true, 'hitrun', 0.6);
+      add(a.fans > 15000, 'fraud', ad ? 1.6 : 0.6);
+      add(age >= 20, 'substance', 0.5);
+      add(a.account, 'defame', has('Thẳng thắn', 'Nóng tính') ? 1.6 : 0.8);
+      add(album || gig, 'copyright', 1.4);
+    }
     add(age >= 18 && !lover, 'ideal', has('Thẳng thắn', 'Tự tin') ? 1.6 : 0.8);
     // Đồng nghiệp
     add(peer, 'coldpeer', foe ? 4 : has('Trầm tính', 'Nhút nhát') ? 1.6 : 0.8, { other: peer, truth: foe ? true : undefined });
@@ -292,12 +312,12 @@
     }
     return out;
   };
-  Dr.had = (e, type) => G.state.scandals.some((x) => x.type === type && x.ref.id === e.id && G.state.day - x.day < D.SCANDAL_REPEAT);
+  Dr.had = (e, type) => G.state.scandals.some((x) => x.type === type && x.ref.id === e.id && G.state.day - x.day < (D.SCANDALS[type].legal ? 3 : 1) * D.SCANDAL_REPEAT);
   /* Mỗi tối: có thể nảy ra một vụ ồn ào hợp hoàn cảnh của nghệ sĩ. Trả về scandal hoặc null */
   Dr.brew = function (a) {
     const s = G.state;
     const last = s.scandals[0];
-    if (last && s.day - last.day < D.SCANDAL_GAP) return null;
+    if (last && s.day - last.day < D.SCANDAL_GAP || a.recovery && a.recovery.ban) return null;
     const recent = new Set(s.scandals.slice(0, 5).map((x) => x.type));
     const list = Dr.causes(a).filter(([type, , o]) => {
       const e = o.e || a;
@@ -443,7 +463,7 @@
         if (x.status === 'debuted' && U.chance((x.account ? 0.008 : 0.005) * (x.warned ? 0.6 : 1) * (Dr.had(x, 'dating') ? 0.5 : 1))) {
           // Tin hẹn hò đã lộ rồi thì lần sau là chuyện khác: chia tay, giấu fan, cưới bí mật
           const kind = Dr.had(x, 'dating') ? U.pick(['breakup', 'hidelove', 'secretwed'].filter((k) => !Dr.had(x, k) && (k !== 'secretwed' || A().age(x) >= 22))) : 'dating';
-          if (kind) Dr.scandal(x, kind, { other: A().name(y) });
+          if (kind) Dr.scandal(x, kind, { other: G.Outsiders.alias(y, x) });
         }
       });
       return;

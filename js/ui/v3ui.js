@@ -222,6 +222,7 @@
         <p class="text-[10px] font-extrabold uppercase text-rose">🔥 ${D.SCANDAL_CATS[T.cat].name} · ${U.esc(T.name)} · Mức độ ${'!'.repeat(sc.sev)}</p>
         <p class="text-sm font-extrabold leading-snug">${U.esc(sc.title)}</p>
         <p class="text-[11px] font-semibold text-ink/70">${U.esc(sc.body)}</p>
+        ${sc.probe && !sc.verdict ? '<p class="mt-1 text-[11px] font-extrabold text-rose">🚨 Cơ quan chức năng đang xác minh.</p>' : ''}
       </div>
       <div class="flex items-center gap-2"><span data-av></span><div class="text-[11px] font-bold leading-snug">
         <p>📉 Danh tiếng −${sc.loss.rep} · ${sc.loss.casual.toLocaleString('vi-VN')} fan rời đi · Antifan +${sc.loss.anti.toLocaleString('vi-VN')}</p>
@@ -401,6 +402,7 @@
   G.Profile.openRival = function (r) {
     const s = G.state;
     if (!r) return;
+    if (r.outside) { G.V6UI.outsider(r); return; }
     const ag = G.Rivals.of(r);
     if (!G.Rivals.isPublic(r) && r.prevAgency !== s.ceo.companyName) { UI.toast('Thông tin thực tập sinh của công ty khác không được công khai.', 'warn'); return; }
     const posts = s.posts.filter((p) => p.ref.type === 'rival' && p.ref.id === r.id).slice(0, 3);

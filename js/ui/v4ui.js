@@ -416,7 +416,7 @@
     const b = G.Drama.any(ev.otherId);
     if (!b || !G.Drama.partnerOf(a) || G.Drama.partnerOf(a).id !== b.id) { a.askedMarry = null; done(); return; }
     const npc = { name: A().name(a), tag: A().name(a), appearance: a.appearance, bg: 'bg-[#FFE6EF]' };
-    const where = b.rival ? ` (${U.esc((G.Rivals.of(b) || {}).name || 'công ty khác')})` : '';
+    const where = b.rival ? ` (${U.esc(G.Rivals.where(b))})` : '';
     const detail = `<div data-pair></div><p class="note mt-2 text-[11px] font-bold text-ink/60">Hai bạn đã giữ 10 tim suốt ${D.MARRIAGE_DAYS} ngày. Đồng ý: công ty mừng cưới & lo truyền thông ${U.money(D.WEDDING_COST)}, fan idol có thể hụt hẫng. Phản đối: bạn ấy rất buồn, có thể chia tay, bị lộ chuyện hoặc đòi chấm dứt hợp đồng.</p>`;
     const m = G.Secretary.dialog({
       title: '💍 Một lời xin phép',
@@ -762,15 +762,16 @@
   V.familyRow = function (a, row) {
     const s = G.state;
     const fam = G.Family.list(a);
-    if (!fam.length) return '';
-    return row('Gia đình', fam.map(({ o }) => `<span class="block">${G.Family.icon(a, o)} ${U.esc(G.Family.label(a, o))}: <b>${U.esc(A().name(o))}</b>${o.rival ? ` <span class="text-ink/50">(${U.esc((G.Rivals.of(o) || { name: 'tự do' }).name)})</span>` : s.artists.includes(o) ? ' <span class="text-ink/50">(cùng công ty)</span>' : ''}</span>`).join(''));
+    const kid = a.kid ? `<span class="block">👶 Con riêng: <b>${a.kid.gender}</b> <span class="text-ink/50">(${a.kid.age + Math.floor((s.day - a.kid.day) / 365)} tuổi)</span></span>` : '';
+    if (!fam.length) return kid ? row('Gia đình', kid) : '';
+    return row('Gia đình', kid + fam.map(({ o }) => `<span class="block">${G.Family.icon(a, o)} ${U.esc(G.Family.label(a, o))}: <b>${U.esc(A().name(o))}</b>${o.rival ? ` <span class="text-ink/50">(${U.esc(G.Rivals.where(o))})</span>` : s.artists.includes(o) ? ' <span class="text-ink/50">(cùng công ty)</span>' : ''}</span>`).join(''));
   };
   V.infoRows = function (a, row) {
     const s = G.state;
     const out = [];
     out.push(V.familyRow(a, row));
     const fam = [];
-    if (fam.length) out.push(row('Gia đình', fam.map(({ o }) => `<span class="block">${G.Family.icon(a, o)} ${U.esc(G.Family.label(a, o))}: <b>${U.esc(A().name(o))}</b>${o.rival ? ` <span class="text-ink/50">(${U.esc((G.Rivals.of(o) || { name: 'tự do' }).name)})</span>` : s.artists.includes(o) ? ' <span class="text-ink/50">(cùng công ty)</span>' : ''}</span>`).join('')));
+    if (fam.length) out.push(row('Gia đình', fam.map(({ o }) => `<span class="block">${G.Family.icon(a, o)} ${U.esc(G.Family.label(a, o))}: <b>${U.esc(A().name(o))}</b>${o.rival ? ` <span class="text-ink/50">(${U.esc(G.Rivals.where(o))})</span>` : s.artists.includes(o) ? ' <span class="text-ink/50">(cùng công ty)</span>' : ''}</span>`).join('')));
     const wd = (s.weddings || []).find((w) => !w.done && (w.a === a.id || w.b === a.id));
     if (wd) out.push(row('Đám cưới', `💒 Ngày ${U.fmtDate(wd.day)}`));
     if (G.Height.eligible(a)) {

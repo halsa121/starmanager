@@ -106,8 +106,8 @@
 
   /* ---------- Bài riêng của từng tài khoản ---------- */
   Md.onWedding = function (a, b) {
-    Md.post('anhsao', `📰 Chúc mừng ${A().name(a)} và ${A().name(b)} chính thức về chung một nhà!`, a, { force: true, pool: 'praise' });
-    Md.post('thamdo', `👗 Váy cưới và vest chú rể trong đám cưới ${A().name(a)} – ${A().name(b)} được khen hết lời`, a, { force: true, pool: 'praise' });
+    Md.post('anhsao', `📰 Chúc mừng ${A().name(a)} và ${G.Outsiders.alias(b, a)} chính thức về chung một nhà!`, a, { force: true, pool: 'praise' });
+    Md.post('thamdo', `👗 Váy cưới và vest chú rể trong đám cưới ${A().name(a)} – ${G.Outsiders.alias(b, a)} được khen hết lời`, a, { force: true, pool: 'praise' });
   };
   function blindItem() {
     const s = G.state;

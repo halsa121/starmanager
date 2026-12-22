@@ -267,7 +267,7 @@
       });
       track.classList.add('cursor-pointer');
       if (a.hospital) bar(a.hospital.start, a.hospital.until - 1, 'Nằm viện', 'background:#FF9AA2', 'hatch', null);
-      if (a.recovery) bar(a.recovery.start, a.recovery.until - 1, 'Hồi phục', 'background:#BFD7EA', 'hatch', null);
+      if (a.recovery) bar(a.recovery.start, a.recovery.until - 1, a.recovery.ban ? 'Tạm ngừng' : 'Hồi phục', 'background:#BFD7EA', 'hatch', null);
       rows.appendChild(row);
     });
 

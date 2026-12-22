@@ -162,6 +162,7 @@
 
   UI.statusBadge = function (a) {
     if (a.hospital) return '<span class="chip bg-[#FFD9DC]">🏥 Nằm viện</span>';
+    if (a.recovery && a.recovery.ban) return '<span class="chip bg-[#FFD9DC]">⚠️ Tạm ngừng</span>';
     if (a.recovery) return '<span class="chip bg-sky2">🩹 Hồi phục</span>';
     const g = G.Company && G.state && G.Company.groupOf(a);
     const gc = g ? ` <span class="chip bg-lav">👥 ${U.esc(g.name)}</span>` : '';
@@ -171,7 +172,7 @@
 
   UI.activityLabel = function (a) {
     if (a.hospital) return `Nằm viện tới ${U.fmtDM(a.hospital.until)}`;
-    if (a.recovery) return `Hồi phục tới ${U.fmtDM(a.recovery.until)}`;
+    if (a.recovery) return `${a.recovery.ban ? 'Tạm ngừng' : 'Hồi phục'} tới ${U.fmtDM(a.recovery.until)}`;
     const e = G.Schedule.on(a.id, G.state.day);
     if (!e) return 'Chưa có lịch';
     const w = e.workId && G.Works.byId(e.workId);

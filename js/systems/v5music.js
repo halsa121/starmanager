@@ -232,7 +232,7 @@
   /* ======================= HỢP TÁC VỚI CÔNG TY KHÁC ======================= */
   const Cl = (G.Collab = {});
   Cl.hearts = (a, r) => A().hearts(a.closeness[r.id] || 0);
-  Cl.close = (a, r) => (a.closeness[r.id] || 0) >= D.HEART_COLLAB || (G.Family && G.Family.blood(a, r)) || G.Drama.bond(a, r) === 'married' || G.Drama.bond(a, r) === 'dating';
+  Cl.close = (a, r) => !r.outside && ((a.closeness[r.id] || 0) >= D.HEART_COLLAB || (G.Family && G.Family.blood(a, r)) || G.Drama.bond(a, r) === 'married' || G.Drama.bond(a, r) === 'dating');
   Cl.can = function (a, r, kind) {
     const s = G.state, k = D.COLLABS[kind];
     if (!Cl.close(a, r)) return 'Cần thân từ 5 tim, hoặc là người nhà, vợ chồng';
