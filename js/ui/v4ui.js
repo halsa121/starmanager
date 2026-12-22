@@ -64,7 +64,7 @@
     const art = AArt().ART[d.key];
     const [envD, envC, envS] = art.env;
     const confetti = [];
-    let t = 0, alive = true, burst = 0, env = 0, cup = 0;
+    let t = 0, alive = true, burst = 0, env = 0, cup = 0, cat = null; // cat: hạng mục đang trao, quyết định hình cúp
     const sprites = people.map((a, i) => ({ id: a.id, ap: G.Style.dressed(a, 'gala'), x: -20 - i * 26, home: 40 + i * 24, target: 40 + i * 24 }));
     let speaker = null;
     const frames = sprites.map((sp) => G.Sprites.frameCanvas(sp.ap, 'joy', 0, false));
@@ -79,7 +79,7 @@
         ctx.beginPath(); ctx.moveTo(x0 - 3, 0); ctx.lineTo(x0 + 3, 0); ctx.lineTo(x0 + 26 + dx, 86); ctx.lineTo(x0 - 26 + dx, 86); ctx.closePath(); ctx.fill();
       });
       AArt().floor(ctx, d.key);
-      AArt().plinth(ctx, d.key, 156, !cup && !speaker);
+      AArt().plinth(ctx, d.key, 156, !cup && !speaker, cat);
       // khán giả + lightstick
       for (let i = 0; i < 26; i++) {
         const x = 4 + i * 7.4, y = 98 + (i % 2) * 4;
@@ -105,7 +105,7 @@
       if (speaker && Math.abs(speaker.x - speaker.target) < 2) {
         ctx.fillStyle = '#2B1D26'; ctx.fillRect(78, 74, 2, 22); ctx.fillRect(74, 95, 10, 2); ctx.fillRect(79, 72, 4, 2); ctx.fillRect(81, 68, 5, 5);
         ctx.fillStyle = '#C9C2D6'; ctx.fillRect(82, 69, 3, 3);
-        ctx.drawImage(AArt().trophyCanvas(d.key), 106, 62);
+        AArt().putCup(ctx, d.key, cat, 119, 96);
         if (t % 8 < 4) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(108 + (t % 22), 61, 1, 1); ctx.fillRect(130 - (t % 18), 72, 1, 1); }
       }
       // phong bì mở ra giữa sân khấu
@@ -130,7 +130,7 @@
       if (cup > 0) {
         cup--;
         const cy = cupY();
-        ctx.drawImage(AArt().trophyCanvas(d.key), 83, cy);
+        AArt().putCup(ctx, d.key, cat, 96, cy + (AArt().trophyCanvas(d.key, cat).height > 34 ? 48 : 34));
         if (t % 6 < 3) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(84 + (t % 24), cy - 3, 1, 1); ctx.fillRect(108 - (t % 20), cy + 10, 1, 1); }
       }
       // pháo giấy
@@ -148,7 +148,7 @@
       requestAnimationFrame(draw);
     }
     requestAnimationFrame(draw);
-    return { canvas: c, celebrate: () => { burst = 40; }, envelope: () => { env = 100; cup = 0; }, trophy: () => { env = 0; cup = 140; },
+    return { canvas: c, category: (k) => { cat = k; }, celebrate: () => { burst = 40; }, envelope: () => { env = 100; cup = 0; }, trophy: () => { env = 0; cup = 140; },
       /* a ra giữa sân khấu phát biểu, những người khác dạt sang hai bên; a = null: về chỗ cũ */
       speak: (a) => {
         env = 0; cup = 0; speaker = null;
@@ -205,7 +205,7 @@
     const next = body.querySelector('[data-next]');
     let i = -1, opened = false;
     const nomList = (r, reveal) => `<div class="rounded-xl border-[3px] border-ink bg-white p-2">
-      <p class="text-[13px] font-extrabold">${r.grand ? '👑 ' : '🏅 '}${U.esc(r.cat)}</p>
+      <div class="flex items-center gap-2">${AArt().trophy(key, 68, r.cat)}<div class="min-w-0 flex-1"><p class="text-[15px] font-extrabold leading-tight">${r.grand ? '👑 ' : ''}${U.esc(r.cat)}</p><p class="text-[11px] font-bold text-ink/55">${AArt().name(d.short)}</p></div></div>
       <ul class="mt-1 space-y-0.5">${r.list.map((n) => `<li class="flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[12px] font-bold ${reveal && n === r.winner ? 'bg-butter outline outline-2 outline-ink' : ''}">
         <span>${reveal && n === r.winner ? AArt().icon(key) : '•'}</span><span class="min-w-0 flex-1 truncate">${U.esc(n.name)}${n.work ? ` <span class="text-ink/50">– ${U.esc(n.work)}</span>` : ''}</span>${n.mine ? chip('Công ty bạn', 'bg-peach') : n.agency ? `<span class="text-[10px] text-ink/40">${U.esc(n.agency)}</span>` : ''}</li>`).join('')}</ul>
       ${reveal && r.winner.mine && r.winner.reward ? `<p class="mt-1.5 rounded-lg border-2 border-ink bg-mint px-2 py-1 text-[12px] font-extrabold">🎉 ${U.esc(r.winner.name)} thắng giải! Danh tiếng +${r.winner.reward.rep} · +${r.winner.reward.fans.toLocaleString('vi-VN')} fan</p>` : ''}
@@ -232,12 +232,13 @@
       if (i >= res.length) {
         const wins = res.filter((r) => r.winner.mine);
         step.innerHTML = `<div class="rounded-xl border-[3px] border-ink ${wins.length ? 'bg-mint' : 'bg-white'} p-2"><p class="text-[13px] font-extrabold">${wins.length ? `🎉 ${s.ceo.companyName} mang về ${wins.length} giải!` : 'Năm nay chưa có giải nào, nhưng được đề cử đã là thành công.'}</p>
-          ${wins.map((r) => `<p class="text-[12px] font-bold">${AArt().icon(key)} ${U.esc(r.cat)}: ${U.esc(r.winner.name)}</p>`).join('')}
+          ${wins.length ? `<div class="my-1 flex flex-wrap gap-2">${wins.map((r) => `<div class="flex w-[92px] flex-col items-center justify-end text-center text-[11px] font-bold leading-tight">${AArt().trophy(key, 68, r.cat)}<span>${U.esc(r.cat)}</span><b class="text-[12px]">${U.esc(r.winner.name)}</b></div>`).join('')}</div>` : ''}
           <p class="mt-1 text-[11px] font-bold text-ink/60">Tin tức về lễ trao giải đã lên Phở bò và báo tháng sau.</p></div>`;
         next.textContent = 'Kết thúc lễ';
         return;
       }
       const r = res[i];
+      sc.category(r.cat);
       step.innerHTML = nomList(r, opened);
       if (opened && r.winner.mine) speech(r);
       next.textContent = opened ? (i === res.length - 1 ? 'Xem tổng kết' : 'Hạng mục tiếp theo →') : '✉️ Mở phong bì';
@@ -358,8 +359,8 @@
       const cats = box.querySelector('[data-cats]');
       (aw.noms[awTab] || []).forEach((c, k) => {
         const r = res && res[k];
-        cats.appendChild(U.el(`<div class="rounded-xl border-2 border-ink bg-white p-2"><p class="text-[12px] font-extrabold">${c.grand ? '👑 ' : '🏅 '}${U.esc(c.name)}</p>
-          <ul class="mt-0.5">${c.list.map((n) => `<li class="flex items-center gap-1 text-[11px] font-bold ${r && r.winner === n ? 'text-[#C2410C]' : ''}">${r && r.winner.id === n.id && r.winner.name === n.name ? AArt().icon(awTab) : '•'} <span class="min-w-0 flex-1 truncate">${U.esc(n.name)}${n.work ? ` <span class="text-ink/45">– ${U.esc(n.work)}</span>` : ''}</span>${n.mine ? chip('Của bạn', 'bg-peach') : ''}</li>`).join('')}</ul></div>`));
+        cats.appendChild(U.el(`<div class="flex items-center gap-2 rounded-xl border-2 border-ink bg-white p-2"><span class="flex w-[76px] shrink-0 justify-center">${AArt().trophy(awTab, 68, c.name)}</span><div class="min-w-0 flex-1"><p class="text-[12px] font-extrabold">${c.grand ? '👑 ' : ''}${U.esc(c.name)}</p>
+          <ul class="mt-0.5">${c.list.map((n) => `<li class="flex items-center gap-1 text-[11px] font-bold ${r && r.winner === n ? 'text-[#C2410C]' : ''}">${r && r.winner.id === n.id && r.winner.name === n.name ? AArt().icon(awTab) : '•'} <span class="min-w-0 flex-1 truncate">${U.esc(n.name)}${n.work ? ` <span class="text-ink/45">– ${U.esc(n.work)}</span>` : ''}</span>${n.mine ? chip('Của bạn', 'bg-peach') : ''}</li>`).join('')}</ul></div></div>`));
       });
       box.insertAdjacentHTML('beforeend', calendarHtml([]) + histHtml(hist));
     },
@@ -397,7 +398,7 @@
       <div class="rounded-xl border-[3px] border-ink bg-white p-2"><p class="text-[13px] font-extrabold">👥 Nghệ sĩ công ty (${full.length}/${ents.length} đủ điều kiện)</p>
         ${ents.length ? ents.slice(0, 8).map(({ e, g, n }) => `<div class="border-t border-dashed border-ink/20 py-1 text-[11px] font-bold"><p class="flex items-center gap-1">${mark(n === g.length)}<span class="min-w-0 flex-1 truncate">${U.esc(F().name(e))}</span><span class="shrink-0 text-ink/50">${n}/${g.length}</span></p>${n < g.length ? `<p class="pl-4 font-semibold text-ink/60">Còn thiếu: ${g.filter((x) => !x.ok).map((x) => U.esc(x.text.charAt(0).toLowerCase() + x.text.slice(1))).join('; ')}</p>` : ''}</div>`).join('') + (ents.length > 8 ? `<p class="pt-1 text-[10px] font-bold text-ink/50">và ${ents.length - 8} người khác</p>` : '') : '<p class="mt-1 text-[12px] font-semibold text-ink/60">Chưa có nghệ sĩ nào ra mắt.</p>'}</div>
       <div class="rounded-xl border-[3px] border-ink bg-white p-2"><p class="text-[13px] font-extrabold">🏅 Hạng mục và điều kiện riêng</p>
-        ${d.cats.map((k) => { const who = reach(k.by); return `<div class="border-t border-dashed border-ink/20 py-1 text-[11px]"><p class="font-extrabold">${k.grand ? '👑 ' : ''}${U.esc(k.name)}</p><p class="font-semibold text-ink/70">${U.esc(G.Awards.reqText(k.by))}</p>${who.length ? `<p class="font-bold text-[#2F8F5B]">✓ ${U.esc(who.slice(0, 3).join(', '))}${who.length > 3 ? ` và ${who.length - 3} người khác` : ''}</p>` : ''}</div>`; }).join('')}</div>
+        ${d.cats.map((k) => { const who = reach(k.by); return `<div class="flex items-center gap-2 border-t border-dashed border-ink/20 py-1 text-[11px]"><span class="flex w-[52px] shrink-0 justify-center">${AArt().trophy(key, 46, k.key)}</span><div class="min-w-0 flex-1"><p class="font-extrabold">${k.grand ? '👑 ' : ''}${U.esc(k.name)}</p><p class="font-semibold text-ink/70">${U.esc(G.Awards.reqText(k.by))}</p>${who.length ? `<p class="font-bold text-[#2F8F5B]">✓ ${U.esc(who.slice(0, 3).join(', '))}${who.length > 3 ? ` và ${who.length - 3} người khác` : ''}</p>` : ''}</div></div>`; }).join('')}</div>
       <p class="text-[11px] font-semibold text-ink/60">Đạt điều kiện mới chỉ là được xét. Muốn có đề cử và thắng giải còn phải vượt các ngôi sao gạo cội trong ngành, lễ càng danh giá đối thủ càng mạnh.</p>
     </div>`);
     body.querySelector('[data-banner]').replaceWith(AArt().banner(key));
@@ -405,7 +406,7 @@
   };
   function histHtml(hist) {
     if (!hist.length) return '';
-    return `<div class="rounded-xl border-2 border-ink bg-white p-2"><p class="text-[12px] font-extrabold">🏆 Tủ cúp của công ty (${hist.length})</p>${hist.slice(0, 20).map((h) => `<p class="text-[11px] font-bold">${AArt().icon(h.award)} ${h.y} · ${AArt().name(h.award)} · ${U.esc(h.cat)}: <b>${U.esc(h.name)}</b></p>`).join('')}</div>`;
+    return `<div class="rounded-xl border-2 border-ink bg-white p-2"><p class="text-[12px] font-extrabold">🏆 Tủ cúp của công ty (${hist.length})</p>${hist.slice(0, 20).map((h) => `<div class="flex items-center gap-2 py-0.5 text-[11px] font-bold"><span class="flex w-[38px] shrink-0 justify-center">${AArt().cup(h.award, h.cat)}</span><span>${h.y} · ${AArt().name(h.award)} · ${U.esc(h.cat)}: <b>${U.esc(h.name)}</b></span></div>`).join('')}</div>`;
   }
 
   /* ===================================================================
@@ -777,7 +778,7 @@
       const on = [g.nutrition && '🥛 dinh dưỡng', g.sleep && '🌙 ngủ sớm', (g.sessions || 0) > 0 && `🏀 ${g.sessions} buổi thể thao`].filter(Boolean);
       out.push(row('Chiều cao', `${on.length ? on.join(' · ') : '<span class="text-ink/50">Chưa có kế hoạch</span>'} <button class="ml-1 rounded border-2 border-ink bg-sky2 px-1 text-[11px] font-bold" data-height>📏 Kế hoạch</button>`));
     }
-    if ((a.trophies || []).length) out.push(row('Giải thưởng', a.trophies.slice(-5).reverse().map((t) => `<span class="block">${AArt().icon(t.award)} ${t.y} · ${AArt().name(t.award)}: ${U.esc(t.cat)}</span>`).join('')));
+    if ((a.trophies || []).length) out.push(row('Giải thưởng', a.trophies.slice(-5).reverse().map((t) => `<span class="flex items-center gap-2 py-0.5"><span class="flex w-[38px] shrink-0 justify-center">${AArt().cup(t.award, t.cat)}</span><span>${t.y} · ${AArt().name(t.award)}: ${U.esc(t.cat)}</span></span>`).join('')));
     if (a.projectGroup && UI.projectGroupLine) { const l = UI.projectGroupLine(a); if (l) out.push(row('Nhóm dự án', l)); }
     if (UI.survivalLine) { const l = UI.survivalLine(a); if (l) out.push(row('Show sống còn', l)); }
     if ((a.pgHistory || []).length) out.push(row('Từng hoạt động', a.pgHistory.map((h) => `<span class="block">⭐ Nhóm dự án ${U.esc(h.name)} (${U.fmtDM(h.start)}/${U.dateParts(h.start).y}–${U.fmtDM(h.end)}/${U.dateParts(h.end).y})${h.albums.length ? ` · ${h.albums.map(U.esc).join(', ')}` : ''}</span>`).join('')));

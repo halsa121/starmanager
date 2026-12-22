@@ -47,6 +47,7 @@
   D.FULL_STAMINA_DAYS = 100;
   D.titleHow = (k) => (k === 'all' ? `Cả ${D.SKILL_KEYS.length} chỉ số ${D.SKILL_KEYS.map((x) => D.STATS[x].name.toLowerCase()).join(', ')} đều đạt 100` : k === 'stamina' ? `Giữ thể lực 100 suốt ${D.FULL_STAMINA_DAYS} buổi sáng liên tiếp` : `${D.STATS[k].name} đạt 100`);
 
+  D.TALENT_CHANCE = 0.15;  // tài năng bẩm sinh là của hiếm: khoảng 1 trong 7 người, mỗi người tối đa một
   D.TALENTS = {
     pitch: { name: 'Cảm âm thiên phú', desc: 'Tập thanh nhạc có thể tăng tới +2.', stats: ['vocal'] },
     stage: { name: 'Bản năng sân khấu', desc: 'Tập vũ đạo có thể tăng tới +2.', stats: ['dance'] },

@@ -41,6 +41,7 @@
     a.dob.y = U.dateParts(s.day).y - age;
     ['vocal', 'dance', 'improv', 'acting'].forEach((k) => { a.stats[k] = U.clamp(a.stats[k] + Math.round(U.ri(5, 14) * lv), 0, 96); });
     a.stats.visual = U.clamp(a.stats.visual + Math.round(U.ri(3, 9) * lv), 0, 97);
+    A().talentTop(a, true);
     a.rival = true;
     a.agencyId = ag.id;
     a.account = U.chance(0.55);

@@ -171,9 +171,10 @@
 
   /* ================= 5. ĐÁNH GIÁ THỰC TẬP SINH ================= */
   D.CLASSES = ['A', 'B', 'C', 'D', 'F'];
+  /* min: trung bình cộng 5 chỉ số cần đạt để vào lớp */
   D.CLASS_INFO = {
-    A: { name: 'Đội hình debut dự bị', color: '#FFD76B', min: 66 }, B: { name: 'Tiềm năng', color: '#A8E0B8', min: 54 }, C: { name: 'Trung bình', color: '#BFD9F5', min: 43 },
-    D: { name: 'Cảnh báo', color: '#FFC09A', min: 31 }, F: { name: 'Nguy cơ bị loại', color: '#F59AA2', min: 0 },
+    A: { name: 'Đội hình debut dự bị', color: '#FFD76B', min: 90 }, B: { name: 'Tiềm năng', color: '#A8E0B8', min: 75 }, C: { name: 'Trung bình', color: '#BFD9F5', min: 60 },
+    D: { name: 'Cảnh báo', color: '#FFC09A', min: 45 }, F: { name: 'Nguy cơ bị loại', color: '#F59AA2', min: 0 },
   };
   D.EVAL_NEW_DAYS = 30;         // vào chưa đủ một tháng: chỉ xếp lớp tham khảo
   D.EVAL_FB = {
@@ -182,6 +183,7 @@
     C: ['Tạm ổn. {weak} còn yếu, quý sau nên xếp thêm buổi tập.', '{best} dùng được, nhưng {weak} kéo cả bài xuống.', 'Chưa có gì sai nhưng cũng chưa có gì nhớ. Cần tập {weak} nhiều hơn.'],
     D: ['Dậm chân tại chỗ. {weak} gần như không nhích lên được.', 'Tôi phải nhắc nhở chính thức: quý này em ấy thiếu tập trung.', 'Vào bài còn quên động tác. Cần kèm riêng {weak} ngay.'],
     F: ['Không đạt yêu cầu ở hầu hết các mục. Mong Chủ tịch cân nhắc.', '{weak} chưa đạt mức cơ bản. Nếu quý sau vẫn vậy thì rất khó giữ.', 'Tôi rất tiếc, nhưng bài kiểm tra lần này chưa đạt.'],
+    grow: ['Điểm trung bình còn thấp nhưng kỳ này tiến bộ rõ, {best} lên nhanh nhất. Cứ giữ nhịp này.', 'Xuất phát chậm, bù lại tập rất đều. Kỳ tới ưu tiên {weak} là lên lớp được.', 'Chưa đủ điểm lên lớp, nhưng tôi thấy em ấy khá hơn hẳn kỳ trước.'],
     veteran: ['{mentor} xem xong còn ở lại chỉ thêm nửa tiếng, bảo hồi xưa cũng vấp đúng chỗ này.', '{mentor} dặn đừng chỉ tập cho đúng, hãy tập tới mức quên mất là mình đang tập.', '{mentor} đứng làm mẫu một lần, cả phòng im phăng phắc.'],
     exempt: 'Miễn đánh giá (lịch trình đặc biệt), giữ nguyên lớp cũ.',
     fresh: 'Mới vào chưa đủ một tháng, lớp chỉ để tham khảo.',

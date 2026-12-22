@@ -134,8 +134,8 @@
     const rows = rep.rows.filter((r) => A().byId(r.id));
     const body = U.el(`<div>
       <div class="flex items-end gap-2"><div data-portrait></div><div class="speech min-w-0 flex-1 text-[13px] font-semibold">${U.esc(rows.length ? fill(U.pick(D.EVAL_OPEN), { period: rep.period, n: rows.length, a: n('A') }) : 'Các bạn trong đợt này không còn thực tập ở công ty nữa ạ.')}</div></div>
-      <div class="mt-3 grid grid-cols-5 gap-1">${D.CLASSES.map((c) => `<div class="rounded-lg border-2 border-ink py-1 text-center" style="background:${D.CLASS_INFO[c].color}" title="${D.CLASS_INFO[c].name}"><p class="font-pixel text-[24px] leading-none">${c}</p><p class="text-[11px] font-extrabold">${n(c)} bạn</p></div>`).join('')}</div>
-      <p class="mt-1.5 text-[11px] font-bold text-ink/60">Ban giám khảo: ${rep.panel.map(U.esc).join(', ')}</p>
+      <div class="mt-3 grid grid-cols-5 gap-1">${D.CLASSES.map((c) => `<div class="rounded-lg border-2 border-ink py-1 text-center" style="background:${D.CLASS_INFO[c].color}" title="${D.CLASS_INFO[c].name}"><p class="font-pixel text-[24px] leading-none">${c}</p><p class="text-[11px] font-extrabold">${n(c)} bạn</p><p class="text-[11px] font-bold leading-tight text-ink/60">${D.CLASS_INFO[c].min ? `từ ${D.CLASS_INFO[c].min}` : `dưới ${D.CLASS_INFO.D.min}`}</p></div>`).join('')}</div>
+      <p class="mt-1.5 text-[11px] font-bold text-ink/60">Xếp lớp theo trung bình cộng 5 chỉ số. Ban giám khảo: ${rep.panel.map(U.esc).join(', ')}</p>
       <div class="eval-list mt-2" data-l></div>
       ${(rep.team || []).length ? `<h4 class="section-title mb-1 mt-3">Bài diễn nhóm thử</h4><div class="space-y-1">${rep.team.map((t) => `<p class="rounded-lg border-2 border-ink px-2 py-1 text-[12px] font-semibold ${{ good: 'bg-[#E3F7EA]', ok: 'bg-white', bad: 'bg-[#FFE9E6]' }[t.kind]}">${{ good: '💞', ok: '🙂', bad: '💢' }[t.kind]} ${U.esc(t.text)}</p>`).join('')}</div>` : ''}
       <button class="btn btn-peach mt-3 w-full" data-close>Xem xong</button></div>`);
@@ -151,7 +151,7 @@
             <div class="flex items-center gap-1.5"><p class="min-w-0 flex-1 truncate text-[13px] font-extrabold">${nm(a)}</p>
               ${r.exempt ? `${badge(r.prev)}` : `${badge(r.prev)}<span class="text-[11px] font-extrabold text-ink/50">→</span>${badge(r.cls, true)}<span class="eval-arrow ${up > 0 ? 'text-[#2F8F5B]' : up < 0 ? 'text-rose' : 'text-ink/35'}" title="${up > 0 ? 'Lên lớp' : up < 0 ? 'Tụt lớp' : 'Giữ nguyên'}">${up > 0 ? '▲' : up < 0 ? '▼' : '＝'}</span>`}</div>
             ${r.exempt ? `<p class="mt-0.5 inline-block rounded border-2 border-ink bg-sky2 px-1.5 text-[11px] font-extrabold">Miễn đánh giá – Lịch trình đặc biệt</p><p class="text-[11px] font-bold text-ink/60">${U.esc(r.exempt)}. Giữ nguyên lớp cũ.</p>`
-              : `<p class="text-[11px] font-bold text-ink/65">${D.CLASS_INFO[r.cls].name}${r.fresh ? ' · xếp tạm vì mới vào' : ''}</p>
+              : `<p class="text-[11px] font-bold text-ink/65">Trung bình <b class="text-ink">${G.Eval.fmt(r.score)}</b> · ${D.CLASS_INFO[r.cls].name}${r.fresh ? ' · xếp tạm vì mới vào' : ''}</p>
                 <div class="mt-0.5 flex flex-wrap gap-1">${R.KEYS.map((k) => `<span class="eval-gain ${r.by[k] > 0 ? 'on' : ''}">${D.STATS[k].name} <b>${Math.round(a.stats[k])}</b>${r.known && r.by[k] ? ` <i>${r.by[k] > 0 ? '+' : ''}${String(r.by[k]).replace('.', ',')}</i>` : ''}</span>`).join('')}</div>
                 <p class="mt-1 text-[12px] font-semibold leading-snug">“${U.esc(r.fb)}”</p>
                 ${r.boost ? `<p class="text-[11px] font-bold text-[#7C5CFF]">🎓 ${U.esc(r.mentor)} kèm thêm: ${U.esc(r.boost)}</p>` : ''}
@@ -404,20 +404,32 @@
       const P = (k) => H.plaques.filter((p) => p.kind === k).sort((a, b) => b.n - a.n);
       const cd = P('cd'), st = P('st');
       const tabs = [['award', `🏆 Cúp (${wins})`], ['cd', `💿 Đĩa (${cd.length})`], ['st', `🎧 Lượt nghe (${st.length})`], ['tour', '🌏 Lưu diễn'], ['alumni', `🎓 Cựu nghệ sĩ (${al.length})`]];
-      body.innerHTML = `<div class="flex gap-1 overflow-x-auto pb-1" role="tablist">${tabs.map(([k, l]) => `<button class="chip-select shrink-0 px-2 py-1 text-[12px]" role="tab" data-t="${k}" aria-selected="${trophyTab === k}" aria-pressed="${trophyTab === k}">${l}</button>`).join('')}</div><div class="hall mt-2" data-h></div><div class="mt-2" data-d></div>`;
+      body.innerHTML = `<div class="flex gap-1 overflow-x-auto pb-1" role="tablist">${tabs.map(([k, l]) => `<button class="chip-select shrink-0 px-2 py-1 text-[12px]" role="tab" data-t="${k}" aria-selected="${trophyTab === k}" aria-pressed="${trophyTab === k}">${l}</button>`).join('')}</div><div class="hall mt-2 ${trophyTab === 'award' ? 'hall-wall' : ''}" data-h></div><div class="mt-2" data-d></div>`;
       body.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { trophyTab = b.dataset.t; render(); }));
       const h = body.querySelector('[data-h]'), d = body.querySelector('[data-d]');
       const none = (t) => { h.innerHTML = `<div class="hall-row"><p class="col-span-full px-3 py-8 text-center text-[13px] font-bold text-[#FFF1DC]">${t}</p></div>`; };
       if (trophyTab === 'award') {
-        const row = U.el('<div class="hall-row"></div>');
-        S.forEach((x) => {
-          const n = x.wins.length;
-          const b = U.el(`<button class="hall-item ${n ? '' : 'empty'}" aria-label="${U.esc(x.def.name)}: ${n} giải">${G.AwardArt.trophy(x.def.key, 78)}${n ? `<span class="hall-n">×${n}</span>` : ''}<span class="hall-plate">${U.esc(x.def.short)}</span></button>`);
-          b.onclick = () => { d.innerHTML = `<div class="rounded-lg border-2 border-ink bg-white p-2"><p class="text-[14px] font-extrabold">${U.esc(x.def.name)}</p>${n ? `<ul class="mt-1 space-y-0.5 text-[12px] font-semibold">${x.wins.slice(0, 40).map((w) => `<li>• ${w.y} · ${U.esc(w.cat)}: <b>${U.esc(w.name)}</b></li>`).join('')}</ul>` : '<p class="text-[12px] font-semibold text-ink/60">Kệ này còn trống. Chờ cúp đầu tiên của công ty.</p>'}</div>`; };
-          row.appendChild(b);
+        // Mỗi lễ một kệ, bày riêng cúp của từng hạng mục; kệ đã có cúp xếp trước
+        S.slice().sort((a, b) => b.wins.length - a.wins.length).forEach((x) => {
+          const n = x.wins.length, key = x.def.key;
+          const shelf = U.el(`<section class="hall-shelf"><h4 class="hall-head">${G.AwardArt.label(x.def.short)}<span>${n ? `${n} cúp` : 'Chưa có cúp'}</span></h4><div class="hall-cups"></div><p class="hall-note hidden" aria-live="polite"></p></section>`);
+          const note = shelf.querySelector('.hall-note');
+          x.def.cats.forEach((c) => {
+            const w = x.wins.filter((v) => v.cat === c.name);
+            const b = U.el(`<button class="hall-cup ${w.length ? '' : 'empty'}" aria-label="${U.esc(c.name)}: ${w.length} cúp">${G.AwardArt.trophy(key, 68, c.key)}${w.length > 1 ? `<span class="hall-n">×${w.length}</span>` : ''}</button>`);
+            b.onclick = () => {
+              shelf.querySelectorAll('.hall-cup').forEach((o) => o.classList.toggle('on', o === b));
+              note.classList.remove('hidden');
+              note.innerHTML = `<b>${c.grand ? '👑 ' : ''}${U.esc(c.name)}</b>${w.length ? w.slice(0, 12).map((v) => `<span>${v.y} · ${U.esc(v.name)}</span>`).join('') : '<span>Chưa có ai của công ty nhận giải này.</span>'}`;
+            };
+            shelf.querySelector('.hall-cups').appendChild(b);
+          });
+          // Giải của bản lưu cũ có tên hạng mục đã đổi: vẫn kể tên để không mất
+          const lost = x.wins.filter((v) => !x.def.cats.some((c) => c.name === v.cat));
+          if (lost.length) { note.classList.remove('hidden'); note.innerHTML = lost.map((v) => `<span>${v.y} · ${U.esc(v.cat)}: ${U.esc(v.name)}</span>`).join(''); }
+          h.appendChild(shelf);
         });
-        h.appendChild(row);
-        if (!wins) d.innerHTML = '<p class="text-[12px] font-semibold text-ink/65">Các kệ còn trống. Bấm vào từng kệ để xem lễ trao giải nào đang chờ công ty mình.</p>';
+        if (!wins) d.innerHTML = '<p class="text-[12px] font-semibold text-ink/65">Các kệ còn trống. Bấm vào từng chiếc cúp để xem đó là hạng mục nào.</p>';
       } else if (trophyTab === 'cd' || trophyTab === 'st') {
         const L = trophyTab === 'cd' ? cd : st;
         if (!L.length) none(trophyTab === 'cd' ? `Bán ${num(D.PLAQUES[0].copies)} đĩa của một album để treo chiếc ${D.PLAQUES[0].name} đầu tiên.` : `Một sản phẩm đạt ${F().fmt(D.STREAM_PLAQUES[0].n)} lượt nghe sẽ có bảng vinh danh ở đây.`);

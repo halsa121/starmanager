@@ -85,6 +85,7 @@
     p.dob.y = U.dateParts(s.day).y - age;
     p.reputation = U.ri(55, 90);
     ['acting', 'vocal'].forEach((k) => { p.stats[k] = U.clamp(p.stats[k] + U.ri(15, 30), 0, 98); });
+    A().talentTop(p, true);
     if (vn(child) && vn(p)) setSurname(child, surname(p));
     p.nationality = child.nationality;
     p.veteran = true;

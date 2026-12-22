@@ -25,12 +25,15 @@
     if (G.Works.forArtist(a.id).some((w) => w.kind === 'survival' && w.start <= G.state.day)) return 'Đang ghi hình show sống còn';
     return null;
   };
-  /* Điểm sẵn sàng ra mắt: lấy hướng hợp hơn giữa thần tượng và diễn viên */
+  /* Điểm xếp lớp: trung bình cộng của 5 chỉ số (thanh nhạc, vũ đạo, diễn xuất, ứng biến, ngoại hình) */
   Ev.score = function (a) {
-    const s = a.stats;
-    const idol = s.vocal * 0.32 + s.dance * 0.32 + s.improv * 0.1 + s.acting * 0.06 + s.visual * 0.2;
-    const actor = s.acting * 0.5 + s.improv * 0.2 + s.visual * 0.22 + s.vocal * 0.08;
-    return Math.max(idol, actor) - Math.max(0, (a.stress || 0) - 65) * 0.1;
+    return Math.round((Ev.KEYS.reduce((t, k) => t + a.stats[k], 0) / Ev.KEYS.length) * 10) / 10;
+  };
+  Ev.fmt = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+  /* Lớp kế tiếp và số điểm trung bình còn thiếu (null: đã đủ điểm lớp A) */
+  Ev.next = function (a) {
+    const v = Ev.score(a), up = D.CLASSES.slice().reverse().find((c) => D.CLASS_INFO[c].min > v);
+    return up ? { cls: up, need: Math.round((D.CLASS_INFO[up].min - v) * 10) / 10 } : null;
   };
   Ev.rank = (cls) => D.CLASSES.indexOf(cls);
   Ev.classOf = (score) => D.CLASSES.find((c) => score >= D.CLASS_INFO[c].min);
@@ -39,6 +42,20 @@
     const by = {};
     Ev.KEYS.forEach((k) => { by[k] = Math.round((a.stats[k] - (old ? old[k] ?? a.stats[k] : a.stats[k])) * 10) / 10; });
     return { by, total: Math.round(Ev.KEYS.reduce((t, k) => t + Math.max(0, by[k]), 0)), known: !!old };
+  };
+  /* Bản lưu cũ còn xếp lớp theo cách tính trước: chấm lại một lần theo điểm trung bình */
+  Ev.regrade = function (s) {
+    if (s.evalRule === 2) return;
+    s.evalRule = 2;
+    const fix = {};
+    s.artists.forEach((a) => {
+      if (a.status !== 'trainee' || !a.grade) return;
+      const cls = Ev.classOf(Ev.score(a));
+      Object.assign(a.grade, { cls, prev: null, f: 0, hist: (a.grade.hist || []).slice(-1).map((h) => ({ ...h, cls })) });
+      if (a.lineup && Ev.rank(cls) > 1) a.lineup = false;
+      fix[a.id] = { cls, score: Ev.score(a) };
+    });
+    if (s.evalReport) s.evalReport.rows.forEach((r) => { if (fix[r.id]) Object.assign(r, fix[r.id], { prev: r.exempt ? fix[r.id].cls : null, warn: false }); });
   };
   Ev.snap = (a) => { a.evalStats = Object.fromEntries(Ev.KEYS.map((k) => [k, a.stats[k]])); a.evalDay = G.state.day; };
 
@@ -56,18 +73,15 @@
       if (why) { rows.push({ id: a.id, exempt: why, prev, cls: prev, fb: D.EVAL_FB.exempt }); return; }
       const d = Ev.delta(a), days = s.day - Math.max(a.evalDay ?? -9999, a.joinDay || 0);
       const fresh = s.day - (a.joinDay || 0) < D.EVAL_NEW_DAYS;
-      const full = Ev.cadence() === 'month' ? 3 : 8; // tiến bộ mức bình thường của một kỳ
-      let i = Ev.rank(Ev.classOf(Ev.score(a) + U.clamp((d.total - full) * 0.35, -3, 5)));
-      const zero = d.known && !fresh && days >= 25 && d.total <= 0;
-      if (zero) i = Math.max(i + 1, 3); // dậm chân tại chỗ cả kỳ: tụt lớp
-      else if (d.known && !fresh && days >= 60 && d.total < 3) i += 1;
-      const cls = D.CLASSES[U.clamp(i, 0, 4)];
+      const score = Ev.score(a), cls = Ev.classOf(score); // lớp chỉ dựa vào điểm trung bình
+      const zero = d.known && !fresh && days >= 25 && d.total <= 0; // dậm chân tại chỗ cả kỳ: trình Chủ tịch xem xét
+      const grow = Ev.rank(cls) >= 3 && d.known && !fresh && d.total >= (Ev.cadence() === 'month' ? 8 : 24); // điểm thấp nhưng tiến bộ rõ
       const ks = Ev.KEYS.slice().sort((x, y) => a.stats[y] - a.stats[x]);
       const weakK = (a.career === 'actor' ? ['acting', 'improv', 'visual'] : ['vocal', 'dance', 'visual']).sort((x, y) => a.stats[x] - a.stats[y])[0];
       const o = { best: D.STATS[ks[0]].name, weak: D.STATS[weakK].name.toLowerCase(), name: A().name(a), cls };
-      let fb = fresh ? D.EVAL_FB.fresh : fill(U.pick(D.EVAL_FB[cls]), o);
+      let fb = fresh ? D.EVAL_FB.fresh : fill(U.pick(D.EVAL_FB[grow ? 'grow' : cls]), o);
       fb = fb.charAt(0).toUpperCase() + fb.slice(1);
-      const row = { id: a.id, prev, cls, by: d.by, total: d.total, known: d.known, fresh, zero, fb, weak: weakK, score: Math.round(Ev.score(a)) };
+      const row = { id: a.id, prev, cls, by: d.by, total: d.total, known: d.known, fresh, zero, fb, weak: weakK, grow, score };
       // Nghệ sĩ giải nghệ làm huấn luyện viên: nhận xét sâu hơn, tập thêm ngay sau buổi chấm
       if (mentors.length) {
         const m = mentors.find((x) => x.stat === weakK) || U.pick(mentors);
@@ -136,7 +150,7 @@
       A().addCloseness(a, 'ceo', now === 'A' ? 16 : 11);
       say(now === 'A' && up !== 0 ? 'A' : up > 0 ? 'up' : 'same');
       if (up > 0 || !was) send(now === 'A' ? 'ev_a' : 'ev_up');
-    } else if (up < 0 || Ev.rank(now) >= 3) {
+    } else if (up < 0 || (Ev.rank(now) >= 3 && !row.grow)) {
       G.Stress.add(a, now === 'F' ? 16 : now === 'D' ? 12 : 8, 95);
       a.mood = U.clamp(a.mood - (now === 'F' ? 14 : 9), 0, 100);
       say(Ev.rank(now) >= 3 ? 'low' : 'down');

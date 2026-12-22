@@ -29,6 +29,15 @@
     return langs;
   }
 
+  /* Có tài năng ở kỹ năng nào thì kỹ năng đó luôn cao nhất trong các kỹ năng của người đó.
+     fresh: lúc mới tạo thì cao hơn hẳn, về sau chỉ giữ cho không bị kỹ năng khác vượt mặt */
+  function talentTop(a, fresh) {
+    const own = [...new Set((a.talents || []).flatMap((t) => D.TALENTS[t].stats))].filter((k) => k !== 'stamina');
+    if (!own.length) return;
+    const rest = Math.max(...D.SKILL_KEYS.filter((k) => k !== 'stamina' && !own.includes(k)).map((k) => a.stats[k]));
+    own.forEach((k) => { if (a.stats[k] <= rest) a.stats[k] = Math.min(100, rest + (fresh ? U.ri(3, 9) : 1)); });
+  }
+
   /* Tạo một ứng viên mới (tuổi 13–23) */
   /* opts.vnOnly: chỉ người Việt, chỉ biết tiếng Việt (lứa thực tập sinh đầu tiên) */
   function generate(day = 0, opts = {}) {
@@ -44,11 +53,11 @@
     // ~25% rơi vào BMI 23–24.9 để có sự kiện giảm cân
     const bmi = Math.random() < 0.25 ? U.rf(23.1, 24.6) : U.rf(17.6, 22.6);
     const weight = Math.round(bmi * (height / 100) ** 2 * 10) / 10;
-    const talentCount = U.pick([0, 1, 1, 1, 2, 2]);
-    const talents = U.pickN(Object.keys(D.TALENTS), talentCount);
+    const talents = U.chance(D.TALENT_CHANCE) ? [U.pick(Object.keys(D.TALENTS))] : [];
     const base = () => U.ri(8, 42);
     const stats = { stamina: U.ri(70, 100), vocal: base(), dance: base(), improv: base(), acting: base(), visual: U.ri(25, 62) };
-    talents.forEach((k) => D.TALENTS[k].stats.forEach((s) => { if (s !== 'stamina') stats[s] = Math.min(100, stats[s] + U.ri(6, 14)); }));
+    if (talents.includes('iron')) stats.stamina = 100;
+    talentTop({ talents, stats }, true);
     const likes = U.pickN(D.LIKES, U.ri(1, 2));
     const dislikes = U.pickN(D.DISLIKES, U.ri(1, 2));
 
@@ -95,6 +104,7 @@
 
   const A = (G.Artists = {});
   A.generate = generateV2;
+  A.talentTop = talentTop;
   A.generateMany = (n, day, opts) => Array.from({ length: n }, () => generateV2(day, opts));
 
   A.recruit = function (a, s = G.state) {
@@ -297,6 +307,7 @@
         const gain = talent && U.chance(0.3) ? 2 : 1; // tối đa +1, có tài năng phù hợp đôi khi +2
         a.stats[key] = Math.min(100, cur + gain);
         a.today.gains[key] = (a.today.gains[key] || 0) + (a.stats[key] - cur);
+        talentTop(a);
         A.checkTitles(a);
       }
     }
@@ -305,6 +316,7 @@
 
   /* Danh hiệu: kiểm tra sau buổi tập và mỗi sáng, nên điểm tăng từ sự kiện, quà hay chăm sóc nhan sắc cũng được tính */
   A.checkTitles = function (a) {
+    talentTop(a);
     const full = (k) => a.stats[k] >= 100;
     Object.keys(D.MAX_TITLES).forEach((k) => {
       if (a.titles.includes(k)) return;
@@ -359,6 +371,7 @@
       a.braces = null;
       const g = D.TREATMENTS.braces.visual[0];
       a.stats.visual = Math.min(100, a.stats.visual + g);
+      talentTop(a);
       A.diary(a, `Tháo niềng răng rồi! Nụ cười đều tăm tắp (Ngoại hình +${g}).`);
     }
     a.fullDays = a.stats.stamina >= 100 ? (a.fullDays || 0) + 1 : 0;
@@ -432,6 +445,7 @@
     }
     const gain = U.ri(t.visual[0], t.visual[1]);
     a.stats.visual = Math.min(100, a.stats.visual + gain);
+    talentTop(a);
     if (t.downtime > 0) {
       a.hadSurgery = true;
       a.recovery = { start: s.day, until: s.day + t.downtime, label: t.name.toLowerCase() };

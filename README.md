@@ -51,6 +51,7 @@ js/
   sprites/buildingRenderer.js ← bản đồ công ty: tầng hầm nhìn từ trên xuống, từ cấp 3 là mặt cắt dọc
   sprites/pixelIcons.js       ← bộ icon pixel 16×16 vẽ tay thay emoji
   sprites/awardRenderer.js    ← cúp, sân khấu, biển tên riêng cho 10 lễ trao giải
+  sprites/cupRenderer.js      ← cúp riêng cho từng hạng mục của 10 lễ
   sprites/icons.js            ← icon ứng dụng 12×12 + hình nền điện thoại
   systems/artists.js          ← tạo nghệ sĩ, tập luyện, sức khỏe, thân thiết, ra mắt
   systems/schedule.js         ← lịch trình theo ngày
@@ -79,6 +80,8 @@ tools/sprite-exporter.html    ← xuất sprite sheet mẫu đúng quy cách đ�
 | Thời gian | 07:00 → 22:00, x1 = 0,6 giây thật mỗi phút; có Dừng, x1, x2, x4, x8, Qua ngày |
 | Lịch tập | 08:00–18:00, 4 buổi (9h, 11h, 14h, 16h), nghỉ trưa 12h |
 | Mỗi buổi tập | Chỉ số +1 tối đa, +2 nếu có tài năng phù hợp |
+| Tài năng | Khoảng 15% ứng viên có, tối đa một; kỹ năng có tài năng luôn cao nhất |
+| Lớp thực tập sinh | Theo trung bình cộng 5 chỉ số: A từ 90, B từ 75, C từ 60, D từ 45, còn lại F |
 | Phí đào tạo | 40.000–60.000 ₫/buổi tùy môn, tính cả khi chưa có huấn luyện viên; nghỉ ngơi miễn phí |
 | Hồi thể lực | +25 mỗi sáng (trừ người nằm viện) |
 | Thể lực ≤ 20 | Cảnh báo đỏ |

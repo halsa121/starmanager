@@ -147,6 +147,7 @@
     a.dob.y = U.dateParts(s.day).y - age;
     ['vocal', 'dance', 'improv', 'acting'].forEach((k) => { a.stats[k] = U.clamp(a.stats[k] + U.ri(14, 34), 0, 95); });
     a.stats.visual = U.clamp(a.stats.visual + U.ri(8, 22), 0, 96);
+    A().talentTop(a, true);
     a.reputation = U.ri(10, 55);
     const fans = Math.round(U.rf(800, 6000) * (1 + a.reputation / 15));
     a.fanCore = Math.round(fans * U.rf(0.1, 0.2)); a.fanCasual = fans - a.fanCore; a.fans = fans;

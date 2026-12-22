@@ -316,6 +316,7 @@
     },
   };
   AA.ART = ART;
+  AA.kit = kit;
 
   /* ---------- Cúp ---------- */
   const TW = 26, TH = 34;
@@ -332,7 +333,7 @@
     x.putImageData(im, 0, 0);
     return (trophies[key] = src);
   };
-  AA.trophy = (key, h = 68) => `<img class="pixelated shrink-0" src="${G.Crisp.up(AA.trophyCanvas(key)).toDataURL()}" style="image-rendering:auto" width="${Math.round((h * TW) / TH)}" height="${h}" alt="" />`;
+  /* cupRenderer.js mở rộng AA.trophyCanvas để vẽ cúp riêng từng hạng mục và thêm AA.trophy, AA.putCup */
 
   /* ---------- Sân khấu ---------- */
   const stills = {};
@@ -351,10 +352,10 @@
     k.r(0, 80, W, H - 80, '#1E1428'); k.r(14, 80, W - 28, 8, a.floor[0]); k.r(14, 80, W - 28, 2, a.floor[1]);
     k.poly([[68, 88], [124, 88], [145, H + 1], [47, H + 1]], a.trim); k.poly([[71, 88], [121, 88], [141, H + 1], [51, H + 1]], '#C62839'); k.r(72, 88, 48, 2, '#E8505B');
   };
-  AA.plinth = function (ctx, key, x, up) {
+  AA.plinth = function (ctx, key, x, up, cat) {
     const a = ART[key], k = kit(ctx);
     k.r(x - 9, 72, 18, 9, '#2B1D26'); k.r(x - 8, 73, 16, 8, a.floor[0]); k.r(x - 8, 73, 16, 2, a.trim);
-    if (up) ctx.drawImage(AA.trophyCanvas(key), x - 13, 40);
+    if (up) AA.putCup(ctx, key, cat, x, 74);
   };
   /* Pháo giấy: mỗi lễ một hình */
   const BITS = {

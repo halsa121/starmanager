@@ -137,8 +137,8 @@
     function evalRow() {
       const g = a.grade, out = [];
       if (a.status === 'trainee' && !a.contract) {
-        const nx = G.Eval.nextDay();
-        out.push(row('Đánh giá', `${g ? `<span class="flex flex-wrap items-center gap-1">${g.hist.map((h) => G.V5UI.classBadge(h.cls)).join('')}<span>Lớp ${g.cls}: ${D.CLASS_INFO[g.cls].name}</span></span>` : 'Chưa dự kỳ nào'}${nx ? `<span class="block text-[11px] text-ink/55">Kỳ tới: ${U.fmtDate(nx)}</span>` : ''}`));
+        const nx = G.Eval.nextDay(), nc = G.Eval.next(a);
+        out.push(row('Đánh giá', `${g ? `<span class="flex flex-wrap items-center gap-1">${g.hist.map((h) => G.V5UI.classBadge(h.cls)).join('')}<span>Lớp ${g.cls}: ${D.CLASS_INFO[g.cls].name}</span></span>` : 'Chưa dự kỳ nào'}<span class="block">Trung bình 5 chỉ số: <b>${G.Eval.fmt(G.Eval.score(a))}</b>${nc ? ` · thêm ${G.Eval.fmt(nc.need)} là đủ điểm lớp ${nc.cls}` : ' · đủ điểm lớp A'}</span>${nx ? `<span class="block text-[11px] text-ink/55">Kỳ tới: ${U.fmtDate(nx)}</span>` : ''}`));
       }
       const an = a.status === 'debuted' ? G.Anniversary.next(a) : null;
       if (an != null) out.push(row('Ngày debut', `Kỷ niệm ${G.Anniversary.years(a, an)} năm vào ${U.fmtDate(an)}`));

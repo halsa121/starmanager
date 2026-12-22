@@ -176,7 +176,7 @@
     if (r.rep) a.reputation = U.clamp(a.reputation + r.rep, 0, 100);
     if (r.antiCut) G.Fans.add(a, 0, 0, -Math.round((a.anti || 0) * r.antiCut));
     if (r.goodwill) { const w = G.Works.byId(m.workId); if (w) w.goodwill = Math.min(0.12, (w.goodwill || 0) + r.goodwill); }
-    if (r.train) { const k = D.SKILL_KEYS.slice().sort((x, y) => a.stats[x] - a.stats[y])[0]; a.stats[k] = Math.min(100, a.stats[k] + 1); }
+    if (r.train) { const k = D.SKILL_KEYS.slice().sort((x, y) => a.stats[x] - a.stats[y])[0]; a.stats[k] = Math.min(100, a.stats[k] + 1); A().checkTitles(a); }
     if (r.mood) a.mood = U.clamp(a.mood + r.mood, 0, 100);
     if (r.stamina) a.stats.stamina = U.clamp(a.stats.stamina + r.stamina, 0, 100);
     if (r.close) A().addCloseness(a, 'ceo', r.close);
@@ -238,6 +238,7 @@
     if (fx.mood) a.mood = U.clamp(a.mood + fx.mood, 0, 100);
     if (fx.close) A().addCloseness(a, 'ceo', fx.close);
     if (fx.stat) Object.entries(fx.stat).forEach(([k, v]) => { a.stats[k] = U.clamp(a.stats[k] + v, 0, 100); });
+    A().checkTitles(a);
     if (it) A().diary(a, `Được công ty tặng ${it.name.toLowerCase()}.`);
   }
   Sh.buy = function (key, targetId) {

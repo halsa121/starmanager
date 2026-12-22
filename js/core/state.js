@@ -102,8 +102,9 @@
     s.goods = s.goods || [];
     s.alumni = s.alumni || [];
     if (G.Music5) G.Music5.migrate(s);
+    if (G.Eval) G.Eval.regrade(s);
     if (G.Rivals && !s.rivals.length) G.Rivals.init(s);
-    if (G.Style) [s.artists, s.rivalArtists, s.exArtists, s.candidates, s.recruit.trainees, s.recruit.artists].forEach((list) => (Array.isArray(list) ? list : []).forEach((p) => G.Style.sync(p)));
+    if (G.Style) [s.artists, s.rivalArtists, s.exArtists, s.candidates, s.recruit.trainees, s.recruit.artists].forEach((list) => (Array.isArray(list) ? list : []).forEach((p) => { G.Style.sync(p); if (p && p.stats) G.Artists.talentTop(p, true); }));
     return s;
   };
   G.migrateArtist = function (a) {
@@ -122,6 +123,7 @@
     a.bonds = a.bonds || {};
     a.projects = a.projects || [];
     a.account = !!a.account;
+    if (G.Artists) G.Artists.talentTop(a, true); // có tài năng thì kỹ năng đó phải cao nhất
     if (a.stress == null) a.stress = D.STRESS_START;
     // Sửa câu nhật ký cũ bị sót {b} thay cho tên
     (a.diary || []).forEach((d) => { if (d.text && d.text.includes('{b}')) d.text = d.text.replace(/túi áo (.+?), \{b\}/, 'túi áo $1, $1'); });
