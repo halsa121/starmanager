@@ -47,7 +47,7 @@
       },
       {
         title: 'Điện thoại của {boss}', expr: 'joy',
-        text: 'Nút <b>📱</b> mở điện thoại: <b>Tuyển dụng</b>, <b>Bất động sản</b> (5 cấp, thuê hoặc mua đứt), <b>Ký túc xá</b>, <b>Nhóm nhạc</b>, <b>Âm nhạc</b>, <b>Sân khấu</b>, <b>Diễn xuất</b>, <b>Fandom</b>, cùng Lịch, Ngân hàng và app công ty.',
+        text: 'Nút <b>📱</b> mở điện thoại: <b>Âm nhạc</b> (nhóm, thu âm, sân khấu), <b>Phim & Show</b> (diễn xuất, truyền hình, giải thưởng), <b>Phở bò</b> (mạng xã hội, fandom, báo), <b>Nhà đất</b> (trụ sở, ký túc xá), <b>Công ty</b> (thành viên, tuyển dụng, thực tập sinh, đối thủ), cùng Tin nhắn, Cửa hàng, Lịch và Ngân hàng.',
         tip: 'Cần gì cứ ghé Phòng CEO bấm vào em, hoặc mở ⚙ Cài đặt để nghe lại hướng dẫn nha.',
       },
     ];

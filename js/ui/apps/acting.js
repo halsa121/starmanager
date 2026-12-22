@@ -69,5 +69,3 @@
     },
   });
 })();
-/* Thứ tự ứng dụng trên màn hình chính điện thoại */
-G.Phone.ORDER = ['recruit', 'estate', 'dorm', 'pho', 'press', 'group', 'studio', 'stage', 'acting', 'fandom'];

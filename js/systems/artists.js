@@ -123,7 +123,56 @@
 
   A.diary = function (a, text, s = G.state) {
     a.diary.push({ day: s ? s.day : 0, text });
-    if (a.diary.length > 150) a.diary.splice(0, a.diary.length - 150);
+    if (a.diary.length > D.DIARY_KEEP) a.diary.splice(0, a.diary.length - D.DIARY_KEEP);
+  };
+
+  /* Chọn một câu nhật ký hợp hoàn cảnh: gom các nhóm câu đang đúng, bốc theo trọng số, né câu đã viết gần đây */
+  A.diaryLine = function (a, actKey) {
+    const s = G.state, X = D.DIARY, t = U.dateParts(s.day);
+    const any = (id) => (G.Drama && G.Drama.any(id)) || A.byId(id);
+    const nameOf = (x) => (x ? A.name(x) : '');
+    const others = s.artists.filter((o) => o.id !== a.id);
+    const friend = others.filter((o) => (a.closeness[o.id] || 0) >= 200 && (a.bonds || {})[o.id] !== 'dislike').sort((x, y) => a.closeness[y.id] - a.closeness[x.id])[0];
+    const mate = U.pick(G.Company.roommates(a).concat(null).filter(Boolean));
+    const foeId = Object.keys(a.bonds || {}).find((k) => a.bonds[k] === 'dislike');
+    const foe = foeId && any(foeId);
+    const love = G.Drama && G.Drama.partnerOf(a);
+    const n = s.day - (a.joinDay || 0) + 1;
+    const ceoHearts = A.hearts(a.closeness.ceo);
+    const pools = [];
+    const add = (w, list) => { if (list && list.length) pools.push([w, list]); };
+    if (a.hospital) add(1, X.hospital);
+    else {
+      if (a.dob.d === t.d && a.dob.m === t.m) add(60, X.birthday);
+      add(18, X.dates[`${t.d}/${t.m}`]);
+      add(14, actKey && X.act[actKey]);
+      a.personality.forEach((p) => add(5, X.persona[p]));
+      if (a.stats.stamina < 30) add(9, X.tired);
+      add(a.mood < 35 ? 9 : 4, a.mood >= 75 ? X.happy : a.mood < 35 ? X.sad : X.calm);
+      add(4, a.status === 'debuted' ? X.debuted : X.trainee);
+      if (a.publicized || a.status === 'debuted') add(a.fans > 500 ? 3 : 0, X.known); else add(2, X.hidden);
+      if (n <= 14) add(5, X.early); else if (n >= 365) add(2, X.veteran);
+      if (friend) add(5, X.friend);
+      if (mate) add(4, X.mate);
+      if (foe) add(2, X.foe);
+      if (love) add(4, X.love);
+      add(3, ceoHearts >= 4 ? X.ceoNear : ceoHearts <= 1 ? X.ceoFar : null);
+      add(4, X.like); add(2, X.dislike);
+      if (a.hometown) add(2, X.home);
+      add(4, X.season[t.m]);
+      add(9, D.DIARY_FLAVOR);
+    }
+    const vars = { ceo: G.ceoFirst(), company: s.ceo.companyName, like: U.pick(a.likes), dislike: U.pick(a.dislikes), friend: nameOf(friend), mate: nameOf(mate), foe: nameOf(foe), love: nameOf(love), home: a.hometown, n: n.toLocaleString('vi-VN') };
+    const used = new Set(a.diary.map((e) => e.text));
+    const total = pools.reduce((q, [w]) => q + w, 0);
+    let text = '';
+    for (let i = 0; i < 12; i++) {
+      let r = Math.random() * total;
+      const pool = (pools.find(([w]) => (r -= w) < 0) || pools[0])[1];
+      text = U.pick(pool).replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+      if (!used.has(text)) return text;
+    }
+    return null; // câu nào cũng vừa viết rồi thì thôi, khỏi lặp
   };
 
   A.line = function (a, kind) {
@@ -312,8 +361,13 @@
       const act = D.ACTIVITIES[a.today.activity];
       const txt = gains.length ? gains.map(([k, v]) => `${D.STATS[k].name} +${v}`).join(', ') : 'chưa thấy tiến bộ gì';
       A.diary(a, act.restore ? 'Được nghỉ ngơi cả ngày, nạp lại năng lượng.' : `${act.name} ${a.today.sessions} buổi: ${txt}.`);
-    } else if (!a.hospital && U.chance(0.25)) {
-      A.diary(a, U.pick(D.DIARY_FLAVOR));
+    }
+    // Vài dòng tâm sự: ngày có tập thì thỉnh thoảng viết thêm, ngày rảnh hay ngày đặc biệt thì dễ viết hơn
+    const td = U.dateParts(s.day);
+    const special = D.DIARY.dates[`${td.d}/${td.m}`] || (a.dob.d === td.d && a.dob.m === td.m);
+    if (!hospitalToday && U.chance(special ? 0.9 : a.today.sessions > 0 ? 0.4 : 0.45)) {
+      const line = A.diaryLine(a, a.today.sessions > 0 ? a.today.activity : null);
+      if (line) A.diary(a, line);
     }
     // Fan tăng chậm: chỉ khi đã công khai hoặc ra mắt
     G.Fans.daily(a);

@@ -550,7 +550,7 @@
     'Em thấy đăng bài đều đặn trên Phở bò giúp fan nhớ tới các bạn hơn đó {boss}.',
     'Hôm nay trời đẹp ghê, {boss} có muốn ra ngoài đi dạo một vòng không?',
     'Em đã gọi sửa cái đèn chập chờn ở hành lang rồi {boss}.',
-    'Phòng Nhân sự nói tuần này có vài hồ sơ khá lắm, {boss} xem thử trong app Tuyển dụng nha.',
+    'Phòng Nhân sự nói tuần này có vài hồ sơ khá lắm, {boss} xem thử ở mục Tuyển dụng trong app Công ty nha.',
     'Ký túc xá tốt thì các bạn hồi sức nhanh hơn đó {boss}. Khi nào dư tiền mình nâng cấp nha.',
     'Em vừa nhận được lời chào hỏi từ một đoàn phim, nếu có casting em báo {boss} liền.',
     'Hôm qua em thấy các bạn ở lại tập khuya, em có mua bánh mì cho cả nhóm rồi.',

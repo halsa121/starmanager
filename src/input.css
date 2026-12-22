@@ -7,28 +7,13 @@
    Sửa file này rồi chạy: npm run build:css
    ========================================================== */
 
-/* Playwrite Deutschland Grundschrift (Google Fonts, OFL). Nhúng sẵn vì bản CDN của Google
-   không phục vụ các chữ có dấu tiếng Việt, trong khi file gốc có đủ. */
+/* Itim (Google Fonts, OFL), nhúng sẵn phần chữ Latinh + tiếng Việt để tải nhanh và chơi được khi mất mạng */
 @font-face {
-  font-family: "Playwrite DE Grund";
-  src: url("../assets/fonts/PlaywriteDEGrund-vi.woff2") format("woff2");
-  font-weight: 100 400;
+  font-family: "Itim";
+  src: url("../assets/fonts/Itim-vi.woff2") format("woff2");
+  font-weight: 400;
   font-display: swap;
-  size-adjust: 97%;
-  ascent-override: 112%;
-  descent-override: 38%;
-  line-gap-override: 0%;
-}
-/* Dự phòng cho tiêu đề và con số khi VT323 chưa tải được: cùng Playwrite, thu nhỏ cho vừa khung */
-@font-face {
-  font-family: "Playwrite DE Grund Head";
-  src: url("../assets/fonts/PlaywriteDEGrund-vi.woff2") format("woff2");
-  font-weight: 100 400;
-  font-display: swap;
-  size-adjust: 74%;
-  ascent-override: 112%;
-  descent-override: 38%;
-  line-gap-override: 0%;
+  size-adjust: 106%;
 }
 
 :root {
@@ -60,14 +45,14 @@
   button { touch-action: manipulation; }
   :focus-visible { outline: 3px solid #7C5CFF; outline-offset: 2px; }
   input, select { @apply font-sans; }
-  /* Playwrite đậm nhất là 400: chữ nhấn được làm dày bằng nét viền mảnh thay vì đậm giả bị nhòe */
-  body { font-synthesis: none; -webkit-text-stroke: .01em currentColor; }
-  /* font có chân chữ dài: chừa chỗ để không bị cắt khi rút gọn bằng dấu … */
+  /* Itim chỉ có một độ đậm: chữ nhấn được làm dày bằng nét viền mảnh thay vì đậm giả bị nhòe */
+  body { font-synthesis: none; -webkit-text-stroke: 0; }
+  /* chừa chỗ cho chân chữ g, y để không bị cắt khi rút gọn bằng dấu … */
   .truncate { padding-bottom: .18em; margin-bottom: -.18em; }
-  b, strong, h1, h2, h3, h4 { -webkit-text-stroke: .035em currentColor; }
-  .font-semibold { -webkit-text-stroke: .012em currentColor; }
-  .font-bold { -webkit-text-stroke: .025em currentColor; }
-  .font-extrabold, .font-black { -webkit-text-stroke: .045em currentColor; }
+  b, strong, h1, h2, h3, h4 { -webkit-text-stroke: .025em currentColor; }
+  .font-semibold { -webkit-text-stroke: 0; }
+  .font-bold { -webkit-text-stroke: .01em currentColor; }
+  .font-extrabold, .font-black { -webkit-text-stroke: .03em currentColor; }
   /* VT323 là font pixel một độ đậm: giữ nguyên nét, không làm dày */
   .font-pixel, .section-title, .modal-head h2 { font-weight: 400 !important; -webkit-text-stroke: 0; letter-spacing: .02em; }
   .section-title, .modal-head h2 { letter-spacing: .03em; }
@@ -294,8 +279,18 @@
     background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0));
     pointer-events: none;
   }
+  .app-badge { @apply absolute z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-ink bg-rose px-1 text-[10px] font-extrabold leading-none text-white; }
+  /* Thanh thẻ của nhóm ứng dụng: thẻ đang mở liền với phần nội dung bên dưới */
+  .app-tabs { @apply relative flex items-end gap-1 px-2.5; }
+  .app-tabs::after { content: ''; @apply absolute inset-x-0 bottom-0 h-[3px] bg-ink; }
+  .app-tab { @apply relative min-w-0 flex-1 whitespace-nowrap rounded-t-xl border-[2.5px] border-b-[3px] border-ink bg-white/45 px-1 pb-1.5 pt-1 text-[12.5px] text-ink/70; }
+  .app-tab[aria-selected="true"] { @apply z-[1] bg-cream pt-1.5 font-extrabold text-ink; border-bottom-color: #FFFDF9; }
   .app-icon canvas { width: 36px; height: 36px; position: relative; z-index: 1; }
-  .app-label { @apply mt-1 text-center text-[11px] font-bold text-white; text-shadow: 0 1px 2px rgba(60, 30, 60, .55); }
+  .app-label { @apply mt-1 text-center text-[11px] font-bold text-white; text-shadow: 0 1px 2px rgba(60, 30, 60, .8), 0 0 5px rgba(60, 30, 60, .55); }
+  /* Màn hình chính: ít ứng dụng nên biểu tượng và chữ to hơn */
+  .app-grid .app-icon { @apply h-[66px] w-[66px]; border-radius: 22px; }
+  .app-grid .app-icon canvas { width: 44px !important; height: 44px !important; }
+  .app-grid .app-label { @apply text-[13px]; }
 
   .contract-paper {
     @apply font-serif text-[13px] leading-relaxed text-[#2a2020];

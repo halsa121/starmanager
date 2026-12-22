@@ -74,5 +74,5 @@ Phím tắt: **Phím cách** để dừng hoặc chạy tiếp thời gian trên
 
 ## Font chữ
 
-- **Playwrite Deutschland Grundschrift** (Google Fonts, giấy phép OFL): chữ thường. Nhúng sẵn ở `assets/fonts/` vì bản CDN của Google không phục vụ các chữ có dấu tiếng Việt.
+- **Itim** (Google Fonts, giấy phép OFL): chữ thường. Nhúng sẵn phần chữ Latinh + tiếng Việt ở `assets/fonts/`.
 - **VT323** (Google Fonts): tiêu đề, đồng hồ, con số.

@@ -333,12 +333,12 @@
     for (let i = 0; i < 22; i++) { const x = Math.floor(rnd() * Wd), y = Math.floor(rnd() * 52); dot(x, y, i % 4 ? '#FFFFFF' : '#FFE9A8'); if (i % 6 === 0) { dot(x - 1, y, 'rgba(255,255,255,.5)'); dot(x + 1, y, 'rgba(255,255,255,.5)'); dot(x, y - 1, 'rgba(255,255,255,.5)'); dot(x, y + 1, 'rgba(255,255,255,.5)'); } }
     const blob = (cx, cy, rx, ry, c) => { ctx.fillStyle = c; for (let y = -ry; y <= ry; y++) { const h = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + 0.01)))); ctx.fillRect(cx - h, cy + y, h * 2 + 1, 1); } };
     // mặt trăng tròn có quầng sáng
-    blob(68, 26, 11, 11, 'rgba(255,240,210,.18)');
-    blob(68, 26, 7, 7, '#FFF4D6');
-    blob(66, 24, 2, 2, '#F6E2BC'); dot(71, 29, '#F6E2BC');
+    blob(75, 24, 11, 11, 'rgba(255,240,210,.18)');
+    blob(75, 24, 7, 7, '#FFF4D6');
+    blob(73, 22, 2, 2, '#F6E2BC'); dot(78, 27, '#F6E2BC');
     // mây bông
     const cloud = (x, y, c) => { blob(x, y, 6, 3, c); blob(x + 7, y - 2, 6, 4, c); blob(x + 14, y, 5, 3, c); ctx.fillStyle = c; ctx.fillRect(x - 4, y + 2, 22, 2); };
-    cloud(10, 46, 'rgba(255,232,240,.75)'); cloud(56, 70, 'rgba(255,236,236,.7)'); cloud(18, 92, 'rgba(255,240,230,.65)');
+    cloud(10, 46, 'rgba(255,232,240,.75)'); cloud(56, 70, 'rgba(255,236,236,.7)'); cloud(18, 108, 'rgba(255,240,230,.65)');
     // đồi tròn xa và gần
     ctx.fillStyle = '#9A7BB4'; ctx.fillRect(0, 136, Wd, Ht);
     [[8, 134, 26, 12], [52, 130, 30, 14], [92, 136, 24, 10]].forEach(([cx, cy, rx, ry]) => blob(cx, cy, rx, ry, '#9A7BB4'));

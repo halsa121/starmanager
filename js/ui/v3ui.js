@@ -37,7 +37,7 @@
     const active = s.works.filter((w) => w.status === 'active' && w.kind !== 'audition' && (w.ref.id === e.id || (!isG && w.artistIds.includes(e.id)) || (!isG && e.groupId && w.ref.id === e.groupId)));
     const seen = new Set(active.map((w) => w.id));
     const done = (e.projects || []).filter((p) => !seen.has(p.wid)).slice().reverse();
-    if (!active.length && !done.length) return '<p class="py-6 text-center text-sm font-semibold text-ink/60">Chưa có dự án nào. Nhận việc ở app Diễn xuất, Phòng thu, Sân khấu hoặc ra ngoài gặp đối tác.</p>';
+    if (!active.length && !done.length) return '<p class="py-6 text-center text-sm font-semibold text-ink/60">Chưa có dự án nào. Nhận việc ở app Âm nhạc, app Phim & Show hoặc ra ngoài gặp đối tác.</p>';
     const card = (title, type, role, status, cls, when, result) => `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1.5">
       <div class="flex items-start justify-between gap-2"><p class="min-w-0 text-[12px] font-extrabold leading-tight">${U.esc(title)}</p><span class="chip ${cls} shrink-0">${U.esc(status)}</span></div>
       <p class="text-[10px] font-bold text-ink/60">${U.esc(type)}${role ? ` · ${U.esc(role)}` : ''}</p>
@@ -562,5 +562,4 @@
       });
     },
   });
-  G.Phone.ORDER = ['recruit', 'trainee', 'estate', 'dorm', 'pho', 'press', 'group', 'studio', 'stage', 'acting', 'fandom', 'rivals'];
 })();

@@ -47,7 +47,7 @@
   function trainee(host) {
     const s = G.state;
     const full = !Co().hasRoom();
-    if (full) host.appendChild(U.el(`<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1.5 text-[11px] font-bold text-rose">Văn phòng đã kín chỗ. Mở app Bất động sản để chuyển tới nơi rộng hơn.</p>`));
+    if (full) host.appendChild(U.el(`<p class="rounded-lg border-2 border-rose bg-[#FFE6E8] px-2 py-1.5 text-[11px] font-bold text-rose">Văn phòng đã kín chỗ. Mở app Nhà đất để chuyển tới nơi rộng hơn.</p>`));
     s.recruit.trainees.forEach((a) => {
       const card = U.el(`<div class="px-card-flat bg-white p-2">
         <div class="flex items-center gap-2"><span data-av></span>

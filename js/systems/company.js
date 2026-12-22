@@ -181,7 +181,7 @@
 
   Co.hireTrainee = function (a) {
     const s = G.state;
-    if (!Co.hasRoom()) return { ok: false, msg: `Văn phòng chỉ đủ ${Co.capacity()} người. Hãy nâng cấp ở app Bất động sản.` };
+    if (!Co.hasRoom()) return { ok: false, msg: `Văn phòng chỉ đủ ${Co.capacity()} người. Hãy nâng cấp ở app Nhà đất.` };
     if (!G.canAfford(D.TRAINEE_HIRE_FEE)) return { ok: false, msg: 'Không đủ tiền làm thủ tục.' };
     G.spend(D.TRAINEE_HIRE_FEE, `Thủ tục tuyển ${a.realName}`);
     s.recruit.trainees = s.recruit.trainees.filter((x) => x.id !== a.id);

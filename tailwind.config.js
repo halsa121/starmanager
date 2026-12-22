@@ -14,9 +14,9 @@ module.exports = {
         rose: '#E8505B',
       },
       fontFamily: {
-        sans: ['"Playwrite DE Grund"', 'system-ui', 'sans-serif'],
-        pixel: ['VT323', '"Playwrite DE Grund Head"', '"Playwrite DE Grund"', 'system-ui', 'sans-serif'],
-        serif: ['"Playwrite DE Grund"', 'system-ui', 'sans-serif'],
+        sans: ['Itim', 'system-ui', 'sans-serif'],
+        pixel: ['VT323', 'Itim', 'system-ui', 'sans-serif'],
+        serif: ['Itim', 'system-ui', 'sans-serif'],
         sign: ['"Dancing Script"', 'cursive'],
       },
     },

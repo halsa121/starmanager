@@ -1,4 +1,5 @@
-/* Điện thoại thông minh: màn hình chính + 3 ứng dụng (Lịch, Ngân hàng, App công ty) */
+/* Điện thoại thông minh: màn hình chính, Lịch, Ngân hàng, danh sách công ty và các nhóm ứng dụng.
+   Mỗi nhóm (Ph.GROUPS) gom vài ứng dụng liên quan thành các thẻ trong cùng một app. */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D, UI = G.UI;
@@ -7,9 +8,21 @@
   const Ph = (G.Phone = {});
   /* Ứng dụng đăng ký thêm: { label, icon, bg, title, headBg, render(el), extra? } */
   Ph.APPS = {};
-  Ph.ORDER = [];
-  Ph.register = (key, def) => { Ph.APPS[key] = def; if (!Ph.ORDER.includes(key)) Ph.ORDER.push(key); };
-  const LOCKED = []; // mọi ứng dụng đều đã mở
+  Ph.register = (key, def) => { Ph.APPS[key] = def; };
+  /* tabs: [khóa ứng dụng, tên thẻ]. Nhóm chỉ có một thẻ thì mở thẳng, không hiện thanh thẻ. */
+  Ph.GROUPS = [
+    { key: 'gMusic', label: 'Âm nhạc', icon: 'group', bg: 'bg-lav', tabs: [['group', 'Nhóm nhạc'], ['studio', 'Thu âm'], ['stage', 'Sân khấu']] },
+    { key: 'gShow', label: 'Phim & Show', icon: 'broadcast', bg: 'bg-sky2', tabs: [['acting', 'Diễn xuất'], ['broadcast', 'Truyền hình'], ['awards', 'Giải thưởng']] },
+    { key: 'gSocial', label: 'Phở bò', icon: 'pho', bg: 'bg-peach', tabs: [['pho', 'Mạng xã hội'], ['fandom', 'Fandom'], ['press', 'Báo tháng']] },
+    { key: 'gHouse', label: 'Nhà đất', icon: 'estate', bg: 'bg-mint', tabs: [['estate', 'Trụ sở'], ['dorm', 'Ký túc xá']] },
+    { key: 'gMsg', label: 'Tin nhắn', icon: 'message', bg: 'bg-mint', tabs: [['message', 'Tin nhắn']] },
+    { key: 'gShop', label: 'Cửa hàng', icon: 'shop', bg: 'bg-butter', tabs: [['shop', 'Cửa hàng']] },
+    { key: 'gCorp', label: 'Công ty', icon: 'company', bg: 'bg-butter', dock: true, tabs: [['company', 'Thành viên'], ['recruit', 'Tuyển dụng'], ['trainee', 'Thực tập'], ['rivals', 'Đối thủ']] },
+  ];
+  Ph.groupOf = (key) => Ph.GROUPS.find((g) => g.tabs.some(([k]) => k === key));
+  const lastTab = {}; // thẻ mở gần nhất của mỗi nhóm
+  const badgeOf = (key) => { const d = Ph.APPS[key]; return d && d.badge ? d.badge() || 0 : 0; };
+  const badgeEl = (n, cls) => `<span class="app-badge ${cls}" aria-label="${n} mục mới">${n > 9 ? '9+' : n}</span>`;
   let current = 'home';
 
   let m = null, screenEl = null;
@@ -58,6 +71,10 @@
   Ph.go = function (app) {
     if (!screenEl) return;
     current = app || 'home';
+    const grp = Ph.GROUPS.find((g) => g.key === current);
+    if (grp) current = lastTab[grp.key] || grp.tabs[0][0];
+    const own = Ph.groupOf(current);
+    if (own) lastTab[own.key] = current;
     const builtin = { home, calendar, bank, company }[current];
     if (builtin) { builtin(); return; }
     const def = Ph.APPS[current];
@@ -81,7 +98,7 @@
           <p class="font-pixel text-[52px] leading-none">${U.fmtTime(s.minute)}</p>
           <p class="mt-1 text-xs font-bold">${U.weekday(s.day)}, ${U.fmtDate(s.day)}</p>
         </div>
-        <div class="mt-4 grid grid-cols-4 gap-x-2 gap-y-3" data-grid></div>
+        <div class="app-grid mt-8 grid grid-cols-3 gap-x-2 gap-y-5" data-grid></div>
         <div class="mt-auto rounded-[30px] border-2 border-white/50 bg-white/30 p-2 shadow-[0_6px_16px_rgba(60,30,60,.18)] backdrop-blur-sm">
           <div class="grid grid-cols-3 justify-items-center gap-2" data-dock></div>
         </div>
@@ -89,48 +106,38 @@
     G.Icons.drawWallpaper(screenEl.querySelector('[data-wall]'));
     const grid = screenEl.querySelector('[data-grid]');
     const dock = screenEl.querySelector('[data-dock]');
-    const appBtn = (key, label, bg, locked, target) => {
-      const b = U.el(`<button class="flex flex-col items-center" aria-label="${U.esc(label)}${locked ? ' (chưa mở)' : ''}">
-        <span class="app-icon ${bg} ${locked ? 'grayscale-[60%] opacity-80' : ''}"></span>
-        <span class="app-label w-[64px] truncate">${U.esc(label)}</span>
+    const appBtn = (key, label, bg, target, n) => {
+      const b = U.el(`<button class="flex flex-col items-center" aria-label="${U.esc(label)}${n ? ` (${n} mục mới)` : ''}">
+        <span class="relative"><span class="app-icon ${bg}"></span>${n ? badgeEl(n, '-right-1.5 -top-1.5') : ''}</span>
+        <span class="app-label w-[92px] truncate">${U.esc(label)}</span>
       </button>`);
-      const ic = b.querySelector('.app-icon');
-      ic.appendChild(icon(key));
-      if (locked) {
-        const lock = icon('lock', 16);
-        lock.classList.add('absolute', '-right-1.5', '-top-1.5');
-        ic.appendChild(lock);
-        b.onclick = () => UI.toast(`🔒 "${label}" sẽ mở ở bản cập nhật sau.`);
-      } else b.onclick = () => Ph.go(target);
+      b.querySelector('.app-icon').appendChild(icon(key));
+      b.onclick = () => Ph.go(target);
       return b;
     };
-    Ph.ORDER.forEach((k) => {
-      const d = Ph.APPS[k];
-      const b = appBtn(d.icon, d.label, d.bg, false, k);
-      const n = d.badge ? d.badge() : 0;
-      if (n) b.querySelector('.app-icon').appendChild(U.el(`<span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-ink bg-rose px-1 text-[10px] font-extrabold text-white">${n > 9 ? '9+' : n}</span>`));
-      grid.appendChild(b);
-    });
-    LOCKED.forEach(([k, l, bg]) => grid.appendChild(appBtn(k, l, bg, true)));
-    const calBtn = appBtn('calendar', 'Lịch', 'bg-white', false, 'calendar');
-    const nPend = G.Works.pending().length;
-    if (nPend) calBtn.querySelector('.app-icon').appendChild(U.el(`<span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-ink bg-rose px-1 text-[10px] font-extrabold text-white">${nPend > 9 ? '9+' : nPend}</span>`));
-    dock.appendChild(calBtn);
-    dock.appendChild(appBtn('bank', 'Ngân hàng', 'bg-mint', false, 'bank'));
-    dock.appendChild(appBtn('company', s.ceo.companyName, 'bg-butter', false, 'company'));
+    const groupBtn = (g) => appBtn(g.icon, g.label, g.bg, g.key, g.tabs.reduce((t, [k]) => t + badgeOf(k), 0));
+    Ph.GROUPS.filter((g) => !g.dock).forEach((g) => grid.appendChild(groupBtn(g)));
+    dock.appendChild(appBtn('calendar', 'Lịch', 'bg-white', 'calendar', G.Works.pending().length));
+    dock.appendChild(appBtn('bank', 'Ngân hàng', 'bg-mint', 'bank', 0));
+    Ph.GROUPS.filter((g) => g.dock).forEach((g) => dock.appendChild(groupBtn(g)));
   }
 
   function appShell(title, headBg, extra = '') {
+    const grp = Ph.groupOf(current);
+    const tabs = grp && grp.tabs.length > 1 ? grp : null;
+    if (tabs) { title = current === 'company' ? title : grp.label; headBg = grp.bg; }
     screenEl.innerHTML = `
       <div class="absolute inset-0 bg-cream"></div>
       <div class="relative z-10 ${headBg}">${statusBar(false)}
-        <div class="flex items-center gap-2 border-b-[3px] border-ink px-3 pb-2">
+        <div class="flex items-center gap-2 px-3 pb-2 ${tabs ? '' : 'border-b-[3px] border-ink'}">
           <button class="icon-btn h-8 w-8" data-back aria-label="Quay lại">‹</button>
           <h3 class="min-w-0 flex-1 truncate text-base font-extrabold">${U.esc(title)}</h3>${extra}
         </div>
+        ${tabs ? `<div class="app-tabs" role="tablist">${tabs.tabs.map(([k, l]) => `<button class="app-tab" role="tab" data-gtab="${k}" aria-selected="${k === current}">${U.esc(l)}${badgeOf(k) ? badgeEl(badgeOf(k), '-right-1 -top-2') : ''}</button>`).join('')}</div>` : ''}
       </div>
       <div class="relative z-10 min-h-0 flex-1 overflow-y-auto pb-8" data-app></div>`;
     screenEl.querySelector('[data-back]').onclick = () => Ph.go('home');
+    screenEl.querySelectorAll('[data-gtab]').forEach((b) => (b.onclick = () => Ph.go(b.dataset.gtab)));
     if (G.Guide) { const def = Ph.APPS[current]; screenEl.querySelector('[data-back]').after(G.Guide.button((def && def.guide) || G.Guide.APP_MAP[current] || 'start')); }
     return screenEl.querySelector('[data-app]');
   }

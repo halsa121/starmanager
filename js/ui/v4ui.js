@@ -452,7 +452,7 @@
   const CRITIC_FIX = {
     neglect: 'Nhận việc đối tác, ra nhạc, tổ chức sân khấu hoặc cho đi show thực tế là fan sẽ dịu lại.',
     overwork: 'Giảm lịch, xếp ngày nghỉ và thuê quản lý để bớt hao sức.',
-    dorm: 'Vào app Ký túc xá xếp phòng hoặc nâng cấp ký túc xá.',
+    dorm: 'Vào mục Ký túc xá trong app Nhà đất để xếp phòng hoặc nâng cấp ký túc xá.',
     scandal: 'Mở mục scandal để xử lý khủng hoảng (họp báo, xin lỗi, im lặng có chủ đích…).',
   };
   UI.EVENTS.criticism = function (ev, done, a) {

@@ -153,8 +153,8 @@
     const hidden = s.artists.filter((a) => a.status !== 'debuted' && !a.publicized);
     if (hidden.length) tips.push(`${U.esc(hidden.map((a) => G.Artists.name(a)).join(', '))} chưa được công khai nên chưa có fan. {Boss} mở app Phở bò đăng bài công khai nha.`);
     const fd = [...s.artists, ...s.groups].find((e) => G.Fans.canFandom(e));
-    if (fd) tips.push(`${U.esc(G.Fans.name(fd))} đủ fan để lập fandom rồi! Mở app Fandom để đặt tên và chọn lightstick nha {boss}.`);
-    if (!G.Company.hasRoom() && s.officeLevel < 5) tips.push('Văn phòng kín chỗ rồi {boss}. Muốn tuyển thêm thì mở app Bất động sản chuyển tới nơi rộng hơn nha.');
+    if (fd) tips.push(`${U.esc(G.Fans.name(fd))} đủ fan để lập fandom rồi! Vào mục Fandom trong app Phở bò để đặt tên và chọn lightstick nha {boss}.`);
+    if (!G.Company.hasRoom() && s.officeLevel < 5) tips.push('Văn phòng kín chỗ rồi {boss}. Muốn tuyển thêm thì mở app Nhà đất chuyển tới nơi rộng hơn nha.');
     // Lúc rảnh thì nói chuyện phiếm; có việc cần báo thì thỉnh thoảng mới tán gẫu trước
     const chat = !tips.length || U.chance(0.25) ? U.pick(D.SEC_CHAT) : null;
     Sec.dialog({
