@@ -104,6 +104,8 @@
     s.outsiders = s.outsiders || [];
     if (G.Music5) G.Music5.migrate(s);
     if (G.Eval) G.Eval.regrade(s);
+    // V6: lịch theo buổi, thời khóa biểu mặc định
+    if (G.Schedule) G.Schedule.migrate(s);
     if (G.Rivals && !s.rivals.length) G.Rivals.init(s);
     if (G.Style) [s.artists, s.rivalArtists, s.exArtists, s.candidates, s.recruit.trainees, s.recruit.artists].forEach((list) => (Array.isArray(list) ? list : []).forEach((p) => { G.Style.sync(p); if (p && p.stats) { G.Career.migrate(p, s.day); G.Artists.talentTop(p, true); } }));
     G.Career.setup(s);

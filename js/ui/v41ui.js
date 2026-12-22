@@ -11,7 +11,7 @@
   UI.activityLabel = function (a) {
     if (PG() && PG().away(a)) return PG().tag(a);
     const sv = G.Broadcast && G.Broadcast.survivalOf && G.Broadcast.survivalOf(a);
-    const e = G.Schedule.on(a.id, G.state.day);
+    const e = G.Schedule.now(a);
     if (sv && e && e.activity === 'survival' && !a.hospital && !a.recovery) return `${sv.st.round}: ${sv.st.activity}`;
     return label(a);
   };

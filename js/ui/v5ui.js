@@ -132,10 +132,12 @@
     const R = G.Eval;
     const n = (c) => rep.rows.filter((r) => !r.exempt && r.cls === c).length;
     const rows = rep.rows.filter((r) => A().byId(r.id));
+    const hasLb = rows.some((r) => A().byId(r.id).label);
     const body = U.el(`<div>
       <div class="flex items-end gap-2"><div data-portrait></div><div class="speech min-w-0 flex-1 text-[13px] font-semibold">${U.esc(rows.length ? fill(U.pick(D.EVAL_OPEN), { period: rep.period, n: rows.length, a: n('A') }) : 'Các bạn trong đợt này không còn thực tập ở công ty nữa ạ.')}</div></div>
       <div class="mt-3 grid grid-cols-5 gap-1">${D.CLASSES.map((c) => `<div class="rounded-lg border-2 border-ink py-1 text-center" style="background:${D.CLASS_INFO[c].color}" title="${D.CLASS_INFO[c].name}"><p class="font-pixel text-[24px] leading-none">${c}</p><p class="text-[11px] font-extrabold">${n(c)} bạn</p></div>`).join('')}</div>
       <p class="mt-1.5 text-[11px] font-bold text-ink/60"><span class="note">Xếp lớp theo trung bình cộng của thanh nhạc, vũ đạo, diễn xuất, ứng biến và ngoại hình: ${G.Eval.rule()}.</span>Ban giám khảo: ${rep.panel.map(U.esc).join(', ')}</p>
+      ${hasLb ? `<div class="mt-2 flex flex-wrap gap-1" data-flt><button class="chip-select px-2 text-[11px]" data-f="" aria-pressed="true">Tất cả</button><button class="chip-select px-2 text-[11px]" data-f="me" aria-pressed="false">${U.esc(G.state.ceo.companyName)}</button>${G.Label.list().filter((x) => rows.some((r) => A().byId(r.id).label === x.id)).map((x) => `<button class="chip-select px-2 text-[11px]" data-f="${x.id}" aria-pressed="false">${U.esc(x.name)}</button>`).join('')}</div>` : ''}
       <div class="eval-list mt-2" data-l></div>
       ${(rep.team || []).length ? `<h4 class="section-title mb-1 mt-3">Bài diễn nhóm thử</h4><div class="space-y-1">${rep.team.map((t) => `<p class="rounded-lg border-2 border-ink px-2 py-1 text-[12px] font-semibold ${{ good: 'bg-[#E3F7EA]', ok: 'bg-white', bad: 'bg-[#FFE9E6]' }[t.kind]}">${{ good: '💞', ok: '🙂', bad: '💢' }[t.kind]} ${U.esc(t.text)}</p>`).join('')}</div>` : ''}
       <button class="btn btn-peach mt-3 w-full" data-close>Xem xong</button></div>`);
@@ -145,12 +147,13 @@
     rows.forEach((r) => {
       const a = A().byId(r.id);
       const up = !r.exempt && r.prev ? R.rank(r.prev) - R.rank(r.cls) : 0;
-      const row = U.el(`<article class="px-card-flat bg-white p-2" data-id="${a.id}">
+      const row = U.el(`<article class="px-card-flat bg-white p-2" data-id="${a.id}" data-lb="${a.label || 'me'}">
         <div class="flex gap-2"><button class="eval-fig" aria-label="Hồ sơ ${nm(a)}" data-prof></button>
           <div class="min-w-0 flex-1">
+            ${a.label ? `<p class="truncate text-[11px] font-extrabold text-[#5F6FB8]">${U.esc(G.Label.tag(a))}</p>` : ''}
             <div class="flex items-center gap-1.5"><p class="min-w-0 flex-1 truncate text-[13px] font-extrabold">${nm(a)}</p>
               ${r.exempt ? `${badge(r.prev)}` : `${badge(r.prev)}<span class="text-[11px] font-extrabold text-ink/50">→</span>${badge(r.cls, true)}<span class="eval-arrow ${up > 0 ? 'text-[#2F8F5B]' : up < 0 ? 'text-rose' : 'text-ink/35'}" title="${up > 0 ? 'Lên lớp' : up < 0 ? 'Tụt lớp' : 'Giữ nguyên'}">${up > 0 ? '▲' : up < 0 ? '▼' : '＝'}</span>`}</div>
-            ${r.exempt ? `<p class="mt-0.5 inline-block rounded border-2 border-ink bg-sky2 px-1.5 text-[11px] font-extrabold">Miễn đánh giá – Lịch trình đặc biệt</p><p class="text-[11px] font-bold text-ink/60">${U.esc(r.exempt)}. Giữ nguyên lớp cũ.</p>`
+            ${r.exempt ? `<p class="mt-0.5 inline-block rounded border-2 border-ink bg-sky2 px-1.5 text-[11px] font-extrabold">Miễn đánh giá – ${r.exempt === 'Tạm nghỉ học' ? 'Tạm nghỉ học' : 'Lịch trình đặc biệt'}</p><p class="text-[11px] font-bold text-ink/60">${U.esc(r.exempt)}. Giữ nguyên lớp cũ.</p>`
               : `<p class="text-[11px] font-bold text-ink/65">Trung bình <b class="text-ink">${G.Eval.fmt(r.score)}</b> · ${D.CLASS_INFO[r.cls].name}${r.fresh ? ' · xếp tạm vì mới vào' : ''}</p>
                 <div class="mt-0.5 flex flex-wrap gap-1">${R.KEYS.map((k) => `<span class="eval-gain ${r.by[k] > 0 ? 'on' : ''}">${D.STATS[k].name} <b>${Math.round(a.stats[k])}</b>${r.known && r.by[k] ? ` <i>${r.by[k] > 0 ? '+' : ''}${String(r.by[k]).replace('.', ',')}</i>` : ''}</span>`).join('')}</div>
                 <p class="mt-1 text-[12px] font-semibold leading-snug">“${U.esc(r.fb)}”</p>
@@ -181,6 +184,7 @@
       drawActs();
       l.appendChild(row);
     });
+    body.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { body.querySelectorAll('[data-f]').forEach((x) => x.setAttribute('aria-pressed', x === b)); l.querySelectorAll('article').forEach((x) => { x.hidden = !!b.dataset.f && x.dataset.lb !== b.dataset.f; }); }));
     m = UI.modal({ title: `📋 Đánh giá thực tập sinh ${rep.period}`, body, sheet: true, headClass: 'bg-mint', className: 'modal-wide', onClose: () => { onClose && onClose(); } });
     return m;
   };

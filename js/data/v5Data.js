@@ -181,6 +181,8 @@
     F: ['Không đạt yêu cầu ở hầu hết các mục. Mong Chủ tịch cân nhắc.', '{weak} chưa đạt mức cơ bản. Nếu quý sau vẫn vậy thì rất khó giữ.', 'Tôi rất tiếc, nhưng bài kiểm tra lần này chưa đạt.'],
     grow: ['Điểm trung bình còn thấp nhưng kỳ này tiến bộ rõ, {best} lên nhanh nhất. Cứ giữ nhịp này.', 'Xuất phát chậm, bù lại tập rất đều. Kỳ tới ưu tiên {weak} là lên lớp được.', 'Chưa đủ điểm lên lớp, nhưng tôi thấy em ấy khá hơn hẳn kỳ trước.'],
     veteran: ['{mentor} xem xong còn ở lại chỉ thêm nửa tiếng, bảo hồi xưa cũng vấp đúng chỗ này.', '{mentor} dặn đừng chỉ tập cho đúng, hãy tập tới mức quên mất là mình đang tập.', '{mentor} đứng làm mẫu một lần, cả phòng im phăng phắc.'],
+    school: ['Sáng nào cũng đi học mà chiều vẫn tập đủ, như vậy là rất đáng khen.', 'Vừa học vừa tập, nhịp tiến bộ này là hợp lý.', 'Em ấy giữ được cả việc học lẫn việc tập, không cần ép thêm.'],
+    barrier: ['Kỹ năng cá nhân nổi bật nhưng còn rào cản ngôn ngữ khi phối hợp nhóm.', 'Phần nhóm phải ra hiệu bằng tay cả buổi. Nên học tiếng để nói chuyện được với các bạn.', 'Tập một mình rất tốt, vào nhóm thì chưa nghe kịp hiệu lệnh vì chưa quen tiếng.'],
     exempt: 'Miễn đánh giá (lịch trình đặc biệt), giữ nguyên lớp cũ.',
     fresh: 'Mới vào chưa đủ một tháng, lớp chỉ để tham khảo.',
   };

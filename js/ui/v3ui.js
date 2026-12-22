@@ -263,7 +263,7 @@
   };
 
   /* ================= QUA THÁNG ================= */
-  const STOP_LABEL = { hospital: 'có nghệ sĩ nhập viện', contractNotice: 'hợp đồng sắp hết hạn', contractEnd: 'hợp đồng đã hết hạn', scandal: 'có scandal', terminate: 'nghệ sĩ đòi chấm dứt hợp đồng', quitRequest: 'thực tập sinh xin nghỉ', dating: 'phát hiện thực tập sinh hẹn hò', traineeEval: 'cần quyết định về thực tập sinh', evalReport: 'có kết quả đánh giá thực tập sinh', burnout: 'có nghệ sĩ kiệt quệ', anniversary: 'tới ngày kỷ niệm debut', retire: 'có nghệ sĩ xin giải nghệ', weight: 'yêu cầu giảm cân', castingOffer: 'có kết quả thử vai', invite: 'có lời mời lớn', schedReminder: 'có lịch đã nhận chưa xếp vào Lịch', cineTourInvite: 'có lời mời cine tour' };
+  const STOP_LABEL = { hospital: 'có nghệ sĩ nhập viện', contractNotice: 'hợp đồng sắp hết hạn', contractEnd: 'hợp đồng đã hết hạn', scandal: 'có scandal', terminate: 'nghệ sĩ đòi chấm dứt hợp đồng', quitRequest: 'thực tập sinh xin nghỉ', dating: 'phát hiện thực tập sinh hẹn hò', traineeEval: 'cần quyết định về thực tập sinh', evalReport: 'có kết quả đánh giá thực tập sinh', burnout: 'có nghệ sĩ kiệt quệ', anniversary: 'tới ngày kỷ niệm debut', retire: 'có nghệ sĩ xin giải nghệ', weight: 'yêu cầu giảm cân', castingOffer: 'có kết quả thử vai', invite: 'có lời mời lớn', schedReminder: 'có lịch đã nhận chưa xếp vào Lịch', cineTourInvite: 'có lời mời cine tour', leaveAsk: 'có nghệ sĩ xin tạm ngưng', parentVisit: 'phụ huynh tới gặp', moveOut: 'có nghệ sĩ xin ra ở riêng', homeRisk: 'nghệ sĩ gặp chuyện ở nhà riêng', newyearCouple: 'nghệ sĩ bị khui hẹn hò', babyNews: 'có tin vui em bé', f2Ask: 'con của nghệ sĩ muốn vào nghề' };
   UI.skipMonth = function () {
     const r = G.Time.skipMonth();
     if (!r) return;
@@ -307,13 +307,26 @@
     if (kind === 'room' && b.personality.includes('Hài hước') && U.chance(0.3)) l2 += ' 😂';
     return { lines: [l1, l2], kind };
   };
-  RT.tick = function () {
+  /* Màn hình chính yên tĩnh: chỉ có vài câu trong giờ nghỉ trưa, hoặc khi Chủ tịch ghé vào phòng */
+  let lastVisit = 0;
+  RT.visit = function () {
+    const now = performance.now();
+    if (now - lastVisit < 40000 || !U.chance(0.3)) return;
+    lastVisit = now;
+    setTimeout(() => { try { RT.tick(true); } catch (e) { console.warn(e); } }, 700);
+  };
+  RT.tick = function (visit) {
     const s = G.state;
     if (!s || !document.getElementById('roomSprites') || G.UI.isBlocked() || s.speed === 0 || s.dayEnded) return;
     const room = s.currentRoom;
-    if (!TALK_ROOMS.includes(room) || !U.chance(0.55)) return;
+    if (!TALK_ROOMS.includes(room)) return;
+    if (!visit) {
+      if (s.minute < 12 * 60 || s.minute >= 14 * 60 || s.lunchTalk === s.day) return;
+      if (!U.chance(0.4)) return;
+    }
     const here = G.Facility.inRoom(room, s.roomNo || 0).filter((a) => A().available(a));
     if (here.length < 2) return;
+    if (!visit) s.lunchTalk = s.day; // mỗi trưa nhiều nhất một cuộc trò chuyện
     const [a, b] = U.pickN(here, 2);
     const ex = RT.exchange(a, b, room);
     const now = performance.now();

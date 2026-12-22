@@ -22,7 +22,7 @@
   Rv.of = (a) => (a && a.agencyId ? Rv.byId(a.agencyId) : null);
 
   function newName() {
-    const used = new Set(Rv.list().map((r) => r.name).concat(G.state.ceo.companyName));
+    const used = new Set(Rv.list().concat(G.state.labels || []).map((r) => r.name).concat(G.state.ceo.companyName));
     const named = D.RIVAL_NAMED.filter((n) => !used.has(n));
     if (named.length) return named[0];
     for (let i = 0; i < 40; i++) {
@@ -216,7 +216,7 @@
       }
       const want = Math.max(1, Math.round(newCap * ag.target));
       if (cur.length < want && U.chance(0.6)) {
-        const ex = s.exArtists.find((x) => U.chance(0.5));
+        const ex = s.exArtists.find((x) => !x.student && U.chance(0.5));
         if (ex) Rv.signEx(ex, ag);
         else s.rivalArtists.push(Rv.makeArtist(ag, U.chance(0.3)));
       }
@@ -246,7 +246,7 @@
     a.publicized = true;
     a.groupId = null;
     a.contract = null;
-    a.hospital = null; a.recovery = null;
+    a.hospital = null; a.recovery = null; a.leave = null; a.home = null; a.label = null;
     if (a.wasDebuted) a.status = 'debuted';
     a.rgroup = null;
     G.Style.sync(a);

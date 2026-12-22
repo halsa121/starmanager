@@ -43,20 +43,27 @@
   T.onHour = function (h, silent) {
     const s = G.state;
     const artists = s.artists;
-    if (D.SESSION_HOURS.includes(h)) {
+    // Hết một buổi (08–10, 10–12, 14–16, 16–18) hoặc hết buổi tối (19–22): tính kết quả của buổi đó
+    const slot = D.SLOTS.findIndex((x) => x.to === h);
+    if (slot >= 0) {
       G.Company.resetTrainerUse();
-      artists.forEach((a) => G.Artists.session(a, G.Schedule.todayActivity(a)));
+      G.Schedule.force = slot;
+      const doing = new Map();
+      artists.slice().forEach((a) => { const x = G.Schedule.at(a.id, s.day, slot); doing.set(a.id, x ? x.activity : null); G.Artists.session(a, x ? x.activity : null, x, slot); });
+      G.Schedule.force = null;
       // Tập chung một phòng thì thân nhau hơn
       for (let i = 0; i < artists.length; i++) for (let j = i + 1; j < artists.length; j++) {
         const a = artists[i], b = artists[j];
-        if (G.Artists.available(a) && G.Artists.available(b) && G.Schedule.todayActivity(a) && G.Schedule.todayActivity(a) === G.Schedule.todayActivity(b)) {
-          G.Artists.addCloseness(a, b.id, 1);
+        const act = doing.get(a.id);
+        if (act && act === doing.get(b.id) && !D.ACTIVITIES[act].lock && G.Artists.available(a) && G.Artists.available(b)) {
+          G.Artists.dailyBond(a, b, D.DAILY_BOND.train);
         }
       }
     }
-    if (h === 12) {
+    if (h === D.LUNCH[0] + 1) { // giờ ăn trưa: ai cũng có cơm, lấy lại chút sức
       const ok = artists.filter(G.Artists.available);
-      for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) G.Artists.addCloseness(ok[i], ok[j].id, 2);
+      ok.forEach((a) => { a.stats.stamina = U.clamp(a.stats.stamina + D.LUNCH_STAMINA, 0, 100); });
+      for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) G.Artists.dailyBond(ok[i], ok[j], D.DAILY_BOND.lunch);
     }
     if (h === 20) {
       const ok = artists.filter(G.Artists.available);
@@ -64,7 +71,7 @@
         const [a, b] = U.pickN(ok, 2);
         const txt = U.pick(D.PAIR_EVENTS).replace(/\{a\}/g, () => G.Artists.name(a)).replace(/\{b\}/g, () => G.Artists.name(b));
         G.Artists.diary(a, txt); G.Artists.diary(b, txt);
-        G.Artists.addCloseness(a, b.id, U.ri(4, 8));
+        G.Artists.dailyBond(a, b, U.ri(...D.DAILY_BOND.event));
       }
     }
     if (!silent && G.Office) G.Office.refresh();
@@ -145,6 +152,7 @@
     s.warnedToday = {};
     G.Schedule.prune();
     s.artists.slice().forEach((a) => G.Artists.morning(a));
+    G.Schedule.morning();
     G.Company.refreshPool();
     G.Works.morning();
     G.Company.managerMorning();
@@ -201,6 +209,9 @@
           if (ev.type === 'press' || ev.type === 'roommate' || ev.type === 'randomEv') return;
           if (ev.type === 'criticism') { const a = G.Artists.byId(ev.artistId); if (a) report.done.push({ title: `📢 Fan ${G.Artists.name(a)} chỉ trích công ty`, lines: [G.D.CRITIC_REASON[ev.kind] || 'Fan không hài lòng.'] }); return; }
           if (ev.type === 'workDone') { const w = G.Works.byId(ev.workId); report.done.push({ title: [ev.title, w && w.title].filter(Boolean).join(': ') || 'Công việc', lines: ev.lines }); return; }
+          if (ev.type === 'note') { report.done.push({ title: ev.title, lines: ev.lines }); return; }
+          if (ev.type === 'famDone') { const e = G.Family6.byId(ev.id); if (e) report.done.push({ title: G.D.FAM[e.type].icon + ' ' + e.title, lines: e.lines }); return; }
+          if (ev.type === 'globalReady') { report.done.push({ title: '🌐 Đoàn tuyển sinh đã về', lines: ['Danh sách trúng tuyển nằm trong app Tuyển dụng.'] }); return; }
           if (ev.type === 'survivalRank') { report.done.push({ title: `⚔️ Tuần ${ev.week} · ${ev.round}`, lines: ev.rows.map((r) => `${r.name}: hạng ${r.rank}/${ev.field}${r.out ? ' · dừng chân' : ''}`) }); return; }
           if (ev.type === 'support') { report.done.push({ title: '💝 ' + ev.name, lines: [ev.effect] }); return; }
           if (ev.type === 'invite' && !T.isCritical(ev)) { G.Works.declineInvite(ev); const p = G.Works.partner(ev.partnerId); report.declined.push(p ? p.name : 'Đối tác'); return; }

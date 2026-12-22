@@ -428,6 +428,7 @@
     @apply absolute flex items-center overflow-hidden whitespace-nowrap rounded-md border-2 border-ink px-1.5 text-[10px] font-bold;
     box-shadow: 0 2px 0 var(--ink);
   }
+  .tl-thin { font-size: 8px; line-height: 1; border-width: 1px !important; border-radius: 4px; box-shadow: none !important; padding: 0 4px; }
   .hatch { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 4px, transparent 4px 8px); }
 
   /* Mặt cắt trụ sở */
@@ -622,3 +623,33 @@ button.hall-item:hover img, .hall-cup:hover img { transform: translateY(-2px); }
 .hall-note { padding: 4px 8px 6px; background: #B5764F; color: #FFF6E6; font-size: 12.5px; font-weight: 600; line-height: 1.25; }
 .hall-note.hidden { display: none; }
 .hall-note > * { display: block; }
+
+/* V6: khung giờ theo buổi */
+.slot-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.slot-cell { display: block; min-width: 0; border: 2px solid var(--ink); border-radius: 6px; padding: 1px 3px 2px; text-align: center; background-color: #fff; color: var(--ink); line-height: 1.15; }
+.slot-cell b, .slot-btn b { display: block; font-family: "VT323", monospace; font-weight: 400; font-size: 14px; line-height: 1; opacity: .75; }
+.slot-cell i { display: block; font-style: normal; font-size: 10px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.slot-cell { cursor: pointer; }
+button.slot-cell:hover { filter: brightness(1.04); }
+.slot-free { border-style: dashed; border-color: rgba(59, 43, 43, .45); background-color: #FFFDF7; }
+.slot-free i { color: rgba(59, 43, 43, .62); }
+.slot-plan { border-color: rgba(59, 43, 43, .5); }
+.slot-lock { background-image: repeating-linear-gradient(135deg, rgba(59, 43, 43, .1) 0 3px, transparent 3px 8px); }
+.slot-now { box-shadow: 0 0 0 2px #7C5CFF; }
+.slot-away { font-size: 11px; font-weight: 700; padding: 5px; background-color: #E7EEF7; background-image: repeating-linear-gradient(135deg, rgba(59, 43, 43, .08) 0 4px, transparent 4px 10px); }
+.slot-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 5px; }
+.slot-btn { min-width: 0; min-height: 40px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; padding: 3px 2px; text-align: center; color: var(--ink); }
+.slot-btn b { font-size: 17px; opacity: 1; }
+.slot-btn i { display: block; font-style: normal; font-size: 10.5px; font-weight: 700; line-height: 1.15; opacity: .7; }
+.slot-btn[aria-pressed="true"] { background: var(--mint); box-shadow: inset 0 -3px 0 rgba(59, 43, 43, .15); }
+.slot-btn[aria-pressed="true"] i { opacity: 1; }
+.slot-btn.slot-off { opacity: .45; border-style: dashed; background: #EEE7DE; }
+.plan-cell { display: block; border: 2px solid var(--ink); border-radius: 8px; padding: 4px 6px 6px; }
+.plan-cell b { display: block; font-family: "VT323", monospace; font-weight: 400; font-size: 17px; line-height: 1.1; }
+/* V6: sự kiện đại gia đình */
+.fam-stage { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2px 4px; min-height: 120px; padding: 18px 8px 10px; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; }
+.fam-concert { background: linear-gradient(#4B3F72 0 62%, #B98A6B 62%); }
+.fam-sports { background: linear-gradient(#BDE3F5 0 48%, #9AD49A 48%); }
+.fam-stage canvas { animation: famHop .9s steps(2) infinite; }
+@keyframes famHop { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .fam-stage canvas { animation: none; } }

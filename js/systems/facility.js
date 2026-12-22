@@ -23,21 +23,23 @@
   Fc.roomName = (key, no) => D.ROOMS[key].name + (Fc.count(key) > 1 ? ` ${(no || 0) + 1}` : '');
 
   /* Số chỗ còn trống ít nhất của loại phòng trong khoảng ngày (không tính exceptId) */
-  Fc.freeOn = function (key, day, exceptId) {
-    const s = G.state;
-    const inRoom = new Set(), busy = new Set();
+  Fc.freeOn = function (key, day, exceptId, slot) {
+    if (slot === undefined) return Math.min(...D.DAY_SLOTS.map((i) => Fc.freeOn(key, day, exceptId, i)));
+    const s = G.state, Sc = G.Schedule;
+    const inRoom = new Set(), busy = new Set(), sub = new Set(s.artists.filter((a) => a.label).map((a) => a.id)); // người của công ty con tập ở trụ sở bên đó
     s.schedules.forEach((e) => {
-      if (e.start > day || e.end < day || e.artistId === exceptId) return;
-      if (e.workId) busy.add(e.artistId);
-      else if (D.ACTIVITIES[e.activity] && D.ACTIVITIES[e.activity].room === key) inRoom.add(e.artistId);
+      if (e.start > day || e.end < day || e.artistId === exceptId || sub.has(e.artistId)) return;
+      const here = e.workId || (D.ACTIVITIES[e.activity] && D.ACTIVITIES[e.activity].room === key);
+      if (!here || !Sc.slotsOn(e, day).includes(slot)) return;
+      if (e.workId) busy.add(e.artistId); else inRoom.add(e.artistId);
     });
     let n = 0;
     inRoom.forEach((id) => { if (!busy.has(id)) n++; });
     return Math.max(0, Fc.cap(key) - n);
   };
-  Fc.freeRange = function (key, start, end) {
+  Fc.freeRange = function (key, start, end, slots = D.DAY_SLOTS) {
     let m = Infinity;
-    for (let d = start; d <= end && m > 0; d++) m = Math.min(m, Fc.freeOn(key, d));
+    for (let d = start; d <= end && m > 0; d++) slots.forEach((i) => { m = Math.min(m, Fc.freeOn(key, d, null, i)); });
     return m;
   };
 
@@ -47,19 +49,24 @@
   Fc.places = function (atWork) {
     const s = G.state;
     const last = s.schedules[s.schedules.length - 1];
-    const key = `${atWork ? 1 : 0}|${s.createdAt}|${s.day}|${s.minute}|${s.officeLevel}|${s.artists.length}|${s.schedules.length}|${last ? last.id : ''}`;
+    const slot = G.Schedule.nowSlot();
+    const key = `${atWork ? 1 : 0}|${slot}|${G.Schedule.force}|${s.createdAt}|${s.day}|${s.minute}|${s.officeLevel}|${s.artists.length}|${s.schedules.length}|${last ? last.id : ''}`;
     if (cache && cacheKey === key) return cache;
-    const h = Math.floor(s.minute / 60);
-    const working = atWork || (h >= D.WORK_START && h < D.WORK_END && h !== 12);
+    const working = slot !== null;
     const out = {}, count = {}, idle = [];
     const order = {};
     s.schedules.forEach((e, i) => { if (e.start <= s.day && e.end >= s.day && order[e.artistId] === undefined) order[e.artistId] = i; });
+    // Có xếp lịch riêng thì được giữ chỗ trước, theo thời khóa biểu mặc định thì sau
     const list = s.artists.slice().sort((x, y) => (order[x.id] ?? 1e9) - (order[y.id] ?? 1e9));
     list.forEach((a) => {
       if (a.hospital) return;
-      const act = working && !a.recovery ? G.Schedule.todayActivity(a) : null;
+      if (a.leave) { out[a.id] = { room: 'away', no: 0 }; return; } // tạm ngưng hoạt động, du học, nghỉ học, thai sản
+      const item = working && !a.recovery ? G.Schedule.now(a) : null, act = item ? item.activity : null;
       const room = act ? D.ACTIVITIES[act].room : null;
+      if (act === 'school') { out[a.id] = { room: 'school', no: 0 }; return; }
+      if (act === 'selfstudy' || act === 'live') { idle.push([3, a, false]); return; }
       if (act && !room) { out[a.id] = { room: G.Schedule.outsideOf(a), no: 0 }; return; }
+      if (a.label) { out[a.id] = { room: 'label', no: 0, act }; return; } // tập và nghỉ ở trụ sở công ty con
       if (room && Fc.isPractice(room)) {
         const n = (count[room] = (count[room] || 0) + 1) - 1;
         if (n < Fc.cap(room)) { out[a.id] = { room, no: Math.floor(n / D.ROOM_CAP), act }; return; }
@@ -110,7 +117,7 @@
     const gear = D.ROOM_GEAR[key][lv - 1];
     G.spend(c.cost, `Nâng cấp ${D.ROOMS[key].name.toLowerCase()} lên cấp ${lv}`);
     s.roomLevels[key] = lv;
-    const fans = s.artists.filter((a) => G.Schedule.todayActivity(a) && (D.ACTIVITIES[G.Schedule.todayActivity(a)] || {}).room === key);
+    const fans = Fc.inRoom(key);
     fans.forEach((a) => { a.mood = U.clamp(a.mood + 3, 0, 100); });
     if (fans.length) A().diary(U.pick(fans), `${D.ROOMS[key].name} vừa có đồ mới: ${gear.charAt(0).toLowerCase() + gear.slice(1)}. Tập thích hơn hẳn!`);
     G.autosave();
@@ -174,22 +181,22 @@
     for (const st of order) {
       const act = TRAIN_BY_STAT[st];
       if (Fc.freeRange(D.ACTIVITIES[act].room, start, end) <= 0) continue;
-      if (G.Schedule.add(a.id, act, start, end).ok) return act;
+      if (G.Schedule.add(a.id, act, start, end, D.DAY_SLOTS).ok) return act;
     }
     return null;
   };
   Fc.unplanned = function (from) {
-    return G.state.artists.filter((a) => A().available(a) && !G.state.schedules.some((e) => e.artistId === a.id && e.end >= from && e.start <= from + 6));
+    return G.state.artists.filter((a) => A().available(a) && !G.Schedule.hasPlan(a) && !G.state.schedules.some((e) => e.artistId === a.id && e.end >= from && e.start <= from + 6));
   };
-  /* Cho những người còn trống lịch: tập 5 ngày, nghỉ 2 ngày */
+  /* Cho những người còn trống lịch: đặt thời khóa biểu mặc định, ai đang mệt thì được nghỉ hai ngày đầu */
   Fc.autoPlan = function (from) {
     const list = Fc.unplanned(from);
-    let trained = 0, rested = 0;
+    let rested = 0;
     list.forEach((a) => {
-      const act = a.stats.stamina > 30 ? Fc.trainWeakest(a, from, from + 4) : null;
-      if (act) { trained++; G.Schedule.add(a.id, 'rest', from + 5, from + 6); }
-      else { rested++; G.Schedule.add(a.id, 'rest', from, from + (a.stats.stamina > 30 ? 6 : 1)); }
+      a.plan = Object.assign(G.Schedule.makePlan(a), { lang: a.plan && a.plan.lang });
+      if (a.stats.stamina <= 30 && G.Schedule.add(a.id, 'rest', from, from + 1).ok) rested++;
     });
-    return { total: list.length, trained, rested };
+    G.autosave();
+    return { total: list.length, trained: list.length - rested, rested };
   };
 })();

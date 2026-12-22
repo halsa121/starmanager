@@ -1,4 +1,4 @@
-# Ươm Mầm Ngôi Sao – Phiên bản 5
+# Ươm Mầm Ngôi Sao – Phiên bản 6
 
 Game mô phỏng quản lý công ty giải trí phong cách **pixel art**, giao diện dọc kiểu game mobile.
 Viết bằng HTML + Tailwind CSS + JavaScript thuần, không cần server, tự lưu tiến trình bằng LocalStorage.
@@ -39,6 +39,8 @@ js/
   data/sceneData.js           ← danh mục phông nền
   data/nameData.js            ← tên và quê quán (Việt Nam, Hàn, Nhật, Thái, Trung, Mỹ)
   data/v5Data.js              ← số liệu bản 5: áp lực, kỳ nghỉ, xu hướng, thể loại nhạc, nền tảng nghe nhạc, lớp A–F, quán cà phê, stylist, nhãn hàng quốc tế
+  data/slotData.js, v6*.js    ← bản 6: khung giờ từng buổi, tạm ngưng và du học, ra ở riêng, công ty con, tuyển sinh toàn cầu, thế hệ F2
+  systems/v6*.js, ui/v6*.js   ← hệ thống và màn hình của bản 6; ui/slotUI.js là bảng xếp lịch theo buổi
   data/v5Messages.js          ← tin nhắn mới của thực tập sinh, nghệ sĩ, quản lý
   sprites/aseprite.js         ← nạp PNG Aseprite theo manifest
   sprites/crisp.js            ← nhân nguyên từng ô pixel để phóng to vẫn sắc và đều
@@ -90,6 +92,17 @@ tools/sprite-exporter.html    ← xuất sprite sheet mẫu đúng quy cách đ�
 | Ngân hàng | Vay 1,2%/tháng (hạn mức 300 triệu), tiết kiệm 0,5%/tháng |
 | Ra mắt | Thực tập ít nhất 30 ngày; hợp đồng tối thiểu 1 năm, ký tay trên canvas, chi phí 20.000.000 ₫ |
 | Nhan sắc | Chăm sóc da và niềng răng cho mọi tuổi; bọc sứ, filler/Botox, phẫu thuật từ 18 tuổi (có thời gian hồi phục) |
+
+## Có gì ở bản 6
+
+- **Xếp lịch theo buổi**: 4 buổi ban ngày (08:00–18:00), nghỉ trưa 12:00–14:00 và buổi tối 19:00–22:00. Trùng giờ thì báo rõ trùng với việc nào.
+- **Dưới 18 tuổi**: đi học sáng ngày thường, về sớm buổi tối; tròn 18 tuổi tự mở khóa.
+- **Thu mua công ty đối thủ** từ cấp 8, biến thành công ty con có doanh thu riêng, chuyển người và hợp tác qua lại.
+- **Tạm ngưng hoạt động, du học, phụ huynh xin cho con nghỉ để học, xin ra ở riêng** và các rủi ro khi sống một mình.
+- **Cặp đôi đầu năm mới 01/01**: xác nhận, phủ nhận hoặc hỏi ý nghệ sĩ.
+- **Tuyển sinh toàn cầu, concert gia đình, ngày hội thể thao, thế hệ F2.**
+- **13 sự kiện ngẫu nhiên mới**; ít lời thoại hơn trên màn hình chính.
+- Bản lưu của bản 5 tự chuyển sang bản 6.
 
 ## Có gì ở bản 5
 

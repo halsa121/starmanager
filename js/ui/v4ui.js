@@ -637,7 +637,7 @@
     host.appendChild(form);
     const up = (s.lives || []).filter((l) => !l.done && l.day >= s.day).sort((x, y) => x.day - y.day);
     const past = (s.lives || []).filter((l) => l.done && l.note).slice(-4).reverse();
-    host.insertAdjacentHTML('beforeend', `<h4 class="section-title pt-1">Lịch livestream sắp tới</h4>${up.length ? up.map((l) => { const x = A().byId(l.artistId); return `<div class="flex items-center gap-2 rounded-lg border-2 border-ink/60 bg-white px-2 py-1 text-[11px] font-bold"><span class="flex-1">📡 ${U.esc(x ? A().name(x) : '?')} · ${U.weekday(l.day)} ${U.fmtDM(l.day)} · 20:00 · ${l.hours} giờ</span><button class="btn btn-sm" data-cancel="${l.id}">Hủy</button></div>`; }).join('') : '<p class="text-[11px] font-semibold text-ink/50">Chưa có lịch nào.</p>'}
+    host.insertAdjacentHTML('beforeend', `<h4 class="section-title pt-1">Lịch livestream sắp tới</h4>${up.length ? up.map((l) => { const x = A().byId(l.artistId); return `<div class="flex items-center gap-2 rounded-lg border-2 border-ink/60 bg-white px-2 py-1 text-[11px] font-bold"><span class="flex-1">📡 ${U.esc(x ? A().name(x) : '?')} · ${U.weekday(l.day)} ${U.fmtDM(l.day)} · ${G.Broadcast.liveHour(l)} · ${l.hours} giờ</span><button class="btn btn-sm" data-cancel="${l.id}">Hủy</button></div>`; }).join('') : '<p class="text-[11px] font-semibold text-ink/50">Chưa có lịch nào.</p>'}
       ${past.length ? `<h4 class="section-title pt-1">Vừa livestream</h4>${past.map((l) => `<p class="text-[11px] font-bold text-ink/70">• ${U.fmtDM(l.day)}: ${U.esc(l.note)}</p>`).join('')}` : ''}`);
     host.querySelectorAll('[data-cancel]').forEach((b) => (b.onclick = () => { G.Broadcast.cancelLive(b.dataset.cancel); UI.toast('Đã hủy lịch livestream.'); Ph.refresh(); }));
   }
@@ -721,11 +721,11 @@
     const s = G.state;
     (s.lives || []).forEach((l) => {
       if (l.artistId !== a.id || l.day < from || l.day > to) return;
-      const b = U.el(`<button class="tl-bar absolute z-[5] flex items-center justify-center rounded border-2 border-ink bg-[#FFD6E8] text-[10px]" style="left:${(l.day - from) * COL + COL - 20}px;top:1px;width:18px;height:14px;padding:0" title="Livestream ${l.hours} giờ lúc 20:00 ${U.fmtDM(l.day)}${l.done ? ' (đã xong)' : ''}" aria-label="Livestream ${U.fmtDM(l.day)}">📡</button>`);
+      const b = U.el(`<button class="tl-bar absolute z-[5] flex items-center justify-center rounded border-2 border-ink bg-[#FFD6E8] text-[10px]" style="left:${(l.day - from) * COL + 2}px;top:${3 + (l.slot ?? D.EVENING) * 13}px;width:${COL - 4}px;height:12px;padding:0" title="Livestream ${l.hours} giờ lúc ${G.Broadcast.liveHour(l)} ${U.fmtDM(l.day)}${l.done ? ' (đã xong)' : ''}" aria-label="Livestream ${U.fmtDM(l.day)}">📡</button>`);
       b.onclick = async (ev) => {
         ev.stopPropagation();
         if (l.done) { UI.toast(l.note ? `📡 ${l.note}` : 'Buổi livestream đã diễn ra.'); return; }
-        const ok = await UI.confirm({ title: '📡 Livestream', message: `${U.esc(A().name(a))} livestream ${l.hours} giờ lúc 20:00 ngày ${U.fmtDate(l.day)}. Hủy lịch này?`, confirm: 'Hủy lịch', cancel: 'Giữ lại' });
+        const ok = await UI.confirm({ title: '📡 Livestream', message: `${U.esc(A().name(a))} livestream ${l.hours} giờ lúc ${G.Broadcast.liveHour(l)} ngày ${U.fmtDate(l.day)}. Hủy lịch này?`, confirm: 'Hủy lịch', cancel: 'Giữ lại' });
         if (ok) { G.Broadcast.cancelLive(l.id); redraw(); }
       };
       track.appendChild(b);
@@ -733,9 +733,9 @@
   };
   V.daySpecial = function (a, day, close) {
     const s = G.state;
-    const pub = a.status === 'debuted' || a.publicized;
+    const pub = a.status === 'debuted' || a.publicized, lh = G.Broadcast.liveHour({ slot: G.Broadcast.liveSlot(a, day) });
     const box = U.el(`<div class="space-y-1.5 rounded-xl border-2 border-ink/40 bg-[#F4F9FF] p-2"><p class="field-label">Lịch đặc biệt</p>
-      ${pub ? `<div class="flex items-center gap-1.5"><select class="field flex-1 py-1 text-xs" aria-label="Thời lượng livestream" data-h><option value="1">Livestream 1 giờ (20:00)</option><option value="2">Livestream 2 giờ (20:00)</option></select><button class="btn btn-sm btn-peach" data-live>📡 Hẹn</button></div>
+      ${pub ? `<div class="flex items-center gap-1.5"><select class="field flex-1 py-1 text-xs" aria-label="Thời lượng livestream" data-h><option value="1">Livestream 1 giờ (${lh})</option><option value="2">Livestream 2 giờ (${lh})</option></select><button class="btn btn-sm btn-peach" data-live>📡 Hẹn</button></div>
       <div class="grid grid-cols-2 gap-1.5"><button class="btn btn-sm" data-tv>📺 Show thực tế</button><button class="btn btn-sm" data-sv>⚔️ Show sống còn</button></div>` : a.status === 'trainee' ? '<button class="btn btn-sm w-full" data-sv>⚔️ Show sống còn cho thực tập sinh</button>' : ''}
       ${G.Height.eligible(a) ? '<button class="btn btn-sm w-full" data-hg>📏 Kế hoạch tăng chiều cao</button>' : ''}</div>`);
     if (pub) box.querySelector('[data-live]').onclick = () => { const r = G.Broadcast.addLive(a, day, Number(box.querySelector('[data-h]').value)); UI.toast((r.ok ? '📡 ' : '') + r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) close(); };

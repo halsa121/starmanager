@@ -140,7 +140,7 @@
   Sec.talk = function () {
     const s = G.state;
     const tired = s.artists.filter((a) => !a.hospital && a.stats.stamina <= 30);
-    const idle = s.artists.filter((a) => G.Artists.available(a) && !G.Schedule.forArtist(a.id).some((e) => e.end >= s.day));
+    const idle = s.artists.filter((a) => G.Artists.available(a) && !G.Schedule.hasPlan(a) && !G.Schedule.forArtist(a.id).some((e) => e.end >= s.day));
     const ready = s.artists.filter((a) => a.status === 'trainee' && !a.contract && G.Artists.canDebut(a).ok);
     const names = (l) => U.esc(l.slice(0, 4).map((a) => G.Artists.name(a)).join(', ')) + (l.length > 4 ? ` và ${l.length - 4} bạn nữa` : '');
     const tips = [];

@@ -13,6 +13,7 @@
         artists: new Set(preselectId ? [preselectId] : s.artists.filter(G.Artists.available).length === 1 ? [s.artists.find(G.Artists.available).id] : []),
         activity: null,
         duration: 7,
+        slots: new Set(D.DAY_SLOTS),
         startOffset: hour >= 16 ? 1 : 0,
         group: 'all', // lọc danh sách khi công ty đông người
       };
@@ -23,7 +24,8 @@
         const startDay = s.day + st.startOffset;
         const endDay = startDay + st.duration - 1;
         const chosen = s.artists.filter((a) => st.artists.has(a.id));
-        const Fc = G.Facility;
+        const Fc = G.Facility, Sc = G.Schedule;
+        const slots = () => [...st.slots].sort((x, y) => x - y);
         const many = s.artists.length > 8;
         const people = st.group === 'artist' ? Fc.artists() : st.group === 'trainee' ? Fc.trainees() : s.artists;
         const idle = Fc.unplanned(startDay);
@@ -31,7 +33,7 @@
         const keep = old ? old.scrollTop : 0;
         body.innerHTML = `
           <div class="cols2 sched-cols space-y-4 pb-2">
-            ${idle.length > 1 ? `<button class="btn btn-mint span2 w-full" id="spAuto">⚡ Tự xếp tuần tập cho ${idle.length} người trống lịch</button>` : ''}
+            ${idle.length > 1 ? `<button class="btn btn-mint span2 w-full" id="spAuto">⚡ Đặt thời khóa biểu cho ${idle.length} người trống lịch</button>` : ''}
             <section>
               <h3 class="section-title mb-2">1. Chọn nghệ sĩ</h3>
               ${many ? `<div class="mb-2 flex gap-1.5" role="group" aria-label="Lọc danh sách">${[['all', 'Tất cả', s.artists.length], ['artist', 'Nghệ sĩ', Fc.artists().length], ['trainee', 'Thực tập sinh', Fc.trainees().length]].map(([k, l, n]) => `<button class="chip-select flex-1 whitespace-nowrap px-1 py-1 text-[11px]" data-group="${k}" aria-pressed="${st.group === k}">${l} ${n}</button>`).join('')}</div>` : ''}
@@ -51,11 +53,13 @@
               <div class="mt-2 flex flex-wrap gap-2">
                 ${DURATIONS.map(([d, l]) => `<button class="chip-select" data-dur="${d}" aria-pressed="${st.duration === d}">${l}</button>`).join('')}
               </div>
-              <p class="mt-2 text-xs font-bold text-ink/70">🗓️ ${U.fmtDate(startDay)} → ${U.fmtDate(endDay)} (${st.duration} ngày)</p>
-              ${chosen.length && st.activity && D.ACTIVITIES[st.activity].fee ? `<p class="mt-1 text-xs font-bold text-ink/70">💸 Phí đào tạo ước tính: ${U.money(D.ACTIVITIES[st.activity].fee * D.SESSION_HOURS.length * chosen.length * st.duration)} <span class="note">Mỗi ngày có ${D.SESSION_HOURS.length} buổi tập. Chưa có huấn luyện viên thì vẫn tốn tiền điện nước, phòng và dụng cụ.</span></p>` : ''}
+              <h4 class="field-label mt-3">Buổi trong ngày</h4>
+              <div data-slots></div>
+              <p class="mt-2 text-xs font-bold text-ink/70" data-when></p>
+              ${chosen.length && st.activity && D.ACTIVITIES[st.activity].fee ? `<p class="mt-1 text-xs font-bold text-ink/70">💸 Phí đào tạo ước tính: ${U.money(D.ACTIVITIES[st.activity].fee * st.slots.size * chosen.length * st.duration)} <span class="note">Tính theo số buổi đã chọn. Chưa có huấn luyện viên thì vẫn tốn tiền điện nước, phòng và dụng cụ.</span></p>` : ''}
             </section>
-            <button class="btn btn-peach w-full py-3" id="spSubmit" ${chosen.length && st.activity ? '' : 'disabled'}>
-              ${chosen.length && st.activity ? `Xếp lịch cho ${chosen.length} người` : 'Chọn nghệ sĩ và hoạt động'}
+            <button class="btn btn-peach w-full py-3" id="spSubmit" ${chosen.length && st.activity && st.slots.size ? '' : 'disabled'}>
+              ${chosen.length && st.activity ? (st.slots.size ? `Xếp lịch cho ${chosen.length} người` : 'Chọn ít nhất một buổi') : 'Chọn nghệ sĩ và hoạt động'}
             </button>
             </div>
             <section>
@@ -66,6 +70,11 @@
               <div class="space-y-2" id="spCurrent"></div>
             </section>
           </div>`;
+
+        const when = body.querySelector('[data-when]');
+        const say = () => { when.textContent = `🗓️ ${U.fmtDate(startDay)} → ${U.fmtDate(endDay)} (${st.duration} ngày) · ${st.slots.size ? Sc.timeText(slots()) : 'chưa chọn buổi'}`; };
+        body.querySelector('[data-slots]').appendChild(G.SlotUI.picker({ people: chosen, start: startDay, end: endDay, value: st.slots, onChange: render }));
+        say();
 
         // Nghệ sĩ
         const wrap = body.querySelector('#spArtists');
@@ -94,9 +103,9 @@
           const act = D.ACTIVITIES[k];
           if (act.minor && chosen.length && !chosen.some((a) => G.Height && G.Height.eligible(a))) return; // tăng chiều cao: chỉ dưới 18 tuổi
           const talentMatch = act.stat && chosen.some((a) => a.talents.some((t) => D.TALENTS[t].stats.includes(act.stat)));
-          const effect = act.restore ? `+${act.restore} thể lực/buổi · miễn phí` : !D.STATS[act.stat] ? `Tăng chiều cao (dưới 18 tuổi) · -${act.drain} thể lực · ${U.moneyShort(act.fee || 0)}/buổi` : `+${D.STATS[act.stat].name} · -${act.drain} thể lực · ${U.moneyShort(act.fee)}/buổi`;
+          const effect = act.fitness ? `Tăng sức bền, đỡ mệt khi làm việc · -${act.drain} thể lực · ${U.moneyShort(act.fee)}/buổi` : act.restore ? `+${act.restore} thể lực/buổi · miễn phí` : !D.STATS[act.stat] ? `Tăng chiều cao (dưới 18 tuổi) · -${act.drain} thể lực · ${U.moneyShort(act.fee || 0)}/buổi` : `+${D.STATS[act.stat].name} · -${act.drain} thể lực · ${U.moneyShort(act.fee)}/buổi`;
           const practice = act.room && Fc.isPractice(act.room);
-          const free = practice ? Fc.freeRange(act.room, startDay, endDay) : 0;
+          const free = practice ? Fc.freeRange(act.room, startDay, endDay, slots()) : 0;
           const seat = practice ? ` · <span class="${free ? '' : 'text-rose'}">${free ? `còn ${free}/${Fc.cap(act.room)} chỗ` : 'có ngày kín chỗ'}</span>` : '';
           const b = U.el(`<button class="chip-select flex items-start gap-2 p-2 text-left" style="${st.activity === k ? '' : `background:${act.color}`}" aria-pressed="${st.activity === k}">
             <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2 border-ink bg-white text-sm font-black">${act.icon}</span>
@@ -114,7 +123,7 @@
         const auto = body.querySelector('#spAuto');
         if (auto) auto.onclick = () => {
           const r = Fc.autoPlan(startDay);
-          UI.toast(`✅ Đã xếp lịch cho ${r.total} người: ${[r.trained && `${r.trained} người tập môn yếu nhất 5 ngày rồi nghỉ 2 ngày`, r.rested && `${r.rested} người nghỉ ngơi`].filter(Boolean).join(', ')}.`, 'ok');
+          UI.toast(`✅ Đã đặt thời khóa biểu cho ${r.total} người${r.rested ? `, trong đó ${r.rested} người được nghỉ hai ngày đầu cho lại sức` : ''}.`, 'ok');
           G.Office.refresh();
           render();
         };
@@ -126,12 +135,12 @@
           const msgs = [];
           let okCount = 0;
           chosen.forEach((a) => {
-            const r = G.Schedule.add(a.id, st.activity, startDay, endDay);
+            const r = Sc.add(a.id, st.activity, startDay, endDay, slots());
             if (r.ok) okCount++;
             if (!r.ok || r.partial) msgs.push(r.msg);
           });
-          if (okCount) UI.toast(`✅ Đã xếp ${D.ACTIVITIES[st.activity].name.toLowerCase()} cho ${okCount} người (${U.fmtDM(startDay)}–${U.fmtDM(endDay)}).`, 'ok');
-          if (msgs.length > 2) UI.toast(`${msgs.length} người chưa xếp đủ ngày vì phòng kín chỗ. Sếp đổi môn hoặc đổi ngày cho họ nhé.`, 'warn');
+          if (okCount) UI.toast(`✅ Đã xếp ${D.ACTIVITIES[st.activity].name.toLowerCase()} cho ${okCount} người (${U.fmtDM(startDay)}–${U.fmtDM(endDay)}, ${Sc.timeText(slots())}).`, 'ok');
+          if (msgs.length > 2) UI.toast(`${msgs.length} người chưa xếp đủ buổi vì phòng kín chỗ hoặc trùng giờ. Sếp đổi buổi hoặc đổi môn cho họ nhé.`, 'warn');
           else msgs.forEach((x) => UI.toast(x, 'warn'));
           st.artists.clear(); st.activity = null;
           G.Office.refresh();
@@ -145,15 +154,17 @@
           const list = G.Schedule.forArtist(a.id).filter((e) => e.end >= s.day);
           if (a.hospital) list.unshift({ fake: true, label: '🏥 Nằm viện', start: a.hospital.start, end: a.hospital.until - 1 });
           if (a.recovery) list.unshift({ fake: true, label: a.recovery.ban ? '⚠️ Tạm ngừng' : '🩹 Hồi phục', start: a.recovery.start, end: a.recovery.until - 1 });
-          if (!list.length) return;
+          if (a.leave) list.unshift({ fake: true, label: G.Leave.label(a), start: a.leave.start, end: a.leave.until - 1 });
           any = true;
-          const box = U.el(`<div class="px-card-flat bg-white p-2"><p class="mb-1 text-xs font-extrabold">${U.esc(G.Artists.name(a))}</p><div class="space-y-1"></div></div>`);
-          const inner = box.querySelector('div');
+          const box = U.el(`<div class="px-card-flat bg-white p-2"><div class="mb-1 flex items-center justify-between gap-2"><p class="text-xs font-extrabold">${U.esc(G.Artists.name(a))}</p><button class="btn btn-sm px-1.5 py-0" data-plan>🗓️ Thời khóa biểu</button></div><div data-strip></div><div class="mt-1 space-y-1" data-list></div></div>`);
+          box.querySelector('[data-strip]').replaceWith(G.SlotUI.strip(a, startDay));
+          box.querySelector('[data-plan]').onclick = () => G.SlotUI.plan(a, render);
+          const inner = box.querySelector('[data-list]');
           list.forEach((e) => {
             const act = e.fake ? null : D.ACTIVITIES[e.activity];
             const row = U.el(`<div class="flex items-center gap-2 rounded-md border-2 border-ink px-2 py-1 text-[11px] font-bold" style="background:${act ? act.color : '#FFE6E8'}">
-              <span class="flex-1">${e.fake ? e.label : act.name} · ${U.fmtDM(e.start)} → ${U.fmtDM(e.end)}</span>
-              ${e.fake ? '' : '<button class="btn btn-sm px-1.5 py-0" data-cancel>Hủy</button>'}
+              <span class="flex-1">${e.fake ? U.esc(e.label) : act.name} · ${U.fmtDM(e.start)} → ${U.fmtDM(e.end)}${e.fake ? '' : ` · ${Sc.timeText(Sc.rawSlots(e))}`}</span>
+              ${e.fake || e.workId ? '' : '<button class="btn btn-sm px-1.5 py-0" data-cancel>Hủy</button>'}
             </div>`);
             const c = row.querySelector('[data-cancel]');
             if (c) c.onclick = () => { G.Schedule.cancel(e.id); UI.toast('Đã hủy lịch.'); G.Office.refresh(); render(); };

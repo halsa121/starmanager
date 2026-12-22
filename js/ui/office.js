@@ -171,8 +171,7 @@
       G.Anim.register(c, () => ({ ap: a.appearance, expr: G.Artists.expression(a) }));
       el.appendChild(c);
       const act = G.Schedule.todayActivity(a);
-      const h = Math.floor(s.minute / 60);
-      const working = act && h >= D.WORK_START && h < D.WORK_END && h !== 12;
+      const working = act && !D.ACTIVITIES[act].lock;
       if (a.stats.stamina <= 20) el.appendChild(U.el(`<span class="sprite-emote bg-[#FFD9DC] text-rose">!</span>`));
       else if (working) el.appendChild(U.el(`<span class="sprite-emote">${D.ACTIVITIES[act].icon}</span>`));
       if (district) { el.querySelector('canvas').style.width = '48px'; el.querySelector('canvas').style.height = '72px'; }
@@ -264,7 +263,7 @@
 
   /* ---------- Bản đồ di chuyển ---------- */
   O.districtOf = (key) => (typeof key === 'string' && key.startsWith('out_') && D.DISTRICTS[key.slice(4)] ? key.slice(4) : null);
-  O.goTo = function (key, no = 0) { G.state.currentRoom = key; G.state.roomNo = no; G.autosave(); O.refresh(); };
+  O.goTo = function (key, no = 0) { G.state.currentRoom = key; G.state.roomNo = no; G.autosave(); O.refresh(); if (G.RoomTalk) G.RoomTalk.visit(); };
 
   /* O.openMap: xem mapUI.js */
 

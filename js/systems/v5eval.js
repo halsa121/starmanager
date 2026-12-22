@@ -20,6 +20,8 @@
   Ev.trainees = () => G.state.artists.filter((a) => a.status === 'trainee' && !a.contract && !a.debutDay);
   /* Vắng mặt có lý do chính đáng: T11, show sống còn, nằm viện */
   Ev.exempt = function (a) {
+    if (a.leave && a.leave.type === 'school') return 'Tạm nghỉ học';
+    if (a.leave) return `Đang ${G.Leave.text(a)}`;
     if (a.hospital) return 'Đang nằm viện';
     if (G.ProjectGroup && G.ProjectGroup.away(a)) return 'Đang hoạt động cùng nhóm dự án';
     if (G.Works.forArtist(a.id).some((w) => w.kind === 'survival' && w.start <= G.state.day)) return 'Đang ghi hình show sống còn';
@@ -58,6 +60,14 @@
     });
     if (s.evalReport) s.evalReport.rows.forEach((r) => { if (fix[r.id]) Object.assign(r, fix[r.id], { prev: r.exempt ? fix[r.id].cls : null, warn: false }); });
   };
+  /* Người mới từ công ty con: xếp lớp ban đầu theo chỉ số hiện tại, giữ nguyên lịch sử nếu đã có */
+  Ev.baseline = function (a) {
+    if (!a.grade) { const cls = Ev.classOf(Ev.score(a)); a.grade = { cls, prev: null, day: G.state.day, f: 0, delta: 0, hist: [{ day: G.state.day, cls }] }; }
+    if (!a.evalStats) Ev.snap(a);
+    return a.grade;
+  };
+  /* Dưới 18 tuổi, sáng ngày thường đi học: chỉ tập được khoảng hai phần ba số buổi nên mức tiến bộ mong đợi cũng thấp hơn */
+  Ev.school = (a) => G.Schedule.isMinor(a);
   Ev.snap = (a) => { a.evalStats = Object.fromEntries(Ev.KEYS.map((k) => [k, a.stats[k]])); a.evalDay = G.state.day; };
 
   /* Ban giám khảo: trưởng phòng thực tập sinh, huấn luyện viên và nghệ sĩ giải nghệ làm huấn luyện viên */
@@ -73,19 +83,24 @@
       const why = Ev.exempt(a), prev = a.grade ? a.grade.cls : null;
       if (why) { rows.push({ id: a.id, exempt: why, prev, cls: prev, fb: D.EVAL_FB.exempt }); return; }
       const d = Ev.delta(a), days = s.day - Math.max(a.evalDay ?? -9999, a.joinDay || 0);
-      const fresh = s.day - (a.joinDay || 0) < D.EVAL_NEW_DAYS;
+      const fresh = s.day - (a.joinDay || 0) < D.EVAL_NEW_DAYS, school = Ev.school(a);
+      // Có nghỉ học một phần trong kỳ: không tính là dậm chân tại chỗ
+      const rested = a.leaveBack != null && s.day - a.leaveBack < 90;
       const score = Ev.score(a), cls = Ev.classOf(score); // lớp chỉ dựa vào điểm trung bình
-      const zero = d.known && !fresh && days >= 25 && d.total <= 0; // dậm chân tại chỗ cả kỳ: trình Chủ tịch xem xét
-      const grow = Ev.rank(cls) >= 3 && d.known && !fresh && d.total >= (Ev.cadence() === 'month' ? 8 : 24); // điểm thấp nhưng tiến bộ rõ
+      const zero = d.known && !fresh && !rested && days >= (school ? 60 : 25) && d.total <= 0; // dậm chân tại chỗ cả kỳ: trình Chủ tịch xem xét
+      const grow = Ev.rank(cls) >= 3 && d.known && !fresh && d.total >= Math.round((Ev.cadence() === 'month' ? 8 : 24) * (school ? 0.55 : 1)); // điểm thấp nhưng tiến bộ rõ
       const ks = Ev.KEYS.slice().sort((x, y) => a.stats[y] - a.stats[x]);
       const weakK = (a.career === 'actor' ? ['acting', 'improv', 'visual'] : ['vocal', 'dance', 'visual']).sort((x, y) => a.stats[x] - a.stats[y])[0];
       const o = { best: D.STATS[ks[0]].name, weak: D.STATS[weakK].name.toLowerCase(), name: A().name(a), cls };
       let fb = fresh ? D.EVAL_FB.fresh : fill(U.pick(D.EVAL_FB[grow ? 'grow' : cls]), o);
       fb = fb.charAt(0).toUpperCase() + fb.slice(1);
-      const row = { id: a.id, prev, cls, by: d.by, total: d.total, known: d.known, fresh, zero, fb, weak: weakK, grow, score };
+      if (school && !fresh && Ev.rank(cls) >= 2 && d.total > 0) fb += ' ' + U.pick(D.EVAL_FB.school);
+      const row = { id: a.id, prev, cls, by: d.by, total: d.total, known: d.known, fresh, zero, fb, weak: weakK, grow, score, school, rested };
       // Nghệ sĩ giải nghệ làm huấn luyện viên: nhận xét sâu hơn, tập thêm ngay sau buổi chấm
-      if (mentors.length) {
-        const m = mentors.find((x) => x.stat === weakK) || U.pick(mentors);
+      // Cha mẹ đã giải nghệ ngồi ghế giám khảo thì không chấm con mình
+      const fair = mentors.filter((x) => !(a.family && a.family[String(x.id).slice(3)]));
+      if (fair.length) {
+        const m = fair.find((x) => x.stat === weakK) || U.pick(fair);
         row.mentor = m.name;
         row.fb += ' ' + fill(U.pick(D.EVAL_FB.veteran), { mentor: m.name });
         const k = m.stat === weakK || U.chance(0.5) ? weakK : m.stat, up = 1 + (m.legacy >= 70 ? 1 : 0);
@@ -96,6 +111,7 @@
     });
     Ev.texts = 0; // mỗi kỳ chỉ vài bạn nhắn tin, tránh dồn dập
     const team = Ev.team(tested.map(([a]) => a));
+    team.forEach((t) => (t.barrier || []).forEach((id) => { const x = tested.find(([a]) => a.id === id); if (x) { x[1].barrier = true; x[1].fb += ' ' + U.pick(D.EVAL_FB.barrier); } }));
     tested.forEach(([a, row]) => Ev.apply(a, row, all.length));
     rows.sort((x, y) => (x.exempt ? 9 : Ev.rank(x.cls)) - (y.exempt ? 9 : Ev.rank(y.cls)) || (y.score || 0) - (x.score || 0));
     s.evalReport = { day: s.day, period: Ev.period(s.day), rows, team, panel: Ev.panel() };
@@ -118,6 +134,8 @@
       const v = skill * 0.7 + Math.min(500, bond) / 14 + U.ri(-16, 16);
       const kind = v >= 46 ? 'good' : v >= 28 ? 'ok' : 'bad';
       const names = t.map((a) => A().name(a));
+      // Không chung ngôn ngữ với ai trong tổ: tim chỉ tới mức 1–2, huấn luyện viên có nhắc trong nhận xét
+      const barrier = t.filter((a) => (G.Drama.langs(a)['Tiếng Việt'] ?? -1) < 1 && t.some((b) => b !== a && !G.Drama.commonLang(a, b))).map((a) => a.id);
       pairs.forEach(([a, b]) => { if (kind !== 'bad') A().addCloseness(a, b.id, kind === 'good' ? 26 : 9); });
       if (kind === 'bad') {
         t.forEach((a) => G.Stress.add(a, 6, 90));
@@ -126,7 +144,7 @@
         if (G.Drama.maybeDislike) G.Drama.maybeDislike(a, b, 0.25);
         A().diary(a, `Bài nhóm hỏng vì lệch nhịp với ${A().name(b)}. Hai đứa không ai nhìn ai.`);
       } else if (kind === 'good') t.forEach((a) => A().diary(a, 'Bài diễn nhóm hôm nay ăn ý lạ thường. Cả tổ ôm nhau nhảy cẫng lên.'));
-      out.push({ ids: t.map((a) => a.id), kind, text: fill(U.pick(D.EVAL_TEAM[kind]), { names: names.length > 1 ? `${names.slice(0, -1).join(', ')} và ${names[names.length - 1]}` : names[0] }) });
+      out.push({ ids: t.map((a) => a.id), kind, barrier, text: fill(U.pick(D.EVAL_TEAM[kind]), { names: names.length > 1 ? `${names.slice(0, -1).join(', ')} và ${names[names.length - 1]}` : names[0] }) });
     }
     return out;
   };
@@ -136,7 +154,7 @@
     const was = row.prev, now = row.cls;
     const up = was ? Ev.rank(was) - Ev.rank(now) : 0; // dương: lên lớp
     g.prev = was; g.cls = now; g.day = s.day; g.delta = row.total;
-    g.f = now === 'F' && !row.fresh ? (g.f || 0) + 1 : 0;
+    g.f = now === 'F' && !row.fresh ? (row.rested || (row.school && row.total > 0) ? g.f || 0 : (g.f || 0) + 1) : 0;
     g.hist = (g.hist || []).concat({ day: s.day, cls: now }).slice(-8);
     a.grade = g;
     Ev.snap(a);
@@ -151,6 +169,8 @@
       A().addCloseness(a, 'ceo', now === 'A' ? 16 : 11);
       say(now === 'A' && up !== 0 ? 'A' : up > 0 ? 'up' : 'same');
       if (up > 0 || !was) send(now === 'A' ? 'ev_a' : 'ev_up');
+    } else if (row.school && Ev.rank(now) >= 3 && up >= 0 && row.total > 0) { // vừa học vừa tập mà vẫn tiến bộ: động viên, không cảnh cáo
+      G.Stress.add(a, 1, 60); say('same');
     } else if (up < 0 || (Ev.rank(now) >= 3 && !row.grow)) {
       G.Stress.add(a, now === 'F' ? 16 : now === 'D' ? 12 : 8, 95);
       a.mood = U.clamp(a.mood - (now === 'F' ? 14 : 9), 0, 100);

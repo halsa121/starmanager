@@ -291,7 +291,7 @@
     form.mvs = U.clamp(form.mvs, 0, form.titles);
     const isG = F().isGroup(e);
     const allIds = F().members(e).map((m) => m.id);
-    if (!form.members || form.members.some((id) => !allIds.includes(id))) { form.members = allIds.slice(); form.photo = null; }
+    if (!form.members || form.members.some((id) => !allIds.includes(id))) { form.members = F().active(e).map((m) => m.id); form.photo = null; }
     if (form.photo && form.photo.m.some((r) => allIds.includes(r[0]) && !form.members.includes(r[0]))) form.photo = null; // bỏ bớt thành viên thì chụp lại bìa
     const partners = ents.filter((x) => x.id !== e.id && !(F().isGroup(x) && x.members.some((id) => allIds.includes(id))) && !(isG && e.members.includes(x.id)));
     const people = F().members(e).filter((m) => form.members.includes(m.id));
@@ -351,12 +351,12 @@
     const opts = { e, genre, type: form.type, titles: form.titles, mvs: form.mvs, crew: { song: form.song, arr: form.arr, mv: form.mv }, guest: form.guest, members: form.members, name: form.name, photo: form.photo, partnerRef: form.partner ? F().ref(ents.find((x) => x.id === form.partner)) : null };
     const q = G.Works.albumQuote(opts);
     const ids = form.members.length ? form.members : allIds;
-    const start = G.Schedule.firstFree(ids, q.days, s.day + 1);
+    const td = D.ALBUM_TYPES[form.type].days, plan = G.Schedule.findPlan(ids, [{ act: 'record', days: td }, { act: 'mvshoot', days: q.days - td }], s.day + 1), start = plan ? plan.start : null;
     wrap.querySelector('[data-quote]').innerHTML = `<div class="flex justify-between"><span>Sản xuất & thu âm</span><span>${U.moneyShort(q.base)}</span></div>
       <div class="flex justify-between"><span>Sáng tác</span><span>${U.moneyShort(q.song)}</span></div><div class="flex justify-between"><span>Phối khí</span><span>${U.moneyShort(q.arr)}</span></div>
       ${q.mv ? `<div class="flex justify-between"><span>${form.mvs} MV</span><span>${U.moneyShort(q.mv)}</span></div>` : ''}${q.guest ? `<div class="flex justify-between"><span>Khách mời</span><span>${U.moneyShort(q.guest)}</span></div>` : ''}
       <div class="mt-1 flex justify-between border-t-2 border-ink/30 pt-1 text-xs font-extrabold"><span>Tổng chi</span><span>${U.money(q.total)}</span></div>
-      <p class="mt-1 text-ink/60">${q.days} ngày (thu âm${form.mvs ? ' + quay MV' : ''}) · Dự kiến phát hành ${start !== null ? U.fmtDate(start + q.days - 1) : '—'}</p>`;
+      <p class="mt-1 text-ink/60">${q.days} ngày (thu âm 1 buổi/ngày${form.mvs ? ', quay MV 2 buổi/ngày' : ''}) · Dự kiến phát hành ${start !== null ? U.fmtDate(start + q.days - 1) : '—'}</p>`;
     wrap.querySelector('[data-go]').onclick = () => {
       const r = G.Works.startAlbum(opts);
       if (!r.ok) { const er = wrap.querySelector('[data-err]'); er.textContent = r.msg; er.classList.remove('hidden'); return; }

@@ -26,13 +26,14 @@
       <div class="mx-3 mt-3 flex items-end gap-2">
         <span data-npc></span>
         <div class="speech min-w-0 flex-1 text-[12px]">${tab === 'trainee' ? `Em đã lọc ${s.recruit.trainees.length} hồ sơ mới. Công ty còn nhận được ${left('trainee')} thực tập sinh nữa ạ.`
-          : tab === 'staff' ? 'Ứng viên đợt này đây ạ, sếp xem ưng ai không.<span class="note">Huấn luyện viên giúp tập hiệu quả hơn. Quản lý thì lo sức khỏe và lịch trình cho nghệ sĩ.</span>'
+          : tab === 'global' ? 'Sếp muốn đoàn mình sang nước nào tìm gương mặt mới ạ?' : tab === 'staff' ? 'Ứng viên đợt này đây ạ, sếp xem ưng ai không.<span class="note">Huấn luyện viên giúp tập hiệu quả hơn. Quản lý thì lo sức khỏe và lịch trình cho nghệ sĩ.</span>'
             : '<span class="note">Nghệ sĩ tự do đã có kinh nghiệm và fan riêng, ký xong là hoạt động được ngay.</span>Trụ sở mình còn ' + left('artist') + ' chỗ cho nghệ sĩ.'}</div>
       </div>
-      <div class="sticky top-0 z-10 mt-2 grid grid-cols-3 gap-1 bg-cream px-3 py-2">
+      <div class="sticky top-0 z-10 mt-2 grid grid-cols-4 gap-1 bg-cream px-3 py-2">
         <button class="chip-select px-1 text-[11px]" data-t="trainee" aria-pressed="${tab === 'trainee'}">Thực tập sinh</button>
         <button class="chip-select px-1 text-[11px]" data-t="staff" aria-pressed="${tab === 'staff'}">Nhân viên</button>
         <button class="chip-select px-1 text-[11px]" data-t="artist" aria-pressed="${tab === 'artist'}">Nghệ sĩ</button>
+        <button class="chip-select px-1 text-[11px]" data-t="global" aria-pressed="${tab === 'global'}">Toàn cầu</button>
       </div>
       <p class="mx-3 text-[10px] font-bold text-ink/50">${part('artist', 'nghệ sĩ')} · ${part('trainee', 'thực tập sinh')} · ${s.staff.length} nhân viên · Danh sách mới sau ${Math.max(1, next)} ngày</p>
       <div class="space-y-2 px-3 pt-2" data-body></div>`;
@@ -40,7 +41,7 @@
     el.querySelector('[data-npc]').replaceWith(G.NPC.portrait('hr', 48));
     el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tab = b.dataset.t; Ph.refresh(); }));
     const host = el.querySelector('[data-body]');
-    ({ trainee, staff, artist }[tab])(host);
+    ({ trainee, staff, artist, global }[tab])(host);
     void npc;
   }
 
@@ -198,7 +199,48 @@
     if (!(s.recruit.artists || []).length) host.appendChild(U.el('<p class="text-xs font-semibold text-ink/60">Tuần này chưa có nghệ sĩ tự do nào phù hợp.</p>'));
   }
 
+  /* ----- Tuyển sinh toàn cầu ----- */
+  function global(host) {
+    const s = G.state, Gl = G.Global, g = Gl.now();
+    if (!Gl.open()) { host.appendChild(U.el(`<p class="rounded-lg border-2 border-dashed border-ink/40 bg-cream px-2 py-1.5 text-[12px] font-bold">🔒 Mở khi công ty đạt cấp ${D.GLOBAL_LEVEL}<span class="note">Đoàn tuyển sinh sang nước ngoài tìm thực tập sinh giỏi hơn mặt bằng chung, nói tiếng bản ngữ.</span></p>`)); return; }
+    if (g && !g.pool) {
+      const l = Gl.land(g.land), done = U.clamp((s.day - g.start) / (g.ready - g.start), 0, 1);
+      host.appendChild(U.el(`<div class="px-card-flat p-2" style="background:${l.color}"><p class="text-[13px] font-extrabold">✈️ Đoàn đang tuyển ở ${l.city}</p><span class="stat-bar mt-1 block"><span style="width:${Math.max(6, done * 100)}%;background:#7ED6A5"></span></span><p class="mt-1 text-[11px] font-bold text-ink/60">Có kết quả ngày ${U.fmtDate(g.ready)}</p></div>`));
+      return;
+    }
+    if (g && g.pool && g.pool.length) {
+      const l = Gl.land(g.land), full = !Co().hasRoom('trainee');
+      host.appendChild(U.el(`<h4 class="section-title mt-1">Trúng tuyển ở ${l.city}</h4>`));
+      host.appendChild(U.el(`<p class="text-[11px] font-bold text-ink/60">Chốt trước ngày ${U.fmtDate(g.until)}${full ? ' · <span class="text-rose">Trụ sở đã đủ thực tập sinh</span>' : ''}</p>`));
+      g.pool.forEach((a) => {
+        const card = U.el(`<div class="px-card-flat p-2" style="background:${l.color}66"><div class="flex items-center gap-2"><span data-av></span><div class="min-w-0 flex-1"><p class="truncate text-[13px] font-extrabold">${U.esc(a.realName)}</p>
+          <p class="text-[11px] font-bold text-ink/60">${A().age(a)} tuổi · ${a.gender} · ${U.esc(a.hometown)}, ${U.esc(a.nationality)}</p><div class="mt-0.5 flex flex-wrap gap-1">${statChips(a)}</div>
+          <p class="mt-0.5 text-[11px] font-bold">🗣️ ${a.languages.map(U.esc).join(', ')}</p>${a.talents.length ? `<p class="text-[11px] font-bold text-[#7C5CFF]">✦ ${a.talents.map((t) => D.TALENTS[t].name).join(', ')}</p>` : ''}</div></div>
+          <div class="mt-2 flex gap-2"><button class="btn btn-sm flex-1" data-view>Hồ sơ</button><button class="btn btn-sm btn-mint flex-1" data-hire ${full ? 'disabled' : ''}>Ký (${U.moneyShort(D.GLOBAL_FEE)})</button></div></div>`);
+        card.querySelector('[data-av]').replaceWith(UI.avatar(a.appearance, 48, 'happy', 'rounded-md bg-cream shrink-0'));
+        card.querySelector('[data-view]').onclick = () => G.Profile.open(a, { preview: true });
+        card.querySelector('[data-hire]').onclick = () => { const r = Gl.sign(a); UI.toast((r.ok ? '🎉 ' : '') + r.msg, r.ok ? 'ok' : 'warn'); Ph.refresh(); G.Office.refresh(); };
+        host.appendChild(card);
+      });
+      return;
+    }
+    const no = Gl.why();
+    host.appendChild(U.el(`<h4 class="section-title mt-1">Mở vòng tuyển sinh ở nước ngoài<span class="note" data-h="Tuyển sinh toàn cầu">Đoàn đi ${D.GLOBAL_DAYS} ngày, mang về ba tới bốn hồ sơ. Các bạn có chỉ số khởi điểm cao hơn, nói tiếng bản ngữ, nhưng ít biết tiếng Việt: cho học tiếng thì mới thân được với đồng nghiệp. Bạn dưới 18 tuổi vẫn đi học buổi sáng ở trường quốc tế.</span></h4>`));
+    if (no) host.appendChild(U.el(`<p class="text-[12px] font-bold text-ink/60">${U.esc(no)}.</p>`));
+    D.GLOBAL_LANDS.forEach((l) => {
+      const b = U.el(`<button class="btn w-full justify-between text-left ${no ? 'opacity-60' : ''}" style="background:${l.color}"><span class="min-w-0"><span class="block text-[14px] font-extrabold">${l.nation}</span><span class="block text-[11px] font-bold text-ink/65">${l.city} · nổi bật ${l.top.map((k) => D.STATS[k].name.toLowerCase()).join(', ')}</span></span><span class="shrink-0 text-[13px]">${U.moneyShort(l.cost)}</span></button>`);
+      b.onclick = async () => {
+        if (no) { UI.toast(no + '.', 'warn'); return; }
+        const ok = await UI.confirm({ title: `Tuyển sinh ở ${l.city}?`, message: `Chi ${U.money(l.cost)} cho chuyến đi ${D.GLOBAL_DAYS} ngày.`, confirm: 'Lên đường' });
+        if (!ok) return;
+        const r = Gl.start(l.key); UI.toast((r.ok ? '✈️ ' : '') + r.msg, r.ok ? 'ok' : 'warn'); Ph.refresh(); G.Office.updateClock();
+      };
+      host.appendChild(b);
+    });
+  }
+
   Apps.recruitTab = (k) => { tab = k; };
+  Apps.openRecruit = (k) => { if (k) tab = k; Ph.open('recruit'); };
   Ph.register('recruit', {
     label: 'Tuyển dụng', icon: 'recruit', bg: 'bg-lav', title: 'Tuyển dụng', render(el) {
       const s = G.state;
