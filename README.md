@@ -107,8 +107,9 @@ Phím tắt: **Phím cách** để dừng hoặc chạy tiếp thời gian trên
 
 ## Font chữ
 
-- **Playpen Sans**: chữ thường.
-- **Meow Script**: tên và chữ ký trong hợp đồng.
+- **Shantell Sans**: chữ thường.
+- **Playwrite Deutschland Grundschrift**: toàn bộ văn bản hợp đồng, tên trong hợp đồng in đậm.
+- **Pinyon Script**: chữ ký trong hợp đồng.
 - **IBM Plex Mono**: nội dung app Tin nhắn.
 - Các font này của Google Fonts, giấy phép OFL, nhúng sẵn phần chữ Latinh + tiếng Việt ở `assets/fonts/`.
 - **VT323** (Google Fonts): tiêu đề, đồng hồ, con số.

@@ -207,6 +207,13 @@
       <div class="mt-1 flex h-[64px] items-end gap-1">${bars}</div>
       <p class="text-[9px] font-bold text-ink/50"><span class="note">${byCopies ? 'Cột trong biểu đồ album: số đĩa bán ra mỗi tuần.' : 'Cột trong biểu đồ nhạc số: lượt nghe mỗi tuần, không bán đĩa.'}</span>Doanh thu công ty ${U.moneyShort(sa.revenue)}</p></div>`;
   }
+  /* Tên bài chủ đề và danh sách bài trong album */
+  function songsHtml(w) {
+    if (!w.songs || w.songs.length < 2) return '';
+    const n = w.titles || 1;
+    return `<details class="mt-0.5 text-[11px]"><summary class="cursor-pointer">🎵 ${w.songs.slice(0, n).map((x) => `"${U.esc(x)}"`).join(', ')} <span class="text-ink/60">· ${w.songs.length} bài</span></summary>
+      <ol class="mt-1 grid grid-cols-2 gap-x-2 text-[11px] font-semibold">${w.songs.map((x, i) => `<li>${i + 1}. ${U.esc(x)}${i < n ? '&nbsp;★' : ''}</li>`).join('')}</ol></details>`;
+  }
   function worksList(kind, e) {
     const s = G.state;
     const ws = s.works.filter((w) => w.kind === kind && w.ref.id === e.id && w.status !== 'cancelled').slice(-8).reverse();
@@ -214,6 +221,7 @@
     return `<h4 class="section-title mx-3 mb-1 mt-3">Đã & sắp thực hiện</h4><div class="mx-3 space-y-1">${ws.map((w) => `<div class="rounded-lg border-2 border-ink/70 bg-white px-2 py-1 text-[11px] font-bold">
       <p class="truncate">${U.esc(w.title)}</p>
       ${w.genre ? `<p class="mt-0.5 flex flex-wrap gap-1"><span class="chip" style="background:${D.GENRES[w.genre].color}">${D.GENRES[w.genre].name}</span>${w.tk ? `<span class="chip bg-peach">🔥 Xu hướng +${Math.round(w.tk * 100)}%</span>` : ''}${w.status === 'active' && w.pre ? `<span class="chip bg-white">${w.pre.toLocaleString('vi-VN')} lượt ${D.ALBUM_TYPES[w.type].price ? 'đặt trước' : 'lưu trước'}</span>` : ''}</p>` : ''}
+      ${kind === 'album' ? songsHtml(w) : ''}
       ${kind === 'album' && (w.photo || w.status === 'active') ? `<div class="my-1 flex items-center gap-2" data-cover="${w.id}"></div>` : ''}
       ${w.sales ? salesHtml(w) : `<p class="text-[10px] text-ink/60">${w.status === 'active' ? `⏳ ${kind === 'show' ? 'Diễn' : 'Phát hành'} ${U.fmtDate(kind === 'show' ? w.perfStart : w.end)}` : w.result ? `✓ Hạng ${w.result.rank} · ${w.result.copies ? w.result.copies.toLocaleString('vi-VN') + ' bản · ' : ''}${G.Fans.fmt(w.result.streams)} lượt nghe` : `✓ Hoàn thành ${U.fmtDM(w.end)}`}</p>`}</div>`).join('')}</div>`;
   }
@@ -299,7 +307,7 @@
       ${era ? `<p class="mt-1.5 text-[12px] font-extrabold"><span class="chip ${era === 'debut' ? 'bg-butter' : 'bg-sky2'}">${M5.eraName(era)}</span> ${era === 'debut' ? 'Album đầu tay<span class="note">Album đầu tay chọn EP, Mini Album hoặc Digital Album. Full Album mở từ lần Comeback.</span>' : `Album thứ ${(e.albumN || 0) + (M5.pendingAlbum(e) ? 2 : 1)} của ${U.esc(F().name(e))}`}</p>` : ''}
       <p class="mt-1 text-[10px] font-bold text-ink/50">${t.tracks[0] === t.tracks[1] ? `${t.tracks[0]} bài` : `${t.tracks[0]}–${t.tracks[1]} bài`} · ${t.price ? `Album vật lý ${U.moneyShort(t.price)}/bản` : 'Phát hành nhạc số'} · Thu âm ${t.days} ngày</p>
       <label class="field-label mt-2" for="alName">Tên sản phẩm</label>
-      <input class="field py-1.5" id="alName" maxlength="30" placeholder="Để trống sẽ tự đặt" value="${U.esc(form.name)}" />
+      <div class="flex items-center gap-1.5"><input class="field min-w-0 flex-1 py-1.5" id="alName" maxlength="30" placeholder="Để trống sẽ tự đặt" value="${U.esc(form.name)}" /><button class="chip-select shrink-0 px-2 py-1 text-[11px]" data-namesug>🎲 Gợi ý</button></div>
       <div class="mt-2 grid grid-cols-2 gap-2">
         <div><label class="field-label" for="alT">Bài chủ đề</label><select class="field py-1.5" id="alT">${Array.from({ length: t.titles[1] - t.titles[0] + 1 }, (_, i) => t.titles[0] + i).map((n) => `<option ${n === form.titles ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
         <div><label class="field-label" for="alM">Số MV</label><select class="field py-1.5" id="alM">${Array.from({ length: form.titles + 1 }, (_, i) => i).map((n) => `<option ${n === form.mvs ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -327,6 +335,7 @@
     wrap.querySelectorAll('[data-ty]').forEach((b) => (b.onclick = () => { if (b.getAttribute('aria-disabled')) return UI.toast('Full Album mở từ lần Comeback. Album đầu tay chọn EP, Mini Album hoặc Digital Album nhé.', 'warn'); form.type = b.dataset.ty; Ph.refresh(); }));
     wrap.querySelectorAll('[data-ge]').forEach((b) => (b.onclick = () => { form.genre = b.dataset.ge; Ph.refresh(); }));
     wrap.querySelector('#alName').oninput = (ev) => { form.name = ev.target.value; };
+    wrap.querySelector('[data-namesug]').onclick = () => { form.name = wrap.querySelector('#alName').value = G.Songs.product(form.type, genre); };
     const bindSel = (id, key, num) => { const x = wrap.querySelector(id); if (x) x.onchange = () => { form[key] = x.value === '' ? null : x.value === 'self' || /^h_/.test(x.value) ? x.value : num ? Number(x.value) : x.value; Ph.refresh(); }; };
     bindSel('#alT', 'titles', true); bindSel('#alM', 'mvs', true); bindSel('#alS', 'song', true); bindSel('#alA', 'arr', true); bindSel('#alV', 'mv', true); bindSel('#alP', 'partner', false); bindSel('#alG', 'guest', true);
     const mem = wrap.querySelector('[data-mem]');

@@ -143,7 +143,7 @@
         s.artists.forEach((a) => {
           const list = G.Schedule.forArtist(a.id).filter((e) => e.end >= s.day);
           if (a.hospital) list.unshift({ fake: true, label: '🏥 Nằm viện', start: a.hospital.start, end: a.hospital.until - 1 });
-          if (a.recovery) list.unshift({ fake: true, label: '🩹 Hồi phục', start: a.recovery.start, end: a.recovery.until - 1 });
+          if (a.recovery) list.unshift({ fake: true, label: a.recovery.ban ? '⚠️ Tạm ngừng' : '🩹 Hồi phục', start: a.recovery.start, end: a.recovery.until - 1 });
           if (!list.length) return;
           any = true;
           const box = U.el(`<div class="px-card-flat bg-white p-2"><p class="mb-1 text-xs font-extrabold">${U.esc(G.Artists.name(a))}</p><div class="space-y-1"></div></div>`);

@@ -238,10 +238,11 @@
     const quality = Math.round(U.clamp(sw * 0.35 + ar * 0.2 + perf * 0.3 + mv * 0.15 + U.ri(-7, 7) + gear, 10, 100));
     G.spend(q.total, `Sản xuất ${t.name} – ${F().name(e)}`);
     const era = M5.isAlbum(o.type) ? M5.era(e) : null;
-    const title = (o.name || '').trim().slice(0, 30) || U.pick(['Mùa Hè Rực Rỡ', 'Đêm Không Ngủ', 'Gửi Em Ngàn Sao', 'Tim Đập Nhanh', 'Bước Ra Ánh Sáng', 'Lặng Thầm', 'Hello Tomorrow', 'Pastel']);
+    const title = (o.name || '').trim().slice(0, 30) || G.Songs.product(o.type, genre);
+    const songs = G.Songs.tracks(o.type, genre, title, o.titles);
     const recEnd = start + t.days - 1;
     const w = newWork({
-      kind: 'album', type: o.type, title: `${era ? `${M5.eraName(era)} ` : ''}${t.name} "${title}"`, name: title, era, genre, fit, tk: trend.k, twhy: trend.why, concept: M5.conceptScore ? M5.conceptScore(ids) : 0, pre: 0, ref: F().ref(e), artistIds: allIds, start, end: start + q.days - 1,
+      kind: 'album', type: o.type, title: `${era ? `${M5.eraName(era)} ` : ''}${t.name} "${title}"`, name: title, songs, era, genre, fit, tk: trend.k, twhy: trend.why, concept: M5.conceptScore ? M5.conceptScore(ids) : 0, pre: 0, ref: F().ref(e), artistIds: allIds, start, end: start + q.days - 1,
       recEnd, titles: o.titles, mvs: o.mvs, quality, cost: q.total, guest: o.guest, partnerRef: o.partnerRef || null, self: o.crew.song === 'self',
     });
     w.plat = G.Digital.split(genre);

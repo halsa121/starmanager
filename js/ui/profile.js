@@ -107,7 +107,7 @@
         : '<span class="text-ink/50">Không có</span>';
       const notes = [];
       if (a.braces) notes.push(`😬 Đang niềng răng, còn ${a.braces.until - day} ngày`);
-      if (a.recovery) notes.push(`🩹 Hồi phục sau ${a.recovery.label} tới ${U.fmtDate(a.recovery.until)}`);
+      if (a.recovery) notes.push(`${a.recovery.ban ? '⚠️ Tạm ngừng hoạt động' : `🩹 Hồi phục sau ${a.recovery.label}`} tới ${U.fmtDate(a.recovery.until)}`);
       if (a.hospital) notes.push(`🏥 Nằm viện tới ${U.fmtDate(a.hospital.until)}`);
       return `
         <div class="px-4 py-3">
@@ -175,7 +175,7 @@
       const scs = G.Drama.active(a);
       if (scs.length) out.push(row('Scandal', scs.map((x) => `<span class="block text-rose">🔥 ${U.esc(x.title)}</span>`).join('')));
       const partner = G.Drama.partnerOf(a);
-      if (partner && (a.caughtWith || a.status === 'debuted' && G.state.scandals.some((x) => x.type === 'dating' && x.ref.id === a.id))) out.push(row('Hẹn hò', `💕 ${U.esc(A().name(partner))}${a.datingBan > day ? '' : ''}`));
+      if (partner && (a.caughtWith || a.status === 'debuted' && G.state.scandals.some((x) => x.type === 'dating' && x.ref.id === a.id))) out.push(row('Hẹn hò', `💕 ${U.esc(A().name(partner))}${partner.outside ? ` <span class="text-ink/50">(${U.esc(G.Rivals.where(partner))})</span>` : ''}`));
       if (a.datingBan > day) out.push(row('Hẹn hò', `<span class="text-rose">Bị cấm hẹn hò tới ${U.fmtDate(a.datingBan)}</span>`));
       const lp = Object.entries(a.langProgress || {}).filter(([, v]) => v > 0);
       if (lp.length) out.push(row('Học ngoại ngữ', lp.map(([k, v]) => `${k}: ${Math.round(v / D.LANG_CLASS_SESSIONS * 100)}%`).join(' · ')));
@@ -222,13 +222,13 @@
       s.artists.filter((o) => o.id !== a.id).forEach((o) => relRow(o, ''));
       const famOut = G.Family ? G.Family.list(a).map((x) => x.o).filter((o) => o.rival) : [];
       if (famOut.length) {
-        items.push('<h4 class="section-title pt-2">Người thân ở công ty khác</h4>');
-        famOut.forEach((o) => relRow(o, `· ${(G.Rivals.of(o) || { name: 'Tự do' }).name}`));
+        items.push('<h4 class="section-title pt-2">Người thân ngoài công ty</h4>');
+        famOut.forEach((o) => relRow(o, `· ${G.Rivals.where(o)}`));
       }
-      const outside = Object.keys(a.closeness).map((id) => G.Rivals.artist(id)).filter((o) => o && !famOut.includes(o) && (G.Rivals.isPublic(o) || o.prevAgency === s.ceo.companyName)).sort((x, y) => (a.closeness[y.id] || 0) - (a.closeness[x.id] || 0)).slice(0, 8);
+      const outside = Object.keys(a.closeness).map((id) => G.Rivals.artist(id)).filter((o) => o && !famOut.includes(o) && (G.Rivals.isPublic(o) || o.outside && a.status === 'debuted' || o.prevAgency === s.ceo.companyName)).sort((x, y) => (a.closeness[y.id] || 0) - (a.closeness[x.id] || 0)).slice(0, 8);
       if (outside.length) {
         items.push('<h4 class="section-title pt-2">Bạn bè ngoài công ty</h4>');
-        outside.forEach((o) => relRow(o, `· ${(G.Rivals.of(o) || { name: 'Tự do' }).name}`));
+        outside.forEach((o) => relRow(o, `· ${G.Rivals.where(o)}`));
       }
       if (s.artists.length < 2) items.push('<p class="py-2 text-center text-xs font-semibold text-ink/60">Chưa có đồng nghiệp nào khác trong công ty.</p>');
       return `<div class="space-y-2 px-4 py-3">${items.join('')}</div>`;

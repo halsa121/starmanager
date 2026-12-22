@@ -154,6 +154,7 @@
     s.artists.forEach((a) => {
       const p = Dr().partnerOf(a);
       if (!p || Mr.married(a, p)) { a.loveSince = null; return; }
+      if (p.rival || a.id < p.id || !s.artists.includes(p)) Mr.wobble(a, p); // mỗi đôi xét một lần
       const pts = a.closeness[p.id] || 0;
       if (pts < D.HEART_SOUL) { a.loveSince = null; return; }
       if (!a.loveSince || a.loveSince.id !== p.id) a.loveSince = { id: p.id, day: s.day };
@@ -174,6 +175,16 @@
       Mr.wed(w);
     });
     Mr.marriedDaily();
+  };
+
+  /* 10 tim rất khó giữ: bận rộn, mệt mỏi là dễ giận nhau và tụt tim, phải vun lại từ đầu */
+  Mr.wobble = function (a, p) {
+    const s = G.state;
+    if ((a.closeness[p.id] || 0) < D.HEART_SOUL || a.askedMarry === p.id || (s.weddings || []).some((w) => !w.done && (w.a === a.id || w.b === a.id))) return;
+    const rough = (x) => (x.rival ? 0 : (x.stress > 60 ? 0.04 : x.stress < 25 ? -0.02 : 0) + (x.mood < 45 ? 0.04 : x.mood > 80 ? -0.02 : 0));
+    if (!U.chance(D.SOUL_SLIP + rough(a) + rough(p))) return;
+    a.closeness[p.id] = D.HEART_SOUL - U.ri(10, 120); p.closeness[a.id] = a.closeness[p.id];
+    [a, p].forEach((x) => { if (!x.rival && U.chance(0.6)) A().diary(x, U.pick(D.SOUL_DIARY).replace(/\{other\}/g, A().name(x === a ? p : a))); });
   };
 
   /* Giám đốc đồng ý: chọn ngày cưới (sau daysLater ngày) */
@@ -204,8 +215,8 @@
     a.closeness[b.id] = Math.max(a.closeness[b.id] || 0, 940); b.closeness[a.id] = a.closeness[b.id];
     a.marriedDay = s.day; b.marriedDay = s.day;
     [a, b].forEach((x) => { if (!x.rival) { x.mood = U.clamp(x.mood + 25, 0, 100); A().diary(x, `Hôm nay em chính thức về chung nhà với ${A().name(x === a ? b : a)}. Hạnh phúc quá!`); } });
-    const [t, body] = U.pick(D.MARRIAGE_NEWS.wedding);
-    const fill = (x) => x.replace(/\{a\}/g, A().name(a)).replace(/\{b\}/g, A().name(b)).replace(/\{company\}/g, s.ceo.companyName);
+    const [t, body] = U.pick(b.outside ? D.MARRIAGE_NEWS.outside : D.MARRIAGE_NEWS.wedding);
+    const fill = (x) => x.replace(/\{a\}/g, A().name(a)).replace(/\{b\}/g, G.Outsiders.alias(b, a)).replace(/\{company\}/g, s.ceo.companyName);
     G.Social.news({ title: fill(t), body: fill(body), heat: 70 + Math.min(25, (a.fans + b.fans) / 5000), tag: 'Gia đình', ref: F().ref(a), force: true });
     // Phản ứng của fan: idol trẻ có fandom cuồng nhiệt dễ mất fan, diễn viên thì ít ảnh hưởng hơn
     [a, b].forEach((x) => {
@@ -240,7 +251,7 @@
       A().diary(a, `Em và ${A().name(b)} chia tay rồi.`);
       lines.push(`💔 Áp lực quá lớn, ${A().name(a)} và ${A().name(b)} đã chia tay.`);
     } else if (r < 0.48 && a.status === 'debuted') {
-      Dr().scandal(a, 'dating', { other: A().name(b), sev: 2 });
+      Dr().scandal(a, 'dating', { other: G.Outsiders.alias(b, a), sev: 2 });
       const [t, body] = U.pick(D.MARRIAGE_NEWS.oppose);
       G.Social.news({ title: t.replace(/\{a\}/g, A().name(a)).replace(/\{company\}/g, s.ceo.companyName), body, heat: 75, tag: 'Scandal', ref: F().ref(a), force: true });
       lines.push('📰 Chuyện tình bị lộ ra ngoài, báo chí đưa tin rầm rộ.');
@@ -275,7 +286,7 @@
     Fa.set(a, b, 'exspouse');
     [a, b].forEach((x) => { if (!x.rival) { x.mood = U.clamp(x.mood - 20, 0, 100); A().diary(x, `Em và ${A().name(x === a ? b : a)} đã ly hôn. Mọi thứ khép lại rồi.`); x.datingBan = s.day + 60; } });
     const [t, body] = U.pick(D.MARRIAGE_NEWS.divorce);
-    const fill = (x) => x.replace(/\{a\}/g, A().name(a)).replace(/\{b\}/g, A().name(b));
+    const fill = (x) => x.replace(/\{a\}/g, A().name(a)).replace(/\{b\}/g, b.outside ? 'người bạn đời ngoài ngành' : A().name(b));
     G.Social.news({ title: fill(t), body: fill(body), heat: 72, tag: 'Gia đình', ref: F().ref(a), force: true });
     if (G.Media) G.Media.post('hongbien', `💔 ${fill(t)}. Ai còn tin vào tình yêu nữa không?`, a);
     G.UI && G.UI.toast(`💔 ${A().name(a)} và ${A().name(b)} đã ly hôn.`, 'warn');

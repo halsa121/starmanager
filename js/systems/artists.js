@@ -371,7 +371,7 @@
     }
     a.stats.stamina = U.clamp(a.stats.stamina + (G.Company ? G.Company.recovery(a) : 25) + (G.Height ? G.Height.recoveryBonus(a) : 0), 0, 100);
     if (a.recovery && s.day >= a.recovery.until) {
-      A.diary(a, `Đã hồi phục sau ${a.recovery.label}.`);
+      A.diary(a, a.recovery.ban ? 'Hết thời gian tạm ngừng hoạt động. Bước ra sân khấu lại mà chân vẫn run.' : `Đã hồi phục sau ${a.recovery.label}.`);
       a.recovery = null;
     }
     if (a.braces && s.day >= a.braces.until) {
@@ -434,7 +434,7 @@
     const t = D.TREATMENTS[key];
     if (A.age(a) < t.minAge) return { ok: false, why: `Chỉ dành cho từ ${t.minAge} tuổi` };
     if (a.hospital) return { ok: false, why: 'Đang nằm viện' };
-    if (a.recovery) return { ok: false, why: 'Đang hồi phục' };
+    if (a.recovery) return { ok: false, why: a.recovery.ban ? 'Đang tạm ngừng hoạt động' : 'Đang hồi phục' };
     if (key === 'braces' && a.braces) return { ok: false, why: 'Đang đeo niềng' };
     if (!G.canAfford(t.cost)) return { ok: false, why: 'Không đủ tiền' };
     return { ok: true };

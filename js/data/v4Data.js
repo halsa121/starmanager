@@ -91,8 +91,6 @@
   D.AWARD_FILLERS = {
     music: ['Hoàng Thiên Ca', 'Mây Lam', 'Rapper Đen Đá', 'Lily Trần', 'Nhóm Ngân Hà', 'Bảo Khang', 'Thùy Anh', 'Ban nhạc Gió Mùa', 'Hải Đăng', 'Ngọc Thảo'],
     film: ['Trần Quốc Vinh', 'Lê Hồng Nhung', 'Phạm Gia Bảo', 'Vũ Minh Thư', 'Nguyễn Thiên Ân', 'Đỗ Khánh Linh', 'Hoàng Nam Phong', 'Mai Phương Uyên', 'bé Su Su', 'bé Bin'],
-    album: ['Mùa Hè Rực Rỡ', 'Thành Phố Không Ngủ', 'Gửi Em Ở Cuối Sông', 'Ký Ức Xanh', 'Nắng Tháng Ba', 'Đêm Sài Gòn', 'Hơi Thở Mùa Đông', 'Một Vòng Trái Đất'],
-    song: ['Chạm Khẽ', 'Đi Qua Mùa Mưa', 'Lời Chưa Nói', 'Bay Lên', 'Thanh Xuân Ơi', 'Anh Đợi Em', 'Đèn Neon', 'Về Nhà Thôi'],
   };
   D.AWARD_NEWS = {
     noms: [

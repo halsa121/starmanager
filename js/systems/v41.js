@@ -88,7 +88,7 @@
     };
     F().add(pg, Math.round((70000 + mineFans * 0.6) * U.rf(0.85, 1.2)), Math.round((16000 + mineFans * 0.2) * U.rf(0.85, 1.2)), 0);
     // Kế hoạch phát hành 1–2 album/EP
-    const titles = U.shuffle(D.PROJECT_GROUP_ALBUMS.slice());
+    const used = G.Songs.used(), titles = [G.Songs.project(used), G.Songs.project(used)];
     const [d1, d2] = D.PROJECT_GROUP.albumDays;
     pg.plan.push({ day: debutDay + U.ri(d1 - 10, d1 + 10), type: 'mini', title: titles[0], done: false });
     if (U.chance(D.PROJECT_GROUP.secondAlbumChance)) pg.plan.push({ day: debutDay + U.ri(d2 - 15, d2 + 15), type: 'ep', title: titles[1], done: false });
@@ -134,7 +134,7 @@
     const title = `${t.name} "${p.title}"`;
     const w = G.Works.create({
       kind: 'album', type: p.type, title, name: p.title, ref: { type: 'group', id: pg.id }, artistIds: pg.members.slice(), start: s.day - 21, end: s.day, recEnd: s.day - 7,
-      titles: 1, mvs: 1, quality: q, cost: 0, status: 'done', pg: pg.id,
+      titles: 1, mvs: 1, quality: q, cost: 0, status: 'done', pg: pg.id, songs: G.Songs.tracks(p.type, null, p.title, 1),
       sales: { start: s.day, share, price: t.price, plan, weeks: [], copies: 0, streams: 0, revenue: 0, peak: rank },
       result: { copies: 0, streams: 0, revenue: 0, rank },
     });

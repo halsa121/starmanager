@@ -64,23 +64,32 @@
   };
 
   /* ================= SCANDAL ================= */
-  const fillT = (t, o) => t.replace(/\{name\}/g, o.name || '').replace(/\{other\}/g, o.other || 'một người giấu tên').replace(/\{agency\}/g, o.agency || 'đối thủ').replace(/\{company\}/g, G.state.ceo.companyName);
+  const fillT = (t, o) => t.replace(/\{name\}/g, o.name || '').replace(/\{other\}/g, o.other || 'một người giấu tên').replace(/\{agency\}/g, o.agency || 'đối thủ').replace(/\{work\}/g, o.work || 'sản phẩm mới').replace(/\{third\}/g, o.third || 'một người bạn').replace(/\{company\}/g, G.state.ceo.companyName);
   Dr.active = (e) => G.state.scandals.filter((x) => x.ref.id === e.id && !x.resolved);
   Dr.serious = (a) => G.state.scandals.some((x) => !x.resolved && x.sev >= 2 && (x.ref.id === a.id || (x.members || []).includes(a.id)));
   Dr.defense = (e) => (e.fandom ? U.clamp((e.fandom.loyalty - 35) / 100, 0, 0.55) : 0);
 
-  /* Tạo scandal cho nghệ sĩ hoặc nhóm. o: { other, agency, sev } */
+  /* Chọn câu chưa xuất hiện gần đây để không lặp lại */
+  const fresh = (list, o, key) => {
+    const seen = new Set(G.state.scandals.slice(0, 15).map((x) => x[key]));
+    const all = list.map((t) => fillT(t, o));
+    return U.pick(all.filter((t) => !seen.has(t))) || U.pick(all);
+  };
+
+  /* Tạo scandal cho nghệ sĩ hoặc nhóm. o: { other, agency, work, sev, truth } */
   Dr.scandal = function (e, type, o = {}) {
     const s = G.state;
     const T = D.SCANDALS[type];
     if (!e || !T || Dr.active(e).some((x) => x.type === type)) return null;
     const name = F().name(e);
-    let truth = T.truth;
+    let truth = o.truth ?? T.truth;
     if (truth === null) truth = type === 'surgery' ? !!(F().members(e).some((m) => m.hadSurgery)) : U.chance(0.5);
+    if (typeof truth === 'number') truth = U.chance(truth);
     const sev = U.clamp(o.sev || T.sev, 1, 3);
+    const txt = { name, other: o.other, agency: o.agency, work: o.work, third: o.third };
     const sc = {
       id: U.uid('sc'), type, ref: F().ref(e), members: F().members(e).map((m) => m.id), sev, truth, day: s.day,
-      title: fillT(U.pick(T.titles), { name, other: o.other, agency: o.agency }), body: fillT(U.pick(T.bodies), { name, other: o.other, agency: o.agency }),
+      title: fresh(T.titles, txt, 'title'), body: fresh(T.bodies, txt, 'body'),
       resolved: false, until: s.day + 12 * sev, response: null, other: o.other || null, agency: o.agency || null,
     };
     // Thiệt hại ban đầu: fan thường & fan trung thành thấp rời đi, một phần quay sang anti; fandom mạnh thì đỡ đòn
@@ -94,19 +103,20 @@
     e.reputation = U.clamp(e.reputation - repLoss, 0, 100);
     if (e.fandom) e.fandom.loyalty = U.clamp(e.fandom.loyalty + (e.fandom.loyalty >= 60 ? 1 : -3), 5, 100);
     sc.loss = { casual: leave, core: coreLeave, anti: toAnti, rep: repLoss };
-    F().members(e).forEach((m) => { m.mood = U.clamp(m.mood - 8 * sev, 0, 100); A().diary(m, `Dính tin "${sc.title}". Không dám mở điện thoại luôn…`); });
+    F().members(e).forEach((m) => { m.mood = U.clamp(m.mood - 8 * sev, 0, 100); A().diary(m, U.pick(D.SCANDAL_DIARY[T.cat]).replace('{title}', () => sc.title)); });
     s.scandals.unshift(sc);
+    G.Cases.after(sc, e); // vụ vi phạm: hẹn ngày có kết luận; chuyện phản bội: rạn nứt tình cảm
     if (G.Memo) G.Memo.add(e, 'scandal', { what: 'ồn ào vừa qua', title: sc.title });
     if (s.scandals.length > 40) s.scandals.length = 40;
     // Tin nóng nhất báo sáng + trang Hóng Biến
     G.Social.news({ title: sc.title, body: sc.body, heat: 92 + sev * 2, tag: 'Scandal', ref: sc.ref, force: true });
-    Dr.gossipPost(U.pick(D.HONGBIEN.scandal).replace('{title}', sc.title), e);
+    Dr.gossipPost(U.pick(D.HONGBIEN.scandal).replace('{title}', () => sc.title), e, (T.cmts || []).map((c) => fillT(c, txt)));
     s.eventQueue.push({ type: 'scandal', scandalId: sc.id, critical: true });
     return sc;
   };
 
   /* Trang Hóng Biến đăng bài, bình luận chia phe: fandom trung thành bênh vực */
-  Dr.gossipPost = function (text, e) {
+  Dr.gossipPost = function (text, e, own = []) {
     const s = G.state;
     const reach = e ? e.fans + e.anti * 3 + 3000 : 4000;
     const likes = Math.round(reach * U.rf(0.05, 0.12));
@@ -115,7 +125,8 @@
       const loyal = F().loyalty(e);
       const nDef = e.fandom ? (loyal >= 60 ? 3 : loyal >= 40 ? 2 : 1) : 0;
       U.pickN(D.DEFEND_COMMENTS, nDef).forEach((c) => cmts.push(G.Comments.make(G.Social.fill(c, e), `${e.fandom ? e.fandom.name.toLowerCase().replace(/\s+/g, '_') : 'fan'}_${U.ri(100, 999)}`, { def: true })));
-      U.pickN(D.ATTACK_COMMENTS, 4 - Math.min(3, nDef)).forEach((c) => cmts.push(G.Comments.make(c, `nguoi_qua_duong${U.ri(10, 99)}`, { atk: true })));
+      own.forEach((c) => cmts.push(G.Comments.make(c, `hong_chuyen${U.ri(10, 99)}`)));
+      U.pickN(D.ATTACK_COMMENTS, 4 - Math.min(3, nDef) - (own.length ? 1 : 0)).forEach((c) => cmts.push(G.Comments.make(c, `nguoi_qua_duong${U.ri(10, 99)}`, { atk: true })));
       G.Comments.threads(e, cmts);
     }
     s.posts.unshift({ id: U.uid('p'), ref: { type: 'page', id: 'hongbien' }, type: 'gossip', text, day: s.day, minute: s.minute, target: { likes, shares: Math.round(likes * 0.2), comments: Math.round(likes * 0.15) }, speed: 3, cmts: U.shuffle(cmts), about: e ? F().ref(e) : null });
@@ -126,6 +137,199 @@
     const likes = Math.round((a.fanCore * 0.6 + a.fanCasual * 0.03) * U.rf(0.8, 1.3) + 30);
     s.posts.unshift({ id: U.uid('p'), ref: { type: 'page', id: 'fansite' }, type: 'fansite', text: U.pick(D.FANSITE.preview).replace(/\{name\}/g, A().name(a)).replace(/\{film\}/g, film), day: s.day, minute: s.minute, target: { likes, shares: Math.round(likes * 0.15), comments: Math.round(likes * 0.05) }, speed: 2, cmts: U.pickN(D.COMMENTS.mid, 2).map((c) => G.Comments.make(G.Social.fill(c, a))), about: { type: 'artist', id: a.id } });
     if (s.posts.length > 120) s.posts.length = 120;
+  };
+
+  /* ---- Nguyên do của từng vụ: [loại, trọng số, thông tin thêm]. Chỉ kể ra những vụ hợp hoàn cảnh hiện tại ---- */
+  Dr.causes = function (a) {
+    const s = G.state, out = [];
+    const add = (when, type, w, o) => { if (when) out.push([type, w, o || {}]); };
+    const has = (...ps) => a.personality.some((p) => ps.includes(p));
+    const age = A().age(a), g = a.groupId && G.Company.group(a.groupId);
+    const act = G.Schedule.todayActivity(a), work = act && D.ACTIVITIES[act] && D.ACTIVITIES[act].work;
+    const stage = act === 'perform' || act === 'tour';
+    const mine = s.works.filter((w) => w.artistIds.includes(a.id) && w.status !== 'cancelled');
+    const album = mine.find((w) => w.kind === 'album' && w.sales && s.day - w.sales.start <= 45);
+    const next = mine.find((w) => w.status === 'active' && (w.kind === 'album' || w.kind === 'acting' && w.film));
+    const film = mine.find((w) => w.kind === 'acting' && w.film && w.status === 'done' && s.day - w.end <= 45);
+    const shoot = mine.find((w) => w.kind === 'acting' && w.film && w.status === 'active');
+    const ad = mine.find((w) => w.kind === 'job' && w.partnerId && w.status === 'done' && s.day - w.end <= 30);
+    const cup = (a.trophies || []).some((t) => t.day !== undefined && s.day - t.day <= 30);
+    const peers = (s.rivalArtists || []).filter((r) => G.Rivals.isPublic(r) && r.gender === a.gender);
+    const other = peers.length ? A().name(U.pick(peers)) : null;
+    const ag = s.rivals && s.rivals.length ? U.pick(s.rivals).name : null;
+    const song = album && G.Songs.lead(album);
+    // Người liên quan: bạn cùng công ty, người mình không ưa, bạn diễn, tiền bối, người có thể dính tin đồn tình cảm
+    const nm = (x) => (x ? A().name(x) : null), one = (l) => (l.length ? U.pick(l) : null);
+    const mates = s.artists.filter((x) => x !== a && x.status === 'debuted');
+    const pub = (s.rivalArtists || []).filter((r) => G.Rivals.isPublic(r));
+    const foe = one([...mates, ...pub].filter((x) => Dr.bond(a, x) === 'dislike'));
+    const costar = nm(one(pub)); // bạn diễn: người của công ty khác
+    const peer = nm(foe || one([...mates, ...pub]));
+    const elder = nm(one(pub.filter((r) => A().age(r) >= age + 4))), young = nm(one(s.artists.filter((x) => x !== a && A().age(x) < age && (x.joinDay || 0) > (a.joinDay || 0))));
+    const lover = Dr.partnerOf(a), wed = lover && Dr.bond(a, lover) === 'married';
+    const crush = age >= 18 && !lover ? U.shuffle(pub.filter((r) => A().canLove(a, r) && Math.abs(A().age(r) - age) <= 8)).map(nm) : [];
+    const real = mine.find((w) => w.kind === 'reality' && w.show && s.day - w.end <= 30);
+    const surv = mine.find((w) => w.kind === 'survival' && w.show && w.status === 'done' && s.day - w.end <= 60);
+    const gig = mine.find((w) => (w.kind === 'show' || w.kind === 'tour') && w.start <= s.day && s.day - w.end <= 20);
+    const absent = G.Memo && G.Memo.recent(a, 30, ['absent']).length;
+    const own = album && g && album.ref.id === g.id && g.status === 'debuted' ? g : a; // album của nhóm thì cả nhóm bị réo tên
+    // Tình cảm: chỉ người đủ 18 tuổi
+    if (lover) {
+      const seen = s.scandals.some((x) => x.type === 'dating' && x.ref.id === a.id), o = { other: G.Outsiders.alias(lover, a) };
+      const third = one(pub.filter((r) => r !== lover && A().age(r) >= 20)), three = Object.assign({ third: nm(third) }, o);
+      add(wed && third, 'affair', 1.2, three);
+      add(!wed && seen && third, 'cheat', 1, three);
+      add(wed, 'spouse', 2, o);
+      add(!wed && seen, 'breakup', 2, o);
+      add(!wed && seen, 'hidelove', 1.5, o);
+      add(!wed && age >= 22, 'secretwed', seen ? 1.5 : 0.5, o);
+    }
+    const set = film || shoot;
+    add(crush.length && set, 'costarlove', 4, { other: crush[0], work: set && set.film });
+    add(crush.length && (album || next), 'fakecouple', 1.6, { other: crush[0] });
+    add(crush.length, 'flirt', 1.2, { other: crush[0] });
+    add(crush.length && a.fans > 10000, 'thirdwheel', 0.8, { other: crush[0] });
+    add(crush.length > 1 && a.fans > 10000, 'triangle', 0.8, { other: crush[0], third: crush[1] });
+    add(age >= 20 && !wed, 'exlover', 0.9);
+    add(age >= 22 && !lover && a.fans > 10000, 'marriedlover', 0.6);
+    add(age >= 23 && !a.kid && a.fans > 8000, 'secretchild', 0.6);
+    add(age >= 20 && a.kid && s.day - a.kid.day > 30, 'support', 0.8);
+    // Vi phạm pháp luật: hiếm, chỉ người đủ 18 tuổi, mỗi lúc một vụ
+    if (age >= 18 && !G.Cases.open(a)) {
+      add(true, 'drunk', has('Hoạt bát', 'Nóng tính', 'Tinh nghịch') || a.stress > 60 ? 1.6 : 0.9);
+      add(age >= 20, 'harass', 0.7);
+      add(a.fans > 20000, 'tax', 1);
+      add(true, 'gamble', 0.7);
+      add(true, 'assault', has('Nóng tính') ? 2 : 0.6);
+      add(true, 'hitrun', 0.6);
+      add(a.fans > 15000, 'fraud', ad ? 1.6 : 0.6);
+      add(age >= 20, 'substance', 0.5);
+      add(a.account, 'defame', has('Thẳng thắn', 'Nóng tính') ? 1.6 : 0.8);
+      add(album || gig, 'copyright', 1.4);
+    }
+    add(age >= 18 && !lover, 'ideal', has('Thẳng thắn', 'Tự tin') ? 1.6 : 0.8);
+    // Đồng nghiệp
+    add(peer, 'coldpeer', foe ? 4 : has('Trầm tính', 'Nhút nhát') ? 1.6 : 0.8, { other: peer, truth: foe ? true : undefined });
+    add(costar && set, 'costar', has('Cầu toàn', 'Nóng tính') ? 3 : 1.5, { other: costar, work: set && set.film });
+    add(costar && set, 'billing', has('Tham vọng') ? 3 : 1.2, { other: costar, work: set && set.film });
+    add(peer && (album || next), 'stealidea', 1.2, { other: peer });
+    add(peer, 'backtalk', foe ? 3 : 0.8, { other: peer });
+    add(elder, 'senior', has('Nhút nhát', 'Mơ mộng') ? 1.8 : 1, { other: elder });
+    add(young, 'junior', has('Nóng tính', 'Tham vọng') ? 1.6 : 0.8, { other: young });
+    add(mates.length, 'debt', 0.7, { other: nm(one(mates)) });
+    add(peer && a.fans > 8000, 'seat', 1, { other: peer });
+    add(peer, 'snubparty', foe ? 2 : 0.9, { other: peer });
+    add(work, 'manager', a.stress > 60 || a.mood < 45 ? 2 : 0.8);
+    add(stage || album, 'dancer', 1.3);
+    add(other, 'compare', has('Tự tin', 'Tham vọng', 'Thẳng thắn') ? 1.8 : 0.7, { other });
+    // Sự nghiệp
+    add(s.day - (a.lastWorkDay ?? s.day) > 45, 'flop', 5);
+    add(a.fans > 25000, 'fee', 1);
+    add(absent, 'cancelshow', 6);
+    add(a.stress > 65, 'overwork', 3);
+    add(a.contract && a.contract.companyShare >= 0.6, 'split', 0.9);
+    add(album && album.self, 'ghostwriter', 3, { work: song });
+    add(album && (a.albumN || 0) > 1, 'newstyle', 1.6, { e: own, work: song });
+    add(shoot && a.career !== 'actor', 'leavemusic', 1.4, { work: shoot && shoot.film });
+    add(real, 'scripted', 3, { work: real && real.show });
+    add(surv, 'rigged', 4, { work: surv && surv.show });
+    add(gig, 'emptyseat', 1.6);
+    add(act === 'tour', 'wrongcity', 4);
+    add(ad, 'brandclash', 1.8, { work: ad && (G.Works.partner(ad.partnerId) || {}).name });
+    // Thái độ
+    add(cup, 'nothanks', 4);
+    add(true, 'interview', a.mood < 50 || has('Trầm tính', 'Thẳng thắn', 'Nóng tính') ? 1.8 : 0.6);
+    add(a.stress > 45 || has('Hơi lười'), 'sleepy', 1.8);
+    add(true, 'onphone', 0.9);
+    add(peer, 'eyeroll', has('Thẳng thắn', 'Nóng tính') ? 1.6 : 0.7, { other: peer });
+    add(a.fandom, 'giftbin', 1);
+    add(a.fandom, 'fanfavor', 1);
+    add(a.fans > 25000, 'ego', has('Tự tin', 'Cầu toàn', 'Tham vọng') ? 1.8 : 0.8);
+    add(age >= 20, 'smoke', 0.6);
+    add(a.account, 'complain', has('Tình cảm', 'Hơi lười') ? 1.6 : 0.8);
+    add(true, 'kidfrown', 0.7);
+    add(true, 'noseat', 0.7);
+    // Âm nhạc, sân khấu
+    add(stage || album, 'lipsync', stage ? 3 : 1, { truth: a.stats.vocal < 50 ? 0.7 : 0.15 });
+    add(stage, 'forget', a.stats.improv < 50 ? 4 : 1.5);
+    add(stage || work, 'costume', stage ? 2 : 0.6);
+    add(album, 'plagiar', 2.5, { e: own, work: song });
+    add(album && (album.chartBest || 99) <= 15, 'fakestream', 2.5, { e: own, work: song });
+    add(album, 'lyrics', 2, { e: own, work: song });
+    add(album && D.ALBUM_TYPES[album.type].price, 'price', 2, { e: own });
+    add(other, 'copycat', album ? 1.6 : 0.8, { other });
+    add(cup, 'award', 5);
+    // Phim ảnh, công việc
+    add(film, 'badact', a.stats.acting < 55 ? 5 : 1, film && { work: film.film });
+    add(shoot, 'role', 2, shoot && { work: shoot.film });
+    add(ad, 'badad', 2.5, ad && { work: (G.Works.partner(ad.partnerId) || {}).name });
+    add(work, 'late', has('Hơi lười', 'Mơ mộng') ? 4 : a.stress > 60 ? 2.5 : 1);
+    add(work, 'staff', has('Nóng tính', 'Cầu toàn') ? 3 : a.mood < 45 ? 2 : 0.5);
+    add(next, 'spoil', has('Hoạt bát', 'Tinh nghịch', 'Hài hước') ? 2.5 : 1, next && { work: next.kind === 'album' ? next.name : next.film });
+    // Mạng xã hội
+    add(a.account, 'oldpost', 1.2);
+    add(a.account && other, 'like', 1.6, { other });
+    add(a.account, 'altacc', 0.8);
+    add(a.account, 'swear', has('Nóng tính', 'Thẳng thắn', 'Tinh nghịch') || a.likes.includes('chơi game') ? 2 : 0.7);
+    add(a.account, 'editphoto', 1.4);
+    add(a.fandom && other, 'fanwar', 2, { other });
+    add(a.account, 'wipe', 0.9);
+    add(a.account, 'ghostpost', 0.9);
+    add(a.account && a.fans > 10000, 'complainfan', a.stress > 50 ? 2 : 0.8);
+    // Đời thường
+    add(a.fans > 10000, 'relative', 0.9);
+    add(a.fans > 25000 && a.account, 'luxury', 1.2);
+    add(album || next, 'fortune', 1.2);
+    add(age >= 18, 'latenight', has('Hoạt bát', 'Tinh nghịch') ? 1.6 : 0.8);
+    add(true, 'realage', 0.6);
+    add(true, 'height', 0.8);
+    add(gig || shoot || real, 'homestay', 1.3);
+    add(a.fans > 5000, 'fakebrand', 1);
+    add(true, 'classmate', 0.7);
+    add(G.Company.roomOf(a) !== undefined, 'neighbor', has('Hoạt bát', 'Tinh nghịch', 'Chăm chỉ') ? 2 : 1);
+    add(age >= 18, 'traffic', has('Nóng tính', 'Mơ mộng') ? 1.6 : 0.8);
+    add(true, 'litter', 0.8);
+    add(a.fans > 10000, 'queue', 1.1);
+    add(true, 'food', 1);
+    add(a.fans > 20000, 'charity', 0.9);
+    add(true, 'pet', 0.6);
+    add(a.fans > 15000, 'nepo', 1);
+    add(age < 22, 'grades', 1.2);
+    add(a.contract && a.contract.endDay - s.day < 200, 'leave', 2.5, { agency: ag });
+    add(a.fans > 40000, 'crowd', 1.5);
+    // Chuyện của nhóm: vụ việc tính cho cả nhóm
+    const ms = g && g.status === 'debuted' ? F().members(g) : [];
+    if (ms.length > 1) {
+      const least = ms.slice().sort((x, y) => x.fans - y.fans)[0];
+      const top = ms.slice().sort((x, y) => y.fans - x.fans)[0], any = A().name(U.pick(ms));
+      add(true, 'favor', 1.6, { e: g, other: A().name(least) });
+      add(true, 'center', 1.3, { e: g, other: A().name(top) });
+      add(true, 'leaderrow', 1, { e: g, other: any });
+      add(ms.length > 2, 'groupchat', 0.9, { e: g, other: A().name(least) });
+      add(ms.length > 2 && s.works.some((w) => w.status === 'active' && w.artistIds.length === 1 && w.artistIds[0] === top.id), 'solofirst', 2.5, { e: g, other: A().name(top) });
+      add(stage || album, 'matching', 1.5, { e: g, other: any });
+      add(s.day - (g.lastWorkDay || 0) > 45, 'disband', 2.5, { e: g });
+    }
+    return out;
+  };
+  Dr.had = (e, type) => G.state.scandals.some((x) => x.type === type && x.ref.id === e.id && G.state.day - x.day < (D.SCANDALS[type].legal ? 3 : 1) * D.SCANDAL_REPEAT);
+  /* Mỗi tối: có thể nảy ra một vụ ồn ào hợp hoàn cảnh của nghệ sĩ. Trả về scandal hoặc null */
+  Dr.brew = function (a) {
+    const s = G.state;
+    const last = s.scandals[0];
+    if (last && s.day - last.day < D.SCANDAL_GAP || a.recovery && a.recovery.ban) return null;
+    const recent = new Set(s.scandals.slice(0, 5).map((x) => x.type));
+    const list = Dr.causes(a).filter(([type, , o]) => {
+      const e = o.e || a;
+      return !recent.has(type) && !Dr.had(e, type);
+    });
+    // Chọn mảng trước (mảng vừa có tin thì hiếm hơn), rồi mới chọn vụ trong mảng đó
+    const catOf = (x) => D.SCANDALS[x[0] || x.type].cat;
+    const lately = s.scandals.slice(0, 3).map(catOf);
+    const draw = (arr, w) => { let r = Math.random() * arr.reduce((t, x) => t + w(x), 0); return arr.find((x) => (r -= w(x)) < 0); };
+    const cat = draw([...new Set(list.map(catOf))], (c) => D.SCANDAL_CATS[c].w * (lately.includes(c) ? 0.35 : 1));
+    const hit = cat && draw(list.filter((x) => catOf(x) === cat), (x) => x[1]);
+    return hit ? Dr.scandal(hit[2].e || a, hit[0], hit[2]) : null;
   };
 
   Dr.prCost = (sc, opt) => (opt.perSev ? opt.cost * sc.sev : opt.cost);
@@ -213,14 +417,16 @@
       // Tài khoản cá nhân: tự đăng bài, fan tăng nhanh hơn, dễ lỡ lời
       if (a.account && (a.publicized || a.status === 'debuted') && !a.hospital) {
         if (!G.Social.postedToday(a) && U.chance(0.25)) G.Social.post(a, a.status === 'debuted' && U.chance(0.2) ? 'thanks' : 'daily', '', { auto: true });
-        const slip = a.stats.improv < 40 ? 0.006 : a.stats.improv < 60 ? 0.003 : 0.0012;
-        if (U.chance(slip)) Dr.scandal(a, 'slip');
+        const slip = a.stats.improv < 40 ? 0.0016 : a.stats.improv < 60 ? 0.0009 : 0.0004;
+        if (U.chance(slip) && !Dr.had(a, 'slip')) Dr.scandal(a, 'slip');
       }
       // Tin đồn dao kéo / thái độ
       if (a.status === 'debuted' || a.publicized) {
         if (a.hadSurgery && U.chance(0.006)) Dr.scandal(a, 'surgery');
         else if (a.stats.visual >= 75 && U.chance(0.0008)) Dr.scandal(a, 'surgery');
         if (a.status === 'debuted' && a.mood < 30 && U.chance(0.002)) Dr.scandal(a, 'attitude');
+        // Các vụ khác nảy sinh theo hoàn cảnh: vừa ra album, vừa đóng phim, tính cách, chỗ ở…
+        if (a.status === 'debuted' && !a.hospital && U.chance(D.SCANDAL_DAILY * (a.account ? 1 : 0.6) * (a.fans < 5000 ? 0.6 : a.fans > 100000 ? 1.25 : 1))) Dr.brew(a);
       }
     });
     // Quan hệ trong nội bộ & với nghệ sĩ công ty khác
@@ -254,7 +460,11 @@
           s.eventQueue.push({ type: 'dating', artistId: x.id, otherId: y.id, critical: true });
         }
         // Nghệ sĩ đã ra mắt: có thể bị chụp lén
-        if (x.status === 'debuted' && U.chance((x.account ? 0.008 : 0.005) * (x.warned ? 0.6 : 1))) Dr.scandal(x, 'dating', { other: A().name(y) });
+        if (x.status === 'debuted' && U.chance((x.account ? 0.008 : 0.005) * (x.warned ? 0.6 : 1) * (Dr.had(x, 'dating') ? 0.5 : 1))) {
+          // Tin hẹn hò đã lộ rồi thì lần sau là chuyện khác: chia tay, giấu fan, cưới bí mật
+          const kind = Dr.had(x, 'dating') ? U.pick(['breakup', 'hidelove', 'secretwed'].filter((k) => !Dr.had(x, k) && (k !== 'secretwed' || A().age(x) >= 22))) : 'dating';
+          if (kind) Dr.scandal(x, kind, { other: G.Outsiders.alias(y, x) });
+        }
       });
       return;
     }

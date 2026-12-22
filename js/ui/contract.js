@@ -19,7 +19,7 @@
   /* Chữ ký sẵn: hai chữ cuối của tên, tên dài thì nhỏ lại để luôn nằm trên một dòng */
   function sign(name, deg) {
     const t = name.split(' ').slice(-2).join(' ');
-    return `<span class="contract-name whitespace-nowrap text-[#1F3A8A]" style="font-size:${Math.min(38, Math.round(300 / t.length))}px;transform:rotate(${deg}deg)">${U.esc(t)}</span>`;
+    return `<span class="contract-sign" style="font-size:${Math.min(40, Math.round(340 / t.length))}px;transform:rotate(${deg}deg)">${U.esc(t)}</span>`;
   }
   function paper(a, c, editable) {
     const s = G.state;
@@ -42,7 +42,7 @@
       ? `<input class="rounded border-b-2 border-ink bg-[#FFF7DA] px-1 contract-name" data-stage maxlength="20" value="${U.esc(a.stageName)}" placeholder="${U.esc(a.realName)}" aria-label="Nghệ danh" />`
       : `<b class="contract-name">${U.esc(A().name(a))}</b>`;
     return `
-      <div class="contract-paper rounded-md border-2 border-[#C9B89A] px-4 py-4 shadow-inner">
+      <div class="contract-paper contract-doc rounded-md border-2 border-[#C9B89A] px-4 py-4 shadow-inner">
         <div class="text-center">
           <p class="text-[12px] font-bold uppercase">Công ty ${U.esc(s.ceo.companyName)}</p>
           <p class="-mt-1 text-[11px]">―――――――――</p>
@@ -213,7 +213,7 @@
     const no = `${String(o.no).padStart(3, '0')}/${U.dateParts(o.day).y}/HĐDV-${abbr(p.name)}`;
     const days = o.end > o.start ? `từ ${U.fmtDate(o.start)} đến ${U.fmtDate(o.end)} (${o.days} ngày)` : `ngày ${U.fmtDate(o.start)}`;
     return `
-      <div class="contract-paper rounded-md border-2 border-[#C9B89A] px-4 py-4 shadow-inner">
+      <div class="contract-paper contract-doc rounded-md border-2 border-[#C9B89A] px-4 py-4 shadow-inner">
         <div class="text-center">
           <p class="text-[12px] font-bold uppercase">${U.esc(p.name)} × ${U.esc(G.state.ceo.companyName)}</p>
           <p class="-mt-1 text-[11px]">―――――――――</p>
@@ -287,7 +287,7 @@
     if (!w.contract) return;
     const a = A().byId(w.artistIds[0]);
     const offer = { artistId: w.artistIds[0], partnerId: w.partnerId, title: w.dealTitle || w.title, days: w.end - w.start + 1, start: w.start, end: w.end, pay: w.pay, rep_name: w.contract.repName, no: w.contract.no, day: w.contract.day };
-    const sig = w.contract.signature ? `<img src="${w.contract.signature}" alt="Chữ ký Bên B" class="mx-auto h-[80px] w-full object-contain" style="image-rendering:auto" />` : '<p class="flex h-[80px] items-center justify-center font-sign text-[34px] text-[#1F3A8A]">(đã ký)</p>';
+    const sig = w.contract.signature ? `<img src="${w.contract.signature}" alt="Chữ ký Bên B" class="mx-auto h-[80px] w-full object-contain" style="image-rendering:auto" />` : '<p class="flex h-[80px] items-center justify-center contract-sign text-[34px]">(đã ký)</p>';
     const body = U.el(`<div>${dealPaper(offer, true, sig)}</div>`);
     UI.modal({ title: `📜 Hợp đồng – ${U.esc(a ? A().name(a) : '')}`, body, className: 'modal-paper' });
   };
@@ -299,7 +299,7 @@
     const slot = body.querySelector('[data-signslot]');
     slot.innerHTML = a.contract.signature
       ? `<img src="${a.contract.signature}" alt="Chữ ký Bên A" class="mx-auto h-[80px] w-full object-contain" style="image-rendering:auto" />`
-      : '<p class="h-[80px]">(đã ký)</p>';
+      : '<p class="contract-sign flex h-[80px] items-center justify-center text-[34px]">(đã ký)</p>';
     UI.modal({ title: `📜 Hợp đồng – ${U.esc(A().name(a))}`, body, className: 'modal-paper' });
   };
 })();
