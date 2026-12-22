@@ -9,15 +9,21 @@
 
 /* Font Google (giấy phép OFL), nhúng sẵn phần chữ Latinh + tiếng Việt để tải nhanh và chơi được khi mất mạng. */
 @font-face {
-  font-family: "Playpen Sans";
-  src: url("../assets/fonts/PlaypenSans-vi.woff2") format("woff2");
+  font-family: "Shantell Sans";
+  src: url("../assets/fonts/ShantellSans-vi.woff2") format("woff2");
   font-weight: 400 800;
   font-display: swap;
-  size-adjust: 92%;
+  size-adjust: 93%;
 }
 @font-face {
-  font-family: "Meow Script";
-  src: url("../assets/fonts/MeowScript-vi.woff2") format("woff2");
+  font-family: "Playwrite DE Grund";
+  src: url("../assets/fonts/PlaywriteDEGrund-vi.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Pinyon Script";
+  src: url("../assets/fonts/PinyonScript-vi.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -541,9 +547,14 @@
   .game-shell .studio > :nth-child(2) { margin-top: 0; }
 }
 
-/* Tên người và tên công ty trong hợp đồng: nét viết tay, phóng lớn vì chữ thường của font này nhỏ */
-.contract-name { font-family: "Meow Script", cursive; font-size: 1.6em; font-weight: 400; line-height: 1; word-spacing: .12em; -webkit-text-stroke: .35px currentColor; }
+/* Hợp đồng: cả văn bản dùng Playwrite DE Grund. Font chỉ có một độ đậm (400) nên chữ đậm được tô thêm viền cho dày nét */
+.contract-doc, .contract-doc :is(select, input) { font-family: "Playwrite DE Grund", "Shantell Sans", cursive; }
+.contract-doc { font-size: 11px; line-height: 2.1; }
+.contract-doc :is(b, .font-bold) { font-weight: 400; -webkit-text-stroke: .035em currentColor; }
+.contract-doc .contract-name { -webkit-text-stroke: .065em currentColor; }
+.contract-doc :is(select, input) { font-size: 11px; line-height: 1.7; }
 input.contract-name { width: 9.5rem; }
+.contract-sign { font-family: "Pinyon Script", cursive; line-height: 1.2; white-space: nowrap; color: #1F3A8A; }
 /* Nội dung app Tin nhắn */
 .msg-font { font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: -.02em; }
 @media (max-width: 380px) {

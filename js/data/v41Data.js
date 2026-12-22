@@ -37,7 +37,6 @@
   /* ---------------- Nhóm dự án T11 ---------------- */
   D.PROJECT_GROUP_DAYS = 180;
   D.PROJECT_GROUP_NAME = 'T11'; // tên nhóm dự án; các mùa sau là "T11 - 2", "T11 - 3"…
-  D.PROJECT_GROUP_ALBUMS = ['Mảnh Ghép Đầu Tiên', 'Mười Một Mùa Hè', 'Hành Tinh Mới', 'Hẹn Gặp Lại Nhé', 'Ánh Sáng Cuối Đường', 'Chúng Ta Của Hôm Nay', 'Một Giấc Mơ Chung', 'Bản Tình Ca Tạm Biệt'];
   D.PROJECT_GROUP = {
     weeklyFans: [900, 2200],  // fan tăng đều mỗi tuần cho thành viên công ty bạn
     weeklyRep: 1,

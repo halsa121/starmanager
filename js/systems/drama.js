@@ -64,23 +64,32 @@
   };
 
   /* ================= SCANDAL ================= */
-  const fillT = (t, o) => t.replace(/\{name\}/g, o.name || '').replace(/\{other\}/g, o.other || 'một người giấu tên').replace(/\{agency\}/g, o.agency || 'đối thủ').replace(/\{company\}/g, G.state.ceo.companyName);
+  const fillT = (t, o) => t.replace(/\{name\}/g, o.name || '').replace(/\{other\}/g, o.other || 'một người giấu tên').replace(/\{agency\}/g, o.agency || 'đối thủ').replace(/\{work\}/g, o.work || 'sản phẩm mới').replace(/\{company\}/g, G.state.ceo.companyName);
   Dr.active = (e) => G.state.scandals.filter((x) => x.ref.id === e.id && !x.resolved);
   Dr.serious = (a) => G.state.scandals.some((x) => !x.resolved && x.sev >= 2 && (x.ref.id === a.id || (x.members || []).includes(a.id)));
   Dr.defense = (e) => (e.fandom ? U.clamp((e.fandom.loyalty - 35) / 100, 0, 0.55) : 0);
 
-  /* Tạo scandal cho nghệ sĩ hoặc nhóm. o: { other, agency, sev } */
+  /* Chọn câu chưa xuất hiện gần đây để không lặp lại */
+  const fresh = (list, o, key) => {
+    const seen = new Set(G.state.scandals.slice(0, 15).map((x) => x[key]));
+    const all = list.map((t) => fillT(t, o));
+    return U.pick(all.filter((t) => !seen.has(t))) || U.pick(all);
+  };
+
+  /* Tạo scandal cho nghệ sĩ hoặc nhóm. o: { other, agency, work, sev, truth } */
   Dr.scandal = function (e, type, o = {}) {
     const s = G.state;
     const T = D.SCANDALS[type];
     if (!e || !T || Dr.active(e).some((x) => x.type === type)) return null;
     const name = F().name(e);
-    let truth = T.truth;
+    let truth = o.truth ?? T.truth;
     if (truth === null) truth = type === 'surgery' ? !!(F().members(e).some((m) => m.hadSurgery)) : U.chance(0.5);
+    if (typeof truth === 'number') truth = U.chance(truth);
     const sev = U.clamp(o.sev || T.sev, 1, 3);
+    const txt = { name, other: o.other, agency: o.agency, work: o.work };
     const sc = {
       id: U.uid('sc'), type, ref: F().ref(e), members: F().members(e).map((m) => m.id), sev, truth, day: s.day,
-      title: fillT(U.pick(T.titles), { name, other: o.other, agency: o.agency }), body: fillT(U.pick(T.bodies), { name, other: o.other, agency: o.agency }),
+      title: fresh(T.titles, txt, 'title'), body: fresh(T.bodies, txt, 'body'),
       resolved: false, until: s.day + 12 * sev, response: null, other: o.other || null, agency: o.agency || null,
     };
     // Thiệt hại ban đầu: fan thường & fan trung thành thấp rời đi, một phần quay sang anti; fandom mạnh thì đỡ đòn
@@ -100,13 +109,13 @@
     if (s.scandals.length > 40) s.scandals.length = 40;
     // Tin nóng nhất báo sáng + trang Hóng Biến
     G.Social.news({ title: sc.title, body: sc.body, heat: 92 + sev * 2, tag: 'Scandal', ref: sc.ref, force: true });
-    Dr.gossipPost(U.pick(D.HONGBIEN.scandal).replace('{title}', sc.title), e);
+    Dr.gossipPost(U.pick(D.HONGBIEN.scandal).replace('{title}', () => sc.title), e, (T.cmts || []).map((c) => fillT(c, txt)));
     s.eventQueue.push({ type: 'scandal', scandalId: sc.id, critical: true });
     return sc;
   };
 
   /* Trang Hóng Biến đăng bài, bình luận chia phe: fandom trung thành bênh vực */
-  Dr.gossipPost = function (text, e) {
+  Dr.gossipPost = function (text, e, own = []) {
     const s = G.state;
     const reach = e ? e.fans + e.anti * 3 + 3000 : 4000;
     const likes = Math.round(reach * U.rf(0.05, 0.12));
@@ -115,7 +124,8 @@
       const loyal = F().loyalty(e);
       const nDef = e.fandom ? (loyal >= 60 ? 3 : loyal >= 40 ? 2 : 1) : 0;
       U.pickN(D.DEFEND_COMMENTS, nDef).forEach((c) => cmts.push(G.Comments.make(G.Social.fill(c, e), `${e.fandom ? e.fandom.name.toLowerCase().replace(/\s+/g, '_') : 'fan'}_${U.ri(100, 999)}`, { def: true })));
-      U.pickN(D.ATTACK_COMMENTS, 4 - Math.min(3, nDef)).forEach((c) => cmts.push(G.Comments.make(c, `nguoi_qua_duong${U.ri(10, 99)}`, { atk: true })));
+      own.forEach((c) => cmts.push(G.Comments.make(c, `hong_chuyen${U.ri(10, 99)}`)));
+      U.pickN(D.ATTACK_COMMENTS, 4 - Math.min(3, nDef) - (own.length ? 1 : 0)).forEach((c) => cmts.push(G.Comments.make(c, `nguoi_qua_duong${U.ri(10, 99)}`, { atk: true })));
       G.Comments.threads(e, cmts);
     }
     s.posts.unshift({ id: U.uid('p'), ref: { type: 'page', id: 'hongbien' }, type: 'gossip', text, day: s.day, minute: s.minute, target: { likes, shares: Math.round(likes * 0.2), comments: Math.round(likes * 0.15) }, speed: 3, cmts: U.shuffle(cmts), about: e ? F().ref(e) : null });
@@ -126,6 +136,88 @@
     const likes = Math.round((a.fanCore * 0.6 + a.fanCasual * 0.03) * U.rf(0.8, 1.3) + 30);
     s.posts.unshift({ id: U.uid('p'), ref: { type: 'page', id: 'fansite' }, type: 'fansite', text: U.pick(D.FANSITE.preview).replace(/\{name\}/g, A().name(a)).replace(/\{film\}/g, film), day: s.day, minute: s.minute, target: { likes, shares: Math.round(likes * 0.15), comments: Math.round(likes * 0.05) }, speed: 2, cmts: U.pickN(D.COMMENTS.mid, 2).map((c) => G.Comments.make(G.Social.fill(c, a))), about: { type: 'artist', id: a.id } });
     if (s.posts.length > 120) s.posts.length = 120;
+  };
+
+  /* ---- Nguyên do của từng vụ: [loại, trọng số, thông tin thêm]. Chỉ kể ra những vụ hợp hoàn cảnh hiện tại ---- */
+  Dr.causes = function (a) {
+    const s = G.state, out = [];
+    const add = (when, type, w, o) => { if (when) out.push([type, w, o || {}]); };
+    const has = (...ps) => a.personality.some((p) => ps.includes(p));
+    const age = A().age(a), g = a.groupId && G.Company.group(a.groupId);
+    const act = G.Schedule.todayActivity(a), work = act && D.ACTIVITIES[act] && D.ACTIVITIES[act].work;
+    const stage = act === 'perform' || act === 'tour';
+    const mine = s.works.filter((w) => w.artistIds.includes(a.id) && w.status !== 'cancelled');
+    const album = mine.find((w) => w.kind === 'album' && w.sales && s.day - w.sales.start <= 45);
+    const next = mine.find((w) => w.status === 'active' && (w.kind === 'album' || w.kind === 'acting' && w.film));
+    const film = mine.find((w) => w.kind === 'acting' && w.film && w.status === 'done' && s.day - w.end <= 45);
+    const shoot = mine.find((w) => w.kind === 'acting' && w.film && w.status === 'active');
+    const ad = mine.find((w) => w.kind === 'job' && w.partnerId && w.status === 'done' && s.day - w.end <= 30);
+    const cup = (a.trophies || []).some((t) => t.day !== undefined && s.day - t.day <= 30);
+    const peers = (s.rivalArtists || []).filter((r) => G.Rivals.isPublic(r) && r.gender === a.gender);
+    const other = peers.length ? A().name(U.pick(peers)) : null;
+    const ag = s.rivals && s.rivals.length ? U.pick(s.rivals).name : null;
+    const song = album && G.Songs.lead(album);
+    const own = album && g && album.ref.id === g.id && g.status === 'debuted' ? g : a; // album của nhóm thì cả nhóm bị réo tên
+    // Âm nhạc, sân khấu
+    add(stage || album, 'lipsync', stage ? 3 : 1, { truth: a.stats.vocal < 50 ? 0.7 : 0.15 });
+    add(stage, 'forget', a.stats.improv < 50 ? 4 : 1.5);
+    add(stage || work, 'costume', stage ? 2 : 0.6);
+    add(album, 'plagiar', 2.5, { e: own, work: song });
+    add(album && (album.chartBest || 99) <= 15, 'fakestream', 2.5, { e: own, work: song });
+    add(album, 'lyrics', 2, { e: own, work: song });
+    add(album && D.ALBUM_TYPES[album.type].price, 'price', 2, { e: own });
+    add(other, 'copycat', album ? 1.6 : 0.8, { other });
+    add(cup, 'award', 5);
+    // Phim ảnh, công việc
+    add(film, 'badact', a.stats.acting < 55 ? 5 : 1, film && { work: film.film });
+    add(shoot, 'role', 2, shoot && { work: shoot.film });
+    add(ad, 'badad', 2.5, ad && { work: (G.Works.partner(ad.partnerId) || {}).name });
+    add(work, 'late', has('Hơi lười', 'Mơ mộng') ? 4 : a.stress > 60 ? 2.5 : 1);
+    add(work, 'staff', has('Nóng tính', 'Cầu toàn') ? 3 : a.mood < 45 ? 2 : 0.5);
+    add(next, 'spoil', has('Hoạt bát', 'Tinh nghịch', 'Hài hước') ? 2.5 : 1, next && { work: next.kind === 'album' ? next.name : next.film });
+    // Mạng xã hội
+    add(a.account, 'oldpost', 1.2);
+    add(a.account && other, 'like', 1.6, { other });
+    add(a.account, 'altacc', 0.8);
+    add(a.account, 'swear', has('Nóng tính', 'Thẳng thắn', 'Tinh nghịch') || a.likes.includes('chơi game') ? 2 : 0.7);
+    add(a.account, 'editphoto', 1.4);
+    add(a.fandom && other, 'fanwar', 2, { other });
+    // Đời thường
+    add(a.fans > 5000, 'fakebrand', 1);
+    add(true, 'classmate', 0.7);
+    add(G.Company.roomOf(a) !== undefined, 'neighbor', has('Hoạt bát', 'Tinh nghịch', 'Chăm chỉ') ? 2 : 1);
+    add(age >= 18, 'traffic', has('Nóng tính', 'Mơ mộng') ? 1.6 : 0.8);
+    add(true, 'litter', 0.8);
+    add(a.fans > 10000, 'queue', 1.1);
+    add(true, 'food', 1);
+    add(a.fans > 20000, 'charity', 0.9);
+    add(true, 'pet', 0.6);
+    add(a.fans > 15000, 'nepo', 1);
+    add(age < 22, 'grades', 1.2);
+    add(a.contract && a.contract.endDay - s.day < 200, 'leave', 2.5, { agency: ag });
+    add(a.fans > 40000, 'crowd', 1.5);
+    // Chuyện của nhóm: vụ việc tính cho cả nhóm
+    const ms = g && g.status === 'debuted' ? F().members(g) : [];
+    if (ms.length > 1) {
+      const least = ms.slice().sort((x, y) => x.fans - y.fans)[0];
+      add(true, 'favor', 1.6, { e: g, other: A().name(least) });
+      add(s.day - (g.lastWorkDay || 0) > 45, 'disband', 2.5, { e: g });
+    }
+    return out;
+  };
+  /* Mỗi tối: có thể nảy ra một vụ ồn ào hợp hoàn cảnh của nghệ sĩ. Trả về scandal hoặc null */
+  Dr.brew = function (a) {
+    const s = G.state;
+    const last = s.scandals[0];
+    if (last && s.day - last.day < D.SCANDAL_GAP) return null;
+    const recent = new Set(s.scandals.slice(0, 5).map((x) => x.type));
+    const list = Dr.causes(a).filter(([type, , o]) => {
+      const e = o.e || a;
+      return !recent.has(type) && !s.scandals.some((x) => x.type === type && x.ref.id === e.id && s.day - x.day < D.SCANDAL_REPEAT);
+    });
+    let r = Math.random() * list.reduce((t, x) => t + x[1], 0);
+    const hit = list.find((x) => (r -= x[1]) < 0);
+    return hit ? Dr.scandal(hit[2].e || a, hit[0], hit[2]) : null;
   };
 
   Dr.prCost = (sc, opt) => (opt.perSev ? opt.cost * sc.sev : opt.cost);
@@ -213,7 +305,7 @@
       // Tài khoản cá nhân: tự đăng bài, fan tăng nhanh hơn, dễ lỡ lời
       if (a.account && (a.publicized || a.status === 'debuted') && !a.hospital) {
         if (!G.Social.postedToday(a) && U.chance(0.25)) G.Social.post(a, a.status === 'debuted' && U.chance(0.2) ? 'thanks' : 'daily', '', { auto: true });
-        const slip = a.stats.improv < 40 ? 0.006 : a.stats.improv < 60 ? 0.003 : 0.0012;
+        const slip = a.stats.improv < 40 ? 0.0016 : a.stats.improv < 60 ? 0.0009 : 0.0004;
         if (U.chance(slip)) Dr.scandal(a, 'slip');
       }
       // Tin đồn dao kéo / thái độ
@@ -221,6 +313,8 @@
         if (a.hadSurgery && U.chance(0.006)) Dr.scandal(a, 'surgery');
         else if (a.stats.visual >= 75 && U.chance(0.0008)) Dr.scandal(a, 'surgery');
         if (a.status === 'debuted' && a.mood < 30 && U.chance(0.002)) Dr.scandal(a, 'attitude');
+        // Các vụ khác nảy sinh theo hoàn cảnh: vừa ra album, vừa đóng phim, tính cách, chỗ ở…
+        if (a.status === 'debuted' && !a.hospital && U.chance(D.SCANDAL_DAILY * (a.account ? 1 : 0.6) * (a.fans < 5000 ? 0.6 : a.fans > 100000 ? 1.25 : 1))) Dr.brew(a);
       }
     });
     // Quan hệ trong nội bộ & với nghệ sĩ công ty khác

@@ -120,11 +120,10 @@
     const s = G.state;
     s.chartSongs = (s.chartSongs || []).filter((x) => x.until > s.day && G.Rivals.artist(x.id));
     const pool = s.rivalArtists.filter((r) => G.Rivals.isPublic(r) && r.fans > 3000 && !s.chartSongs.some((x) => x.id === r.id));
-    const used = new Set(s.chartSongs.map((x) => x.title));
+    const used = G.Songs.used();
     U.shuffle(pool.slice()).slice(0, Math.max(0, 14 - s.chartSongs.length)).forEach((r) => {
-      const title = U.pick(D.CHART_RIVAL_SONGS.filter((t) => !used.has(t))) || U.pick(D.CHART_RIVAL_SONGS);
-      used.add(title);
-      s.chartSongs.push({ id: r.id, title, genre: U.pick(D.GENRE_KEYS), base: Math.round((r.fans * U.rf(2.2, 5.5) + 20000) * (0.6 + r.stats.vocal / 130)), from: s.day, until: s.day + U.ri(28, 84) });
+      const genre = U.pick(D.GENRE_KEYS), title = G.Songs.song(genre, used);
+      s.chartSongs.push({ id: r.id, title, genre, base: Math.round((r.fans * U.rf(2.2, 5.5) + 20000) * (0.6 + r.stats.vocal / 130)), from: s.day, until: s.day + U.ri(28, 84) });
     });
     return s.chartSongs;
   }
@@ -133,7 +132,7 @@
     const s = G.state, rows = [], ph = Math.floor(s.day);
     Dg.playing().forEach((w) => {
       const e = F().entity(w.ref), sp = w.plat || Dg.split(w.genre), wk = w.sales.plan[w.sales.weeks.length];
-      if (e) rows.push({ mine: true, work: w, title: w.name || w.title, name: F().name(e), e, n: Math.round(wk.streams * sp[key]) });
+      if (e) rows.push({ mine: true, work: w, title: G.Songs.lead(w), name: F().name(e), e, n: Math.round(wk.streams * sp[key]) });
     });
     const tr = Tr.def('music');
     rivalSongs().forEach((x) => {
@@ -269,7 +268,7 @@
     const start = G.Schedule.firstFree([a.id], k.days, s.day + 3);
     if (start === null) return { ok: false, msg: 'Lịch của nghệ sĩ kín quá.' };
     G.spend(k.cost, `${k.name} cùng ${A().name(r)}`);
-    const title = U.pick(D.COLLAB_TITLES);
+    const title = G.Songs.duet();
     const w = W.create({ kind: 'xcollab', type: kind, title: `${k.name} "${title}" cùng ${A().name(r)}`, name: title, ref: F().ref(a), artistIds: [a.id], otherId: r.id, agency: ag ? ag.name : '', start, end: start + k.days - 1, cost: k.cost });
     let d = start;
     k.acts.forEach(([act, n]) => { G.Schedule.addWork(a.id, act, d, d + n - 1, w.id); d += n; });

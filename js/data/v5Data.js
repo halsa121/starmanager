@@ -139,10 +139,6 @@
     '📊 {n} lượt nghe và chưa dừng lại! "{album}" của {name} đang làm rất tốt trên bảng nhạc số.',
   ];
   D.CHART_TOP_TPL = ['📊 Bảng xếp hạng tuần của {plat}: "{album}" của {name} đứng hạng {rank}.', '📊 {plat} tuần này gọi tên {name}: "{album}" ở hạng {rank}!'];
-  D.CHART_RIVAL_SONGS = [
-    'Đêm Nay Không Ngủ', 'Người Lạ Trong Gương', 'Mưa Trên Phố Cũ', 'Chạm', 'Bật Đèn Lên', 'Không Cần Lời Hứa', 'Kẹo Bạc Hà', 'Lướt Sóng', 'Hẹn Nhau Ở Trạm Cuối', 'Tín Hiệu', 'Mặt Trăng Nhỏ', 'Giấy Gói Quà',
-    'Ngược Chiều Gió', 'Nói Khẽ Thôi', 'Bay Qua Thành Phố', 'Chuyến Tàu Cuối', 'Áo Mưa Vàng', 'Gõ Cửa Tim Anh', 'Gõ Cửa Tim Em', 'Ngày Nắng Thứ Hai', 'Tầng Mười Bảy', 'Bụi Sao', 'Đừng Quay Lại', 'Vẽ Lại Ước Mơ',
-  ];
   D.PHOTO_TEASER_TPL = [
     '📸 Bật mí {work}: gương mặt mới của {name} đã lộ diện! Mọi người thấy sao?', '📸 Ảnh teaser {work} của {name} đây rồi. Còn {days} ngày nữa thôi!', '📸 {name} thay đổi hẳn rồi! Ảnh concept cho {work}, xem kỹ kẻo lỡ chi tiết nha.',
     '📸 Một chút hé lộ về {work}. Đố mọi người đoán được chủ đề lần này của {name}!', '📸 Đêm nay lên hình: concept {work} của {name}. Lưu về làm hình nền thôi nào!',
@@ -329,7 +325,6 @@
     mega: { name: 'Đại nhạc hội chung', icon: '🏟️', cost: 700 * TR, days: 10, acts: [['rehearse', 8], ['perform', 2]], fans: 2.8, rev: 5.5, rep: 7, minFans: 60000, desc: 'Hai công ty chung một sân khấu lớn, hai đêm liền' },
   };
   D.COLLAB_GAP = 60;
-  D.COLLAB_TITLES = ['Hai Đầu Thành Phố', 'Cùng Một Nhịp', 'Nửa Bài Hát', 'Gặp Nhau Giữa Đường', 'Đôi Ta Và Mưa', 'Chung Một Bầu Trời', 'Alo, Bạn Ơi', 'Vệ Tinh', 'Hát Cho Nhau', 'Ngoài Kia Có Bạn'];
   D.COLLAB_NEWS = {
     announce: ['⚡ {name} ({company}) và {other} ({agency}) bắt tay nhau trong dự án {kind}! Fan hai nhà đứng ngồi không yên.', '⚡ Chính thức: {name} × {other}, {kind} đầu tiên giữa {company} và {agency}.'],
     done: ['⚡ {kind} "{title}" của {name} và {other} lên sóng, từ khóa lên xu hướng chỉ sau một giờ!', '⚡ Fan hai nhà cùng hát theo "{title}": {name} và {other} ăn ý không ngờ.'],
