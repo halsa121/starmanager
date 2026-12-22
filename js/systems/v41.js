@@ -1,4 +1,4 @@
-/* V4.1: nhóm dự án Top 11, thông báo ngày đầu lịch trình, theo dõi vòng thi show sống còn */
+/* V4.1: nhóm dự án T11 (Top 11), thông báo ngày đầu lịch trình, theo dõi vòng thi show sống còn */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D;
@@ -7,7 +7,7 @@
   const fill = (t, o = {}) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o[k] !== undefined ? o[k] : m));
 
   /* Hoạt động "nhóm dự án": vắng mặt khỏi công ty, không vào phòng tập */
-  D.ACTIVITIES.projectgroup = { name: 'Hoạt động nhóm dự án Top 11', short: 'Nhóm dự án', stat: 'dance', room: null, drain: 0, color: '#FFD9A8', icon: '★', work: true };
+  D.ACTIVITIES.projectgroup = { name: 'Hoạt động nhóm dự án T11', short: 'Nhóm dự án', stat: 'dance', room: null, drain: 0, color: '#FFD9A8', icon: '★', work: true };
   if (D.AWARD_FILLERS) D.AWARD_FILLERS.groups = ['Nhóm Ngân Hà', 'Ban nhạc Gió Mùa', 'MOONLIGHT', 'Đội Hình Bình Minh', 'Nhóm Sóng Xanh', 'STARDUST', 'Ban nhạc Mùa Thu', 'Nhóm Cánh Diều'];
   // Hạng mục "Nhóm nhạc xuất sắc" ở giải Làn Sóng Trẻ
   const youth = (D.AWARDS || []).find((x) => x.key === 'youth');
@@ -15,24 +15,23 @@
   if (D.AWARD_REQ) D.AWARD_REQ.groupBest = { text: 'Nhóm nhạc từ 30.000 fan, danh tiếng từ 40, có album trong năm', ok: (e, x) => F().isGroup(e) && e.fans >= 30000 && e.reputation >= 40 && x.albumQ > 0 };
 
   const PG = (G.ProjectGroup = {});
-  /* Tên nhóm theo thứ tự mùa: T11, T11 mùa 2, T11 mùa 3… */
-  PG.nameFor = (i) => (i === 0 ? D.PROJECT_GROUP_NAME : `${D.PROJECT_GROUP_NAME} mùa ${i + 1}`);
+  /* Tên nhóm theo thứ tự mùa: T11, T11 - 2, T11 - 3… */
+  PG.nameFor = (i) => (i === 0 ? D.PROJECT_GROUP_NAME : `${D.PROJECT_GROUP_NAME} - ${i + 1}`);
   PG.list = () => {
     const s = G.state;
     s.projectGroups = s.projectGroups || [];
-    // Bản lưu cũ: đổi tên các nhóm đã có sang T11
-    if (s.projectGroups.length && !s.pgNamedT11) {
-      s.pgNamedT11 = true;
-      s.projectGroups.forEach((g, i) => {
-        const old = g.name;
-        g.name = PG.nameFor(i);
-        s.artists.forEach((a) => {
-          if (a.projectGroup && a.projectGroup.id === g.id) a.projectGroup.name = g.name;
-          (a.pgHistory || []).forEach((h) => { if (h.id === g.id) h.name = g.name; });
-        });
-        (s.awardHistory || []).forEach((h) => { if (h.name === old) h.name = g.name; });
+    // Giữ tên đúng thứ tự mùa (kể cả bản lưu cũ có tên khác)
+    s.projectGroups.forEach((g, i) => {
+      const want = PG.nameFor(i);
+      if (g.name === want) return;
+      const old = g.name;
+      g.name = want;
+      s.artists.forEach((a) => {
+        if (a.projectGroup && a.projectGroup.id === g.id) a.projectGroup.name = want;
+        (a.pgHistory || []).forEach((h) => { if (h.id === g.id) h.name = want; });
       });
-    }
+      (s.awardHistory || []).forEach((h) => { if (h.name === old) h.name = want; });
+    });
     return s.projectGroups;
   };
   PG.byId = (id) => PG.list().find((g) => g.id === id) || null;
@@ -43,7 +42,7 @@
   PG.left = (a) => Math.max(0, a.projectGroup.until - G.state.day);
   PG.tag = (a) => {
     const d = PG.left(a);
-    return `Đang hoạt động nhóm dự án Top 11 – còn ${d >= 30 ? `${Math.ceil(d / 30)} tháng` : `${d} ngày`}`;
+    return `Đang hoạt động nhóm dự án ${(PG.of(a) || a.projectGroup).name || D.PROJECT_GROUP_NAME} – còn ${d >= 30 ? `${Math.ceil(d / 30)} tháng` : `${d} ngày`}`;
   };
 
   function otherName(gender) {
@@ -177,7 +176,7 @@
     const s = G.state;
     if (U.chance(0.3)) {
       const m = U.pick(pg.lineup);
-      G.Social.news({ title: U.pick([`${pg.name} gây sốt với sân khấu mới ở chương trình âm nhạc`, `Ảnh sân bay của ${pg.name} được chia sẻ chóng mặt`, `${m.name} (${pg.name}) được khen visual "đỉnh nóc"`, `Lịch trình dày đặc của ${pg.name} khiến fan lo lắng sức khỏe các thành viên`, `${pg.name} xác nhận tham gia lễ hội âm nhạc cuối tuần`]), body: 'Báo chí theo sát từng hoạt động của nhóm dự án Top 11.', heat: 32, tag: 'Âm nhạc', ref: { type: 'group', id: pg.id } });
+      G.Social.news({ title: U.pick([`${pg.name} gây sốt với sân khấu mới ở chương trình âm nhạc`, `Ảnh sân bay của ${pg.name} được chia sẻ chóng mặt`, `${m.name} (${pg.name}) được khen visual "đỉnh nóc"`, `Lịch trình dày đặc của ${pg.name} khiến fan lo lắng sức khỏe các thành viên`, `${pg.name} xác nhận tham gia lễ hội âm nhạc cuối tuần`]), body: `Báo chí theo sát từng hoạt động của nhóm dự án ${pg.name}.`, heat: 32, tag: 'Âm nhạc', ref: { type: 'group', id: pg.id } });
     }
     if (G.Media && U.chance(0.25)) {
       const a = U.pick(F().members(pg));
@@ -228,7 +227,7 @@
   const add = G.Schedule.add;
   G.Schedule.add = function (artistId, activity, start, end) {
     const a = A().byId(artistId);
-    if (a && a.projectGroup && a.projectGroup.id && start < a.projectGroup.until && end >= (a.projectGroup.start || 0)) return { ok: false, msg: `${A().name(a)} đang hoạt động nhóm dự án Top 11 tới ${U.fmtDate(a.projectGroup.until)}.` };
+    if (a && a.projectGroup && a.projectGroup.id && start < a.projectGroup.until && end >= (a.projectGroup.start || 0)) return { ok: false, msg: `${A().name(a)} đang hoạt động nhóm dự án ${a.projectGroup.name || D.PROJECT_GROUP_NAME} tới ${U.fmtDate(a.projectGroup.until)}.` };
     return add.call(G.Schedule, artistId, activity, start, end);
   };
   /* Ứng viên giải thưởng: nhóm dự án hoạt động trong năm */

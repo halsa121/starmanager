@@ -1,4 +1,4 @@
-/* V4.1 giao diện: banner ngày đầu lịch trình, bảng xếp hạng tuần show sống còn, nhóm dự án Top 11 */
+/* V4.1 giao diện: banner ngày đầu lịch trình, bảng xếp hạng tuần show sống còn, nhóm dự án T11 */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D, UI = G.UI;
@@ -87,7 +87,7 @@
     if (!pg) { done(); return; }
     const body = U.el(`<div>
       <p class="text-sm font-extrabold">Chào mừng ${U.esc(pg.name)}!</p>
-      <p class="mb-2 text-[11px] font-bold text-ink/60">Nhóm dự án Top 11 của "${U.esc(pg.show)}" · Ra mắt ${U.fmtDate(pg.debutDay)} · Tan rã ${U.fmtDate(pg.until)}</p>
+      <p class="mb-2 text-[11px] font-bold text-ink/60">Nhóm dự án gồm Top 11 của "${U.esc(pg.show)}" · Ra mắt ${U.fmtDate(pg.debutDay)} · Tan rã ${U.fmtDate(pg.until)}</p>
       <ol class="grid grid-cols-2 gap-1">${pg.lineup.map((l) => `<li class="flex items-center gap-1 rounded-lg border-2 ${l.mine ? 'border-ink bg-butter' : 'border-ink/40 bg-white'} px-1.5 py-1 text-[11px] font-bold" ${l.mine ? `data-id="${l.id}"` : ''}><span class="w-5 text-center font-extrabold">${l.rank}</span>${l.mine ? '<span data-av></span>' : ''}<span class="min-w-0 truncate">${U.esc(l.name)}</span></li>`).join('')}</ol>
       <ul class="mt-2 space-y-1 text-[11px] font-bold text-ink/70">
         <li>⭐ Thành viên của công ty sẽ vắng mặt 6 tháng: không xếp lịch, không vào phòng tập.</li>
@@ -97,7 +97,7 @@
       </ul>
       <button class="btn btn-peach mt-3 w-full" data-close>Chúc mừng!</button></div>`);
     body.querySelectorAll('li[data-id]').forEach((li) => { const a = A().byId(li.dataset.id); const slot = li.querySelector('[data-av]'); if (a && slot) slot.replaceWith(UI.avatar(a.appearance, 22, 'happy', 'rounded bg-cream shrink-0')); });
-    UI.modal({ title: '🌟 Nhóm dự án Top 11 ra mắt', body, headClass: 'bg-butter', onClose: done });
+    UI.modal({ title: `🌟 Nhóm dự án ${pg.name} ra mắt`, body, headClass: 'bg-butter', onClose: done });
   };
 
   /* ---------- Sự kiện: tan rã & trở về ---------- */

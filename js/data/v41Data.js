@@ -1,4 +1,4 @@
-/* Bản cập nhật V4.1: thông báo ngày đầu lịch trình, vòng thi show sống còn, nhóm dự án Top 11,
+/* Bản cập nhật V4.1: thông báo ngày đầu lịch trình, vòng thi show sống còn, nhóm dự án T11,
    thêm mẫu tin nhắn & món hàng */
 (function () {
   const D = window.G.D;
@@ -30,13 +30,13 @@
   D.SURVIVAL_TOP = 11;
   if (D.SURVIVAL_TEXT) {
     D.SURVIVAL_TEXT.rank = ['Bảng xếp hạng tuần {week} "{show}": {name} đứng hạng {rank}', '"{show}" tuần {week}: {name} {move} hạng {rank}'];
-    D.SURVIVAL_TEXT.winTrainee = ['{name} giành hạng {rank} chung cuộc "{show}", chính thức ra mắt trong nhóm dự án Top 11', 'Hạng {rank} gọi tên {name}! Đội hình Top 11 của "{show}" chính thức lộ diện'];
+    D.SURVIVAL_TEXT.winTrainee = ['{name} giành hạng {rank} chung cuộc "{show}", chính thức ra mắt trong nhóm dự án {group}', 'Hạng {rank} gọi tên {name}! Đội hình Top 11 của "{show}" chính thức lộ diện'];
     D.SURVIVAL_TEXT.topTrainee = ['{name} dừng chân ở hạng {rank} "{show}" nhưng đã có lượng fan khổng lồ', 'Dù không vào Top 11, {name} vẫn là "át chủ bài" ra mắt của {company}'];
   }
 
-  /* ---------------- Nhóm dự án Top 11 ---------------- */
+  /* ---------------- Nhóm dự án T11 ---------------- */
   D.PROJECT_GROUP_DAYS = 180;
-  D.PROJECT_GROUP_NAME = 'T11'; // tên nhóm dự án Top 11; từ mùa thứ hai thêm "mùa 2", "mùa 3"…
+  D.PROJECT_GROUP_NAME = 'T11'; // tên nhóm dự án; các mùa sau là "T11 - 2", "T11 - 3"…
   D.PROJECT_GROUP_ALBUMS = ['Mảnh Ghép Đầu Tiên', 'Mười Một Mùa Hè', 'Hành Tinh Mới', 'Hẹn Gặp Lại Nhé', 'Ánh Sáng Cuối Đường', 'Chúng Ta Của Hôm Nay', 'Một Giấc Mơ Chung', 'Bản Tình Ca Tạm Biệt'];
   D.PROJECT_GROUP = {
     weeklyFans: [900, 2200],  // fan tăng đều mỗi tuần cho thành viên công ty bạn
@@ -47,7 +47,7 @@
     share: 0.06,              // phần doanh thu công ty nhận cho mỗi thành viên của mình
   };
   D.PROJECT_GROUP_TEXT = {
-    debut: ['Nhóm dự án {group} chính thức ra mắt với đội hình 11 thành viên từ "{show}"', '{group} – nhóm dự án Top 11 của "{show}" tung sân khấu ra mắt, phá kỷ lục lượt xem'],
+    debut: ['Nhóm dự án {group} chính thức ra mắt với đội hình 11 thành viên từ "{show}"', '{group} – nhóm dự án gồm Top 11 của "{show}" tung sân khấu ra mắt, phá kỷ lục lượt xem'],
     album: ['{group} phát hành {kind} "{title}", leo thẳng top đầu bảng xếp hạng', '{kind} "{title}" của {group} bán hơn {copies} bản trong tuần đầu'],
     weekly: ['{group} quét sạch các sân khấu âm nhạc tuần này', 'Fan xếp hàng từ sáng sớm chờ fansign của {group}', 'Lịch trình của {group} kín tới cuối tháng'],
     farewell: ['{group} chính thức tan rã sau 6 tháng hoạt động, fan rơi nước mắt trong concert chia tay', 'Concert chia tay của {group}: "Mười một ngôi sao, một kỷ niệm"'],

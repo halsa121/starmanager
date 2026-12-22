@@ -426,6 +426,7 @@
     if (w.status !== 'active') return null;
     w.status = 'done';
     const lines = [`⚔️ Khép lại "${w.show}"`];
+    const pgName = G.ProjectGroup ? G.ProjectGroup.nameFor(G.ProjectGroup.list().length) : 'T11';
     w.entrants.forEach((x) => {
       const e = x.group ? G.Company.group(x.id) : A().byId(x.id);
       if (!e) return;
@@ -435,8 +436,8 @@
           e.debutHype = 1.6;
           e.reputation = U.clamp(e.reputation + 8, 0, 100);
           F().gain(e, 6000 + (12 - final) * 1500, 0.25);
-          G.Social.news({ title: fill(U.pick(D.SURVIVAL_TEXT.winTrainee), { name: A().name(e), rank: final, show: w.show }), body: 'Nhóm dự án Top 11 sẽ hoạt động 6 tháng trước khi các thành viên trở về công ty.', heat: 70, tag: 'Truyền hình', ref: F().ref(e), force: true });
-          lines.push(`🏆 ${A().name(e)}: hạng ${final} chung cuộc, ra mắt nhóm dự án Top 11 trong 6 tháng`);
+          G.Social.news({ title: fill(U.pick(D.SURVIVAL_TEXT.winTrainee), { name: A().name(e), rank: final, show: w.show, group: pgName }), body: `Nhóm dự án ${pgName} sẽ hoạt động 6 tháng trước khi các thành viên trở về công ty.`, heat: 70, tag: 'Truyền hình', ref: F().ref(e), force: true });
+          lines.push(`🏆 ${A().name(e)}: hạng ${final} chung cuộc, ra mắt nhóm dự án ${pgName} trong 6 tháng`);
           (w.top11 = w.top11 || []).push({ id: e.id, rank: final });
         } else {
           e.debutHype = Math.max(e.debutHype || 1, x.best <= 15 ? 1.35 : 1.15);
