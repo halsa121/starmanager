@@ -259,7 +259,6 @@
     const s = G.state;
     const body = U.el(`<div class="space-y-3 text-sm font-semibold">
       <div class="px-card-flat bg-white p-3 text-xs leading-relaxed">
-        <p><b>Giám đốc:</b> ${U.esc(G.ceoFullName())}</p>
         <p><b>Công ty:</b> ${U.esc(s.ceo.companyName)}</p>
         <p><b>Ngày chơi:</b> ${s.day + 1} (${U.fmtDate(s.day)})</p>
         <p class="mt-1 text-ink/60">Tiến trình tự động lưu mỗi giờ trong game và khi bạn thao tác.</p>

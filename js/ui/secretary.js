@@ -102,7 +102,7 @@
     return m;
   };
 
-  /* Phần mở đầu: sau khi nhập tên giám đốc, trước khi chọn thực tập sinh */
+  /* Phần mở đầu: sau khi đặt tên công ty, trước khi chọn thực tập sinh */
   Sec.intro = function (ceo, onDone) {
     const sec = Sec.get();
     const office = D.OFFICES[0];

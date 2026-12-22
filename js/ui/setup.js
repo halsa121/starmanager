@@ -1,4 +1,4 @@
-/* Màn hình đầu game: tiêu đề → hồ sơ CEO → chọn thực tập sinh */
+/* Màn hình đầu game: tiêu đề → đặt tên công ty → chọn thực tập sinh */
 (function () {
   const G = (window.G = window.G || {});
   const U = G.U, D = G.D, UI = G.UI;
@@ -60,24 +60,14 @@
     };
   };
 
-  /* ---------- Hồ sơ CEO ---------- */
+  /* ---------- Đặt tên công ty ---------- */
   Setup.showCeoForm = function (prefill = {}) {
     screen().innerHTML = `
       <form id="ceoForm" class="flex h-full flex-col overflow-y-auto bg-cream px-5 py-6" novalidate>
         <p class="font-pixel text-[16px] tracking-widest text-ink/60">BƯỚC 1/2</p>
-        <h2 class="mt-1 text-2xl font-extrabold">Hồ sơ giám đốc</h2>
-        <p class="mt-1 text-sm font-semibold text-ink/70">Mọi người sẽ gọi bạn là sếp. Hợp đồng và ngân hàng đứng tên công ty.</p>
+        <h2 class="mt-1 text-2xl font-extrabold">Thành lập công ty</h2>
+        <p class="mt-1 text-sm font-semibold text-ink/70">Đặt tên cho công ty của sếp. Hợp đồng và ngân hàng sẽ dùng tên này.</p>
         <div class="px-card mt-5 space-y-4 bg-white p-4">
-          <div>
-            <label class="field-label" for="fLast">Họ và tên đệm</label>
-            <input class="field" id="fLast" name="lastName" autocomplete="family-name" maxlength="30" value="${U.esc(prefill.lastName || '')}" />
-            <p class="field-error hidden" data-err="lastName"></p>
-          </div>
-          <div>
-            <label class="field-label" for="fFirst">Tên</label>
-            <input class="field" id="fFirst" name="firstName" autocomplete="given-name" maxlength="20" value="${U.esc(prefill.firstName || '')}" />
-            <p class="field-error hidden" data-err="firstName"></p>
-          </div>
           <div>
             <label class="field-label" for="fCompany">Tên công ty</label>
             <input class="field" id="fCompany" name="companyName" maxlength="32" value="${U.esc(prefill.companyName || '')}" />
@@ -97,8 +87,6 @@
       </form>`;
     const form = document.getElementById('ceoForm');
     const rules = {
-      lastName: (v) => (!v.trim() ? 'Nhập họ và tên đệm của bạn.' : ''),
-      firstName: (v) => (!v.trim() ? 'Nhập tên của bạn.' : /\s/.test(v.trim()) ? 'Tên chỉ gồm một từ, ví dụ: Minh.' : ''),
       companyName: (v) => (v.trim().length < 2 ? 'Tên công ty cần ít nhất 2 ký tự.' : ''),
     };
     const check = (input) => {
@@ -120,17 +108,15 @@
       const inputs = [...form.querySelectorAll('input')];
       const ok = inputs.map(check).every(Boolean);
       if (!ok) { inputs.find((i) => i.classList.contains('is-invalid')).focus(); return; }
-      const ceo = { lastName: form.lastName.value.trim(), firstName: form.firstName.value.trim(), companyName: form.companyName.value.trim() };
-      G.pendingCeo = ceo;
+      const ceo = { companyName: form.companyName.value.trim() };
       G.pendingSecretary = G.Secretary.create();
       G.Secretary.intro(ceo, () => Setup.showRoster(ceo));
     };
-    setTimeout(() => { const f = document.getElementById('fLast'); if (f && (!document.activeElement || document.activeElement === document.body)) f.focus(); }, 50);
+    setTimeout(() => { const f = document.getElementById('fCompany'); if (f && (!document.activeElement || document.activeElement === document.body)) f.focus(); }, 50);
   };
 
   /* ---------- Chọn thực tập sinh ---------- */
   Setup.showRoster = function (ceo) {
-    G.pendingCeo = ceo;
     let candidates = G.Artists.generateMany(6, 0, { vnOnly: true });
     const selected = new Set();
     const MAX = D.OFFICES[0].capacity;
@@ -195,7 +181,6 @@
         const picks = candidates.filter((c) => selected.has(c.id));
         G.state = G.newState(ceo, picks);
         G.state.secretary = G.pendingSecretary || G.Secretary.create();
-        G.pendingCeo = null;
         G.pendingSecretary = null;
         G.save();
         G.Office.show();

@@ -10,7 +10,7 @@
     const s = {
       version: 1,
       createdAt: Date.now(),
-      ceo: { lastName: ceo.lastName.trim(), firstName: ceo.firstName.trim(), companyName: ceo.companyName.trim() },
+      ceo: { companyName: ceo.companyName.trim() },
       money: D.START_MONEY,
       day: 0,
       minute: D.DAY_START,
@@ -99,7 +99,6 @@
   };
 
   G.office = () => D.OFFICES.find((o) => o.level === G.state.officeLevel) || D.OFFICES[0];
-  G.ceoFullName = () => `${G.state.ceo.lastName} ${G.state.ceo.firstName}`.trim();
 
   G.save = function () {
     if (!G.state) return false;
